@@ -1,0 +1,41 @@
+{
+ "queries": {},
+ "features": {
+  "DECSET": 1
+ },
+ "decset": {
+  "SET:1049": 1
+ },
+ "osc": {},
+ "name": "nethack",
+ "failures": [],
+ "exit_status": 0,
+ "cols": 80,
+ "rows": 24,
+ "final_screen_pyte": [
+  "Hello lab, welcome to NetHack!  You are a neutral male human Barbarian.         ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                     -----                      ",
+  "                                                     |...|                      ",
+  "                                                     |...                       ",
+  "                                                     |...|                      ",
+  "                                                     |...|                      ",
+  "                                                     |...|                      ",
+  "                                                     |..@|                      ",
+  "                                                     -----                      ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "Lab the Plunderer              St:18 Dx:17 Co:18 In:7 Wi:9 Ch:6 Neutral         ",
+  "Dlvl:1 $:0 HP:16(16) Pw:2(2) AC:7 Xp:1                                          "
+ ]
+}

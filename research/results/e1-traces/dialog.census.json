@@ -1,0 +1,51 @@
+{
+ "queries": {},
+ "features": {
+  "DECSET": 6,
+  "DECRST": 4,
+  "DECSTBM": 1
+ },
+ "decset": {
+  "SET:1049": 1,
+  "SET:7": 1,
+  "SET:1": 3,
+  "RST:1049": 2,
+  "SET:1006": 1,
+  "SET:1000": 1,
+  "RST:1006": 1,
+  "RST:1000": 1,
+  "RST:1": 1
+ },
+ "osc": {},
+ "name": "dialog",
+ "failures": [],
+ "exit_status": 0,
+ "cols": 80,
+ "rows": 24,
+ "final_screen_pyte": [
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "              lqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqk                ",
+  "              x Choose                                         x                ",
+  "              x lqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqk x                ",
+  "              x x                [*] 1  One                  x x                ",
+  "              x x                [*] 2  Two                  x x                ",
+  "              x x                [ ] 3  Three                x x                ",
+  "              x x                                            x x                ",
+  "              x x                                            x x                ",
+  "              x x                                            x x                ",
+  "              x x                                            x x                ",
+  "              x x                                            x x                ",
+  "              x mqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqj x                ",
+  "              tqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqu                ",
+  "              x           <  1 2 >      <Cancel>               x                ",
+  "              mqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqj                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                "
+ ]
+}

@@ -3,3 +3,15 @@ Thumbs.db
 .env
 target/
 node_modules/
+
+# R0 research build artifacts (regenerable; see research/revisions.md)
+research/experiments/**/target/
+research/experiments/**/ghostty-src/
+research/experiments/**/zig-out/
+research/experiments/**/.zig-cache/
+research/experiments/e2-engines/c/ghostty-bin
+research/experiments/e2-engines/c/vterm
+research/experiments/e2-engines/rust/Cargo.lock
+research/results/e2-bin/
+research/.cargo-home/
+research/.pylib/

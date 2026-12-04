@@ -1,0 +1,54 @@
+{
+ "queries": {
+  "CPR": 4
+ },
+ "features": {
+  "OSC": 1,
+  "DECSET": 35,
+  "DECRST": 49
+ },
+ "decset": {
+  "SET:2004": 4,
+  "SET:7": 16,
+  "SET:25": 15,
+  "RST:1": 1,
+  "RST:25": 15,
+  "RST:7": 15,
+  "RST:12": 15,
+  "RST:2004": 3
+ },
+ "osc": {
+  "0": 1
+ },
+ "name": "ipython",
+ "failures": [],
+ "exit_status": 1,
+ "cols": 80,
+ "rows": 24,
+ "final_screen_pyte": [
+  "                                                                                ",
+  "In [1]: x = [i*i for i in range(10)]                                            ",
+  "                                                                                ",
+  "In [2]: x                                                                       ",
+  "Out[2]: [0, 1, 4, 9, 16, 25, 36, 49, 64, 81]                                    ",
+  "                                                                                ",
+  "In [3]: import oexit                                                            ",
+  "---------------------------------------------------------------------------     ",
+  "ModuleNotFoundError                       Traceback (most recent call last)     ",
+  "Cell In[3], line 1                                                              ",
+  "----> 1 import oexit                                                            ",
+  "                                                                                ",
+  "ModuleNotFoundError: No module named 'oexit'                                    ",
+  "                                                                                ",
+  "In [4]:                                                                         ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                "
+ ]
+}

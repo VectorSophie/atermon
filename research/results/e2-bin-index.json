@@ -1,0 +1,132 @@
+{
+ "bash": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 779
+ },
+ "bottom": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 4956
+ },
+ "btop": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 27052
+ },
+ "dialog": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 3246
+ },
+ "emacs": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 1191
+ },
+ "fzf": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 9230
+ },
+ "gdb": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 224
+ },
+ "gum-choose": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 686
+ },
+ "gum-input": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 973
+ },
+ "helix": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 11620
+ },
+ "htop": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 7064
+ },
+ "ipython": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 2509
+ },
+ "lazygit": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 30287
+ },
+ "less": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 3646
+ },
+ "mc": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 3334
+ },
+ "nethack": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 2520
+ },
+ "node-repl": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 169
+ },
+ "nvim": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 2382
+ },
+ "python-repl": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 106
+ },
+ "ranger": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 597
+ },
+ "sqlite3": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 522
+ },
+ "textual-demo": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 52348
+ },
+ "tmux-nested": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 3468
+ },
+ "vim": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 5163
+ },
+ "whiptail": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 1586
+ },
+ "yazi": {
+  "cols": 80,
+  "rows": 24,
+  "output_bytes": 2224
+ }
+}

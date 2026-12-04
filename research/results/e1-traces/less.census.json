@@ -1,0 +1,45 @@
+{
+ "queries": {},
+ "features": {
+  "DECSET": 2,
+  "DECRST": 2
+ },
+ "decset": {
+  "SET:1049": 1,
+  "SET:1": 1,
+  "RST:1": 1,
+  "RST:1049": 1
+ },
+ "osc": {},
+ "name": "less",
+ "failures": [],
+ "exit_status": 0,
+ "cols": 80,
+ "rows": 24,
+ "final_screen_pyte": [
+  "tcpmux          1/tcp                           # TCP port service multiplexer  ",
+  "echo            7/tcp                                                           ",
+  "echo            7/udp                                                           ",
+  "discard         9/tcp           sink null                                       ",
+  "discard         9/udp           sink null                                       ",
+  "systat          11/tcp          users                                           ",
+  "daytime         13/tcp                                                          ",
+  "daytime         13/udp                                                          ",
+  "netstat         15/tcp                                                          ",
+  "qotd            17/tcp          quote                                           ",
+  "chargen         19/tcp          ttytst source                                   ",
+  "chargen         19/udp          ttytst source                                   ",
+  "ftp-data        20/tcp                                                          ",
+  "ftp             21/tcp                                                          ",
+  "fsp             21/udp          fspd                                            ",
+  "ssh             22/tcp                          # SSH Remote Login Protocol     ",
+  "telnet          23/tcp                                                          ",
+  "smtp            25/tcp          mail                                            ",
+  "time            37/tcp          timserver                                       ",
+  "time            37/udp          timserver                                       ",
+  "whois           43/tcp          nicname                                         ",
+  "tacacs          49/tcp                          # Login Host Protocol (TACACS)  ",
+  "tacacs          49/udp                                                          ",
+  "                                                                                "
+ ]
+}

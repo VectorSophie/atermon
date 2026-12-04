@@ -1,0 +1,258 @@
+{
+ "fx-dec-graphics": {
+  "rows": [
+   "┌──┐",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   4
+  ],
+  "alt": false
+ },
+ "fx-wide-at-last-col-wraps": {
+  "rows": [
+   "123456789",
+   "한",
+   "",
+   ""
+  ],
+  "cursor": [
+   1,
+   2
+  ],
+  "alt": false
+ },
+ "fx-combining-acute": {
+  "rows": [
+   "éx",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   2
+  ],
+  "alt": false
+ },
+ "fx-pending-wrap-then-cr": {
+  "rows": [
+   "X123456789",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   1
+  ],
+  "alt": false
+ },
+ "fx-autowrap": {
+  "rows": [
+   "0123456789",
+   "AB",
+   "",
+   ""
+  ],
+  "cursor": [
+   1,
+   2
+  ],
+  "alt": false
+ },
+ "fx-rep": {
+  "rows": [
+   "aaaa",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   4
+  ],
+  "alt": false
+ },
+ "fx-tab": {
+  "rows": [
+   "a       b",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   9
+  ],
+  "alt": false
+ },
+ "fx-decsc-decrc": {
+  "rows": [
+   "abXd",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   3
+  ],
+  "alt": false
+ },
+ "fx-ich": {
+  "rows": [
+   "  abc",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   0
+  ],
+  "alt": false
+ },
+ "fx-il": {
+  "rows": [
+   "1",
+   "",
+   "2",
+   "3"
+  ],
+  "cursor": [
+   1,
+   0
+  ],
+  "alt": false
+ },
+ "fx-dl": {
+  "rows": [
+   "2",
+   "3",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   0
+  ],
+  "alt": false
+ },
+ "fx-decstbm-scroll": {
+  "rows": [
+   "A",
+   "C",
+   "X",
+   "D"
+  ],
+  "cursor": [
+   2,
+   1
+  ],
+  "alt": false
+ },
+ "fx-alt-1049-restore": {
+  "rows": [
+   "main",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   4
+  ],
+  "alt": false
+ },
+ "fx-alt-1049-active": {
+  "rows": [
+   "    ALT",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   7
+  ],
+  "alt": true
+ },
+ "fx-alt-47-legacy": {
+  "rows": [
+   "    ALT",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   7
+  ],
+  "alt": true
+ },
+ "fx-ris": {
+  "rows": [
+   "",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   0
+  ],
+  "alt": false
+ },
+ "fx-erase-line-right": {
+  "rows": [
+   "ab",
+   "",
+   "",
+   ""
+  ],
+  "cursor": [
+   0,
+   2
+  ],
+  "alt": false
+ },
+ "fx-cup-clamp": {
+  "rows": [
+   "",
+   "",
+   "",
+   "         Z"
+  ],
+  "cursor": null,
+  "alt": false
+ },
+ "fx-emoji-skin-tone": {
+  "rows": null,
+  "cursor": null,
+  "alt": null
+ },
+ "fx-emoji-zwj-family": {
+  "rows": null,
+  "cursor": null,
+  "alt": null
+ },
+ "fx-emoji-vs16": {
+  "rows": null,
+  "cursor": null,
+  "alt": null
+ },
+ "fx-keycap": {
+  "rows": null,
+  "cursor": null,
+  "alt": null
+ },
+ "fx-flag": {
+  "rows": null,
+  "cursor": null,
+  "alt": null
+ }
+}

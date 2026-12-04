@@ -1,0 +1,43 @@
+{
+ "queries": {},
+ "features": {
+  "DECSET": 2,
+  "DECRST": 2
+ },
+ "decset": {
+  "SET:2004": 2,
+  "RST:2004": 2
+ },
+ "osc": {},
+ "name": "gdb",
+ "failures": [],
+ "exit_status": 0,
+ "cols": 80,
+ "rows": 24,
+ "final_screen_pyte": [
+  "Reading symbols from /usr/bin/true...                                           ",
+  "(No debugging symbols found in /usr/bin/true)                                   ",
+  "(gdb) info functions ^ma                                                        ",
+  "All functions matching regular expression \"^ma\":                                ",
+  "(gdb) quit                                                                      ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                "
+ ]
+}

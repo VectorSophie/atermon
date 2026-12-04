@@ -1,0 +1,1912 @@
+{
+ "part_a": [
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.021
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 0,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.021
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 0,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.02
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": false,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 20,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.04
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 20,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.041
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": false,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": false,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": false,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": false,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": false,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 100,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "banana",
+   "retries": 1,
+   "latency_s": 0.221
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "fig",
+   "retries": 1,
+   "latency_s": 0.221
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "damson",
+   "retries": 1,
+   "latency_s": 0.221
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "banana",
+   "retries": 1,
+   "latency_s": 0.221
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.13
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.12
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "cherry",
+   "retries": 1,
+   "latency_s": 0.221
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 100,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.121
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": true,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.27
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.27
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.27
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.27
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.27
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.27
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.27
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": true,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.27
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.27
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 250,
+   "ok": false,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.27
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "apple",
+   "retries": 1,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "damson",
+   "retries": 2,
+   "latency_s": 0.771
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "elder",
+   "retries": 1,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "banana",
+   "retries": 3,
+   "latency_s": 1.021
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "elder",
+   "retries": 4,
+   "latency_s": 1.271
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "fig",
+   "retries": 2,
+   "latency_s": 0.771
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "damson",
+   "retries": 1,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "damson",
+   "retries": 3,
+   "latency_s": 1.021
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "fig",
+   "retries": 1,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "cherry",
+   "retries": 2,
+   "latency_s": 0.771
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "damson",
+   "retries": 4,
+   "latency_s": 1.271
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "elder",
+   "retries": 3,
+   "latency_s": 1.021
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "damson",
+   "retries": 5,
+   "latency_s": 1.521
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "damson",
+   "retries": 2,
+   "latency_s": 0.771
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "elder",
+   "retries": 1,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "banana",
+   "retries": 2,
+   "latency_s": 0.771
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "apple",
+   "retries": 0,
+   "latency_s": 0.271
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "fig",
+   "retries": 5,
+   "latency_s": 1.521
+  },
+  {
+   "accepted": true,
+   "mode": "guarded",
+   "think_ms": 250,
+   "ok": true,
+   "got": "fig",
+   "retries": 5,
+   "latency_s": 1.521
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": true,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.52
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.531
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.52
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": true,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "damson",
+   "retries": 0,
+   "latency_s": 0.52
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.52
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "banana",
+   "retries": 0,
+   "latency_s": 0.52
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.52
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "cherry",
+   "retries": 0,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.52
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "fig",
+   "retries": 0,
+   "latency_s": 0.52
+  },
+  {
+   "accepted": true,
+   "mode": "naive",
+   "think_ms": 500,
+   "ok": false,
+   "got": "elder",
+   "retries": 0,
+   "latency_s": 0.521
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.003
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.003
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.003
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.003
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.003
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.004
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.005
+  },
+  {
+   "accepted": false,
+   "mode": "guarded",
+   "think_ms": 500,
+   "ok": false,
+   "got": null,
+   "retries": 10,
+   "latency_s": 7.003
+  }
+ ],
+ "summary": {
+  "naive@0ms": {
+   "n": 20,
+   "ok": 20,
+   "accepted": 20,
+   "accepted_but_wrong": 0,
+   "retries": 0,
+   "median_latency_s": 0.02
+  },
+  "guarded@0ms": {
+   "n": 20,
+   "ok": 20,
+   "accepted": 20,
+   "accepted_but_wrong": 0,
+   "retries": 0,
+   "median_latency_s": 0.02
+  },
+  "naive@20ms": {
+   "n": 20,
+   "ok": 19,
+   "accepted": 20,
+   "accepted_but_wrong": 1,
+   "retries": 0,
+   "median_latency_s": 0.04
+  },
+  "guarded@20ms": {
+   "n": 20,
+   "ok": 20,
+   "accepted": 20,
+   "accepted_but_wrong": 0,
+   "retries": 0,
+   "median_latency_s": 0.041
+  },
+  "naive@100ms": {
+   "n": 20,
+   "ok": 15,
+   "accepted": 20,
+   "accepted_but_wrong": 5,
+   "retries": 0,
+   "median_latency_s": 0.121
+  },
+  "guarded@100ms": {
+   "n": 20,
+   "ok": 20,
+   "accepted": 20,
+   "accepted_but_wrong": 0,
+   "retries": 5,
+   "median_latency_s": 0.121
+  },
+  "naive@250ms": {
+   "n": 20,
+   "ok": 5,
+   "accepted": 20,
+   "accepted_but_wrong": 15,
+   "retries": 0,
+   "median_latency_s": 0.271
+  },
+  "guarded@250ms": {
+   "n": 20,
+   "ok": 20,
+   "accepted": 20,
+   "accepted_but_wrong": 0,
+   "retries": 47,
+   "median_latency_s": 0.771
+  },
+  "naive@500ms": {
+   "n": 20,
+   "ok": 2,
+   "accepted": 20,
+   "accepted_but_wrong": 18,
+   "retries": 0,
+   "median_latency_s": 0.521
+  },
+  "guarded@500ms": {
+   "n": 20,
+   "ok": 0,
+   "accepted": 0,
+   "accepted_but_wrong": 0,
+   "retries": 200,
+   "median_latency_s": 7.004
+  }
+ },
+ "part_b": {
+  "raw-reader(racy_menu)": {
+   "written": 1,
+   "visible_after_s": 0.0001,
+   "peak_inq": 1,
+   "consumed_after_s": 0.001
+  },
+  "canonical-cat-no-newline": {
+   "written": 7,
+   "visible_after_s": null,
+   "peak_inq": 0,
+   "consumed_after_s": null
+  },
+  "canonical-cat-newline": {
+   "written": 5,
+   "visible_after_s": 0.0001,
+   "peak_inq": 5,
+   "consumed_after_s": 0.0013
+  },
+  "busy-not-reading(sleep 2)": {
+   "written": 2,
+   "visible_after_s": 0.0001,
+   "peak_inq": 2,
+   "consumed_after_s": null
+  }
+ }
+}

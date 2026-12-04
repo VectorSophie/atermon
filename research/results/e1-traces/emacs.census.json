@@ -1,0 +1,56 @@
+{
+ "queries": {
+  "DA2": 1
+ },
+ "features": {
+  "DECSET": 14,
+  "DECRST": 12,
+  "SGR_TRUECOLOR": 10
+ },
+ "decset": {
+  "SET:1049": 2,
+  "SET:12": 4,
+  "SET:25": 8,
+  "SET:1": 2,
+  "RST:1": 2,
+  "RST:12": 4,
+  "RST:1049": 2,
+  "SET:2004": 1,
+  "SET:1004": 1,
+  "RST:25": 2,
+  "RST:1004": 1,
+  "RST:2004": 1
+ },
+ "osc": {},
+ "name": "emacs",
+ "failures": [],
+ "exit_status": 0,
+ "cols": 80,
+ "rows": 24,
+ "final_screen_pyte": [
+  "File Edit Options Buffers Tools Lisp-Interaction Help                           ",
+  ";; This buffer is for text that is not saved, and for Lisp evaluation.          ",
+  ";; To create a file, visit it with C-x C-f and enter text in its buffer.        ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "-UUU:---  F1  *scratch*      All   L4     (Lisp Interaction ElDoc) -------------",
+  "                                                                                "
+ ]
+}

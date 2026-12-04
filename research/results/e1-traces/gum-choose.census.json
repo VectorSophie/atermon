@@ -1,0 +1,57 @@
+{
+ "queries": {
+  "CPR": 1,
+  "OSC11?": 1
+ },
+ "features": {
+  "OSC": 1,
+  "DECSET": 3,
+  "DECRST": 6,
+  "SGR_TRUECOLOR": 11
+ },
+ "decset": {
+  "SET:2004": 1,
+  "SET:1004": 1,
+  "RST:25": 1,
+  "SET:25": 1,
+  "RST:2004": 1,
+  "RST:1002": 1,
+  "RST:1003": 1,
+  "RST:1006": 1,
+  "RST:1004": 1
+ },
+ "osc": {
+  "11": 1
+ },
+ "name": "gum-choose",
+ "failures": [],
+ "exit_status": 0,
+ "cols": 80,
+ "rows": 24,
+ "final_screen_pyte": [
+  "beta                                                                            ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                ",
+  "                                                                                "
+ ]
+}

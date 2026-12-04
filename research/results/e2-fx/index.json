@@ -1,0 +1,117 @@
+{
+ "fx-dec-graphics": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 10
+ },
+ "fx-wide-at-last-col-wraps": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 12
+ },
+ "fx-combining-acute": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 4
+ },
+ "fx-pending-wrap-then-cr": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 12
+ },
+ "fx-autowrap": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 12
+ },
+ "fx-rep": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 5
+ },
+ "fx-tab": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 3
+ },
+ "fx-decsc-decrc": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 9
+ },
+ "fx-ich": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 8
+ },
+ "fx-il": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 16
+ },
+ "fx-dl": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 16
+ },
+ "fx-decstbm-scroll": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 24
+ },
+ "fx-alt-1049-restore": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 23
+ },
+ "fx-alt-1049-active": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 15
+ },
+ "fx-alt-47-legacy": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 13
+ },
+ "fx-ris": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 14
+ },
+ "fx-erase-line-right": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 15
+ },
+ "fx-cup-clamp": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 9
+ },
+ "fx-emoji-skin-tone": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 9
+ },
+ "fx-emoji-zwj-family": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 19
+ },
+ "fx-emoji-vs16": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 7
+ },
+ "fx-keycap": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 8
+ },
+ "fx-flag": {
+  "cols": 10,
+  "rows": 4,
+  "output_bytes": 9
+ }
+}
