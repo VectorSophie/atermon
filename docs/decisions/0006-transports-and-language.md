@@ -1,6 +1,6 @@
 # ADR 0006: Transports, protocol encoding and implementation language
 
-**Status:** proposed (R0). The language choice needs owner confirmation.
+**Status:** accepted (R0 approved by the owner; R1 deviations in ADR 0007).
 
 ## Transports (see `docs/research/protocol-research.md`)
 

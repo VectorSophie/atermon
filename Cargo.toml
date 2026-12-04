@@ -1,0 +1,24 @@
+[workspace]
+members = ["crates/atermon-protocol", "crates/atermon"]
+resolver = "2"
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+repository = "https://github.com/VectorSophie/atermon"
+rust-version = "1.96"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.22"
+
+[profile.release]
+lto = "thin"
+strip = "debuginfo"
+
+# libghostty-vt-sys builds Zig in Debug mode when cargo's DEBUG is set: ~3000x slower (seq 20000 took 31 s).
+# Optimize just that package in dev builds so tests exercise realistic timing.
+[profile.dev.package.libghostty-vt-sys]
+debug = false
+opt-level = 3

@@ -1,0 +1,559 @@
+{
+ "engine": "alacritty",
+ "atermon": "atermon 0.1.0",
+ "results": [
+  {
+   "app": "bash",
+   "category": "shell",
+   "argv": [
+    "bash",
+    "--norc",
+    "--noprofile",
+    "-i"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": false,
+   "mouse": false,
+   "vt_bytes": 3226,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 4,
+   "ms": 319
+  },
+  {
+   "app": "zsh",
+   "category": "shell",
+   "argv": [
+    "zsh",
+    "-f"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": false,
+   "mouse": false,
+   "vt_bytes": 3226,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 8,
+   "ms": 323
+  },
+  {
+   "app": "fish",
+   "category": "shell",
+   "argv": [
+    "fish",
+    "--no-config"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": false,
+   "mouse": false,
+   "vt_bytes": 3218,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 9,
+   "ms": 335
+  },
+  {
+   "app": "dash",
+   "category": "shell",
+   "argv": [
+    "dash",
+    "-i"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": false,
+   "mouse": false,
+   "vt_bytes": 3218,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 4,
+   "ms": 322
+  },
+  {
+   "app": "python3",
+   "category": "repl",
+   "argv": [
+    "python3",
+    "-q"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": false,
+   "mouse": false,
+   "vt_bytes": 3218,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 6,
+   "ms": 349
+  },
+  {
+   "app": "node",
+   "category": "repl",
+   "argv": [
+    "node"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": false,
+   "mouse": false,
+   "vt_bytes": 3229,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 11,
+   "ms": 372
+  },
+  {
+   "app": "sqlite3",
+   "category": "repl",
+   "argv": [
+    "sqlite3"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": false,
+   "mouse": false,
+   "vt_bytes": 3236,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 7,
+   "ms": 323
+  },
+  {
+   "app": "vim",
+   "category": "editor",
+   "argv": [
+    "vim.basic",
+    "-u",
+    "NONE",
+    "-N",
+    "f.txt"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": false,
+   "vt_bytes": 3250,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 10,
+   "ms": 444
+  },
+  {
+   "app": "nvim",
+   "category": "editor",
+   "argv": [
+    "nvim",
+    "--clean",
+    "g.txt"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": true,
+   "vt_bytes": 3571,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 10,
+   "ms": 352
+  },
+  {
+   "app": "nano",
+   "category": "editor",
+   "argv": [
+    "nano",
+    "h.txt"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": false,
+   "vt_bytes": 3406,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 14,
+   "ms": 337
+  },
+  {
+   "app": "helix",
+   "category": "editor",
+   "argv": [
+    "hx",
+    "k.txt"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": true,
+   "vt_bytes": 3639,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 20,
+   "ms": 364
+  },
+  {
+   "app": "emacs",
+   "category": "editor",
+   "argv": [
+    "emacs",
+    "-nw",
+    "-Q",
+    "m.txt"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": false,
+   "vt_bytes": 3328,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 11,
+   "ms": 2501
+  },
+  {
+   "app": "htop",
+   "category": "monitor",
+   "argv": [
+    "htop"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": true,
+   "vt_bytes": 7307,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 5,
+   "ms": 2016
+  },
+  {
+   "app": "top",
+   "category": "monitor",
+   "argv": [
+    "top",
+    "-d",
+    "0.5"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": false,
+   "mouse": false,
+   "vt_bytes": 3460,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 3,
+   "ms": 541
+  },
+  {
+   "app": "btop",
+   "category": "monitor",
+   "argv": [
+    "btop"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": true,
+   "vt_bytes": 16417,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 4,
+   "ms": 870
+  },
+  {
+   "app": "watch",
+   "category": "monitor",
+   "argv": [
+    "watch",
+    "-n",
+    "0.2",
+    "date +%s%N"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": false,
+   "vt_bytes": 3229,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 6,
+   "ms": 535
+  },
+  {
+   "app": "mc",
+   "category": "file manager",
+   "argv": [
+    "mc",
+    "-u"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": true,
+   "vt_bytes": 6850,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 9,
+   "ms": 637
+  },
+  {
+   "app": "ranger",
+   "category": "file manager",
+   "argv": [
+    "ranger"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": true,
+   "vt_bytes": 4358,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 8,
+   "ms": 968
+  },
+  {
+   "app": "nnn",
+   "category": "file manager",
+   "argv": [
+    "nnn"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": true,
+   "vt_bytes": 3705,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 6,
+   "ms": 333
+  },
+  {
+   "app": "less",
+   "category": "cli",
+   "argv": [
+    "less",
+    "/etc/os-release"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": false,
+   "vt_bytes": 3243,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 2,
+   "ms": 329
+  },
+  {
+   "app": "batcat",
+   "category": "cli",
+   "argv": [
+    "batcat",
+    "--paging=always",
+    "--color=always",
+    "/etc/os-release"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": false,
+   "vt_bytes": 5136,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 7,
+   "ms": 349
+  },
+  {
+   "app": "fzf",
+   "category": "cli",
+   "argv": [
+    "sh",
+    "-c",
+    "seq 100 | fzf; echo picked=$?; sleep 30"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": true,
+   "vt_bytes": 3548,
+   "reconnect": "exact",
+   "revision": 6,
+   "ms": 334
+  },
+  {
+   "app": "dialog",
+   "category": "cli",
+   "argv": [
+    "sh",
+    "-c",
+    "dialog --yesno 'Proceed?' 7 30; echo answered=$?; sleep 30"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": false,
+   "mouse": true,
+   "vt_bytes": 3981,
+   "reconnect": "exact",
+   "revision": 3,
+   "ms": 334
+  },
+  {
+   "app": "whiptail",
+   "category": "cli",
+   "argv": [
+    "sh",
+    "-c",
+    "whiptail --msgbox 'Hello whiptail' 8 30; echo ok=$?; sleep 30"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": false,
+   "vt_bytes": 3628,
+   "reconnect": "exact",
+   "revision": 4,
+   "ms": 331
+  },
+  {
+   "app": "tig",
+   "category": "cli",
+   "argv": [
+    "tig"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": false,
+   "vt_bytes": 3317,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 4,
+   "ms": 344
+  },
+  {
+   "app": "lazygit",
+   "category": "cli",
+   "argv": [
+    "lazygit"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": true,
+   "vt_bytes": 5231,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 7,
+   "ms": 891
+  },
+  {
+   "app": "tmux",
+   "category": "multiplexer",
+   "argv": [
+    "tmux",
+    "-L",
+    "atermon-compat",
+    "-f",
+    "/dev/null",
+    "new-session"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": false,
+   "vt_bytes": 3249,
+   "reconnect": "exact",
+   "exit_code": 0,
+   "revision": 7,
+   "ms": 348
+  },
+  {
+   "app": "codex",
+   "category": "coding agent",
+   "argv": [
+    "codex"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": true,
+   "vt_bytes": 3256,
+   "reconnect": "exact",
+   "first_screen": [
+    "Welcome to Codex, OpenAI's command-line coding agent",
+    "Choose how you want to use Codex.",
+    "> 1. Sign in with ChatGPT",
+    "Usage included with Plus, Pro, Business, and Enterprise plans",
+    "2. Sign in with Device Code",
+    "Sign in from another device with a one-time code"
+   ],
+   "revision": 7,
+   "ms": 2145
+  },
+  {
+   "app": "opencode",
+   "category": "coding agent",
+   "argv": [
+    "opencode"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": true,
+   "mouse": true,
+   "vt_bytes": 3280,
+   "reconnect": "exact",
+   "first_screen": [],
+   "revision": 5,
+   "ms": 2875
+  },
+  {
+   "app": "gemini",
+   "category": "coding agent",
+   "argv": [
+    "gemini"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": false,
+   "mouse": false,
+   "vt_bytes": 5023,
+   "reconnect": "exact",
+   "first_screen": [
+    "Gemini CLI v0.72.0",
+    "Tips for getting started:",
+    "1. Create GEMINI.md files to customize your interactions",
+    "2. /help for more information",
+    "3. Ask coding questions, edit code or run commands",
+    "4. Be specific for the best results"
+   ],
+   "revision": 7,
+   "ms": 4055
+  },
+  {
+   "app": "claude",
+   "category": "coding agent",
+   "argv": [
+    "claude"
+   ],
+   "result": "ok",
+   "notes": [],
+   "alt_screen": false,
+   "mouse": false,
+   "vt_bytes": 5183,
+   "reconnect": "exact",
+   "first_screen": [
+    "\u2591\u2593\u2593\u2588\u2588\u2588\u2593\u2593\u2591",
+    "*                                 \u2591\u2591\u2591\u2591",
+    "\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591",
+    "\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591\u2591",
+    "\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588                                        *",
+    "\u2588\u2588\u2584\u2588\u2588\u2588\u2588\u2588\u2584\u2588\u2588                        *"
+   ],
+   "revision": 5,
+   "ms": 3114
+  }
+ ]
+}

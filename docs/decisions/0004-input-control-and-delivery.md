@@ -1,6 +1,6 @@
 # ADR 0004: Control leases, revision-guarded input, and delivery evidence
 
-**Status:** proposed (R0).
+**Status:** accepted (R0 approved by the owner; R1 deviations in ADR 0007).
 
 ## Context
 

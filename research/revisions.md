@@ -53,3 +53,15 @@ Uzaaft/libghostty-rs 36a4ddd5f96aaf0138ea00915cfa5616620b531f 2026-12-02
 | terminal-control (termctrl) | 1.2.1 | crates.io, built in lab |
 | agent-tty | 0.5.0 | npm |
 | Toolchain | Rust 1.93.0, Zig 0.15.2 + 0.17.1, Node 24.11.1, Python 3.12, Ubuntu 24.04 | research/experiments/lab/Dockerfile |
+
+## R1 runtime dependencies and test apps
+
+| component | version | pin |
+|---|---|---|
+| libghostty-vt (Rust crate, uzaaft/libghostty-rs) | 0.2.x (git) | rev 36a4ddd5f96aaf0138ea00915cfa5616620b531f; builds ghostty vt-1.0.2 (573c4a2) with Zig 0.17.1 via `GHOSTTY_SOURCE_DIR` |
+| alacritty_terminal | 0.26.0 | crates.io (`=0.26.0`) |
+| @xterm/xterm (browser client, vendored) | 6.0.0 | npm tarball sha256 908e66e04af6c8dc6b00dd3b54de088e2e81e5ed866284fd6c2fb3c2d1c7a3f6 |
+| other crates | see `Cargo.lock` | tokio 1.54, axum 0.8.9, portable-pty 0.9.0, clap 4.6 |
+| Toolchain | Rust 1.100.1, Zig 0.17.1, Node 24.11.1, Python 3.12, Ubuntu 24.04 | `dev/Dockerfile` (`atermon-dev:r1`) |
+| Coding agents (first screen only, no login) | codex-cli 0.173.0, opencode 1.19.6, gemini-cli 0.72.0, Claude Code 2.1.336 | npm at image build time |
+| Notable apps | htop 3.3.0, tmux 3.4, nvim 0.9.5, fish 3.7.0, helix 24.07 | Ubuntu 24.04 packages / release tarball |

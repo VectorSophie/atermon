@@ -1,6 +1,6 @@
 # ADR 0003: State synchronisation by revision (snapshot, then stream), not by byte replay
 
-**Status:** proposed (R0).
+**Status:** accepted (R0 approved by the owner; R1 deviations in ADR 0007).
 
 ## Context
 

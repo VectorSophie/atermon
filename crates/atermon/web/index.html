@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>atermon</title>
+<link rel="stylesheet" href="/xterm.css">
+<style>
+  body { margin: 0; background: #111; color: #ddd; font: 13px system-ui, sans-serif; }
+  header { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: #1b1b1b; border-bottom: 1px solid #333; flex-wrap: wrap; }
+  select, button, input { font: inherit; background: #222; color: #ddd; border: 1px solid #444; border-radius: 4px; padding: 3px 8px; }
+  button:disabled { opacity: .5; }
+  #status { margin-left: auto; color: #aaa; }
+  #term { padding: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <label>Session <select id="sessions" aria-label="Session"></select></label>
+  <button id="refresh" title="Reload session list">↻</button>
+  <button id="control">Take control</button>
+  <button id="fit" title="Resize the session to this window">Fit</button>
+  <form id="new"><input id="cmd" placeholder="command to launch" aria-label="Command to launch"> <button>Run</button></form>
+  <span id="status" role="status">connecting…</span>
+</header>
+<div id="term"></div>
+<script src="/xterm.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

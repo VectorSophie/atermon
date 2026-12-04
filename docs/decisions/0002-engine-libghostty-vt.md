@@ -1,6 +1,6 @@
 # ADR 0002: libghostty-vt (C ABI, pinned vt-1.0.x) as the authoritative engine
 
-**Status:** proposed (R0).
+**Status:** accepted (R0 approved by the owner; R1 deviations in ADR 0007).
 
 ## Context
 

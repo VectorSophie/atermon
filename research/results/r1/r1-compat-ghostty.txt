@@ -1,0 +1,36 @@
+ok    bash       shell         reconnect=exact  rev=3        316 ms 
+ok    zsh        shell         reconnect=exact  rev=8        321 ms 
+ok    fish       shell         reconnect=exact  rev=13       334 ms 
+ok    dash       shell         reconnect=exact  rev=4        318 ms 
+ok    python3    repl          reconnect=exact  rev=8        348 ms 
+ok    node       repl          reconnect=exact  rev=11       370 ms 
+ok    sqlite3    repl          reconnect=exact  rev=5        325 ms 
+ok    vim        editor        reconnect=exact  rev=10       462 ms 
+ok    nvim       editor        reconnect=exact  rev=7        355 ms 
+ok    nano       editor        reconnect=exact  rev=11       343 ms 
+ok    helix      editor        reconnect=exact  rev=16       369 ms 
+ok    emacs      editor        reconnect=exact  rev=12       494 ms 
+ok    htop       monitor       reconnect=exact  rev=4       1950 ms 
+ok    top        monitor       reconnect=exact  rev=3        533 ms 
+ok    btop       monitor       reconnect=exact  rev=6        866 ms 
+ok    watch      monitor       reconnect=exact  rev=4        527 ms 
+ok    mc         file manager  reconnect=exact  rev=10       639 ms 
+ok    ranger     file manager  reconnect=exact  rev=10       981 ms 
+ok    nnn        file manager  reconnect=exact  rev=4        322 ms 
+ok    less       cli           reconnect=exact  rev=2        327 ms 
+ok    batcat     cli           reconnect=exact  rev=15       352 ms 
+ok    fzf        cli           reconnect=exact  rev=5        335 ms 
+ok    dialog     cli           reconnect=exact  rev=7        328 ms 
+ok    whiptail   cli           reconnect=exact  rev=3        330 ms 
+ok    tig        cli           reconnect=exact  rev=4        340 ms 
+ok    lazygit    cli           reconnect=exact  rev=8        898 ms 
+ok    tmux       multiplexer   reconnect=exact  rev=8        344 ms 
+ok    codex      coding agent  reconnect=exact  rev=5       2138 ms 
+        first screen: ["Welcome to Codex, OpenAI's command-line coding agent", 'Choose how you want to use Codex.', '> 1. Sign in with ChatGPT']
+ok    opencode   coding agent  reconnect=exact  rev=4       2874 ms 
+ok    gemini     coding agent  reconnect=exact  rev=6       4078 ms 
+        first screen: ['Gemini CLI v0.72.0', 'Tips for getting started:', '1. Create GEMINI.md files to customize your interactions']
+ok    claude     coding agent  reconnect=exact  rev=3       3052 ms 
+        first screen: ['░▓▓███▓▓░', '*                                 ░░░░', '░░░░░░░░']
+
+ghostty: 31/31 interaction ok, 31/31 exact reconnect

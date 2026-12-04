@@ -1,6 +1,6 @@
 # ADR 0001: Standalone PTY runtime with an embedded emulator, protocol first
 
-**Status:** proposed (R0). Needs owner approval before R1.
+**Status:** accepted (R0 approved by the owner; R1 deviations in ADR 0007).
 
 ## Context
 
