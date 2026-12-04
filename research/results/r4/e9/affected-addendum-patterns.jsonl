@@ -1,0 +1,12 @@
+{"dir": "e9-add-qwen4", "model": "Qwen4-35B-A3B", "task": "dialog-checklist", "cond": "full", "rep": 0, "heldout": false, "success": true, "defects": ["fused_clicks"]}
+{"dir": "e9-add-qwen4", "model": "Qwen4-35B-A3B", "task": "ncdu-largest", "cond": "full", "rep": 0, "heldout": true, "success": true, "defects": ["dropped_input"]}
+{"dir": "e9-add-qwen4", "model": "Qwen4-35B-A3B", "task": "dialog-checklist", "cond": "full", "rep": 1, "heldout": false, "success": true, "defects": ["fused_clicks"]}
+{"dir": "e9-add-qwen4", "model": "Qwen4-35B-A3B", "task": "dialog-checklist", "cond": "full", "rep": 2, "heldout": false, "success": true, "defects": ["fused_clicks"]}
+{"dir": "e9-add-qwen4", "model": "Qwen4-35B-A3B", "task": "less-search", "cond": "full", "rep": 2, "heldout": true, "success": true, "defects": ["quiet_race_possible"]}
+{"dir": "e9-add-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "dialog-checklist", "cond": "full", "rep": 0, "heldout": false, "success": true, "defects": ["fused_clicks"]}
+{"dir": "e9-add-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "lazygit-stage", "cond": "full", "rep": 0, "heldout": false, "success": false, "defects": ["fused_clicks", "quiet_race_possible"]}
+{"dir": "e9-add-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "dialog-checklist", "cond": "full", "rep": 1, "heldout": false, "success": true, "defects": ["fused_clicks"]}
+{"dir": "e9-add-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "fzf-pick", "cond": "full", "rep": 1, "heldout": false, "success": true, "defects": ["quiet_race_possible"]}
+{"dir": "e9-add-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "nano-append", "cond": "full", "rep": 1, "heldout": true, "success": false, "defects": ["quiet_race_possible"]}
+{"dir": "e9-add-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "dialog-checklist", "cond": "full", "rep": 2, "heldout": false, "success": true, "defects": ["fused_clicks"]}
+{"dir": "e9-add-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "whiptail-radio", "cond": "full", "rep": 2, "heldout": true, "success": false, "defects": ["quiet_race_possible"]}

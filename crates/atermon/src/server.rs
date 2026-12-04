@@ -578,9 +578,13 @@ impl Conn {
             }
             "observe" => {
                 let o: p::ObserveParams = parse(params)?;
+                if !matches!(o.detail.as_deref(), None | Some("brief" | "normal" | "full")) {
+                    return Err(err(code::BAD_REQUEST, "detail must be brief, normal or full"));
+                }
+                let full = o.detail.as_deref() == Some("full");
                 let s = self.session(&o.session, Need::Read)?;
                 let (mut obs, raws) =
-                    s.call(|reply| Call::Observe { spans: o.spans, history: o.history, reply }).await?;
+                    s.call(|reply| Call::Observe { spans: o.spans || full, history: o.history, reply }).await?;
                 let refs = self.refs.entry(s.id.clone()).or_default();
                 let before: std::collections::HashSet<String> = refs.by_ref.keys().cloned().collect();
                 obs.removed = refs.assign(&mut obs.elements, raws, true);
@@ -603,7 +607,10 @@ impl Conn {
                 }
                 refs.last = Some((obs.revision, obs.cols, text));
                 if o.render {
-                    obs.view = Some(crate::view::render(&obs));
+                    obs.view = Some(crate::view::render(&obs, o.detail.as_deref(), o.rows));
+                }
+                if !o.spans {
+                    obs.spans = None;
                 }
                 to_value(obs)
             }

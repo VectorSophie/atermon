@@ -2,7 +2,7 @@
 
 Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessible to humans, agents and software (`atermon expose -- nvim`). Licences: runtime **AGPL-3.0-only**; protocol spec, `atermon-protocol` crate and SDKs **Apache-2.0**.
 
-**Status:** R0 (research) and R1 (minimal runtime, PR #1) approved. R2 (installable, shareable, tested in real browsers) is on `r2/product`; R3 (agent interface) on `r3/agent`. Decisions: ADR 0007 (R1), 0008 (R2), 0009 (R3).
+**Status:** R0 (research) and R1 (minimal runtime, PR #1) approved. R2 (installable, shareable, tested in real browsers) is on `r2/product`; R3 (agent interface) on `r3/agent`; R4 (agent evaluation) on `r4/eval`. Decisions: ADR 0007 (R1), 0008 (R2), 0009 (R3), 0010 (R4).
 
 ## Story and principles
 
@@ -61,6 +61,15 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 - SDK `act()` and MCP `terminal_act`: steps, stop at first failure, not atomic. `integrations/mcp/atermon_mcp.py`: stdio, stdlib, Apache-2.0.
 - `tests/agent.py` (with `tests/menu_app.py`, a deterministic TUI): observe, refs, targets, redraw guard, act, MCP. In CI and full-suite.
 - E8 (`research/experiments/e8-agent-observation`): representation sizes with tiktoken (installed at `~/atermon-lab/r1/.pylib`; `PYTHONPATH=/work/r1/.pylib TIKTOKEN_CACHE_DIR=/work/r1/.tiktoken`). Measures data, not agents: don't claim agent success from it.
+
+## R4 additions (agent evaluation; ADR 0010, docs/research/agent-evaluation.md)
+
+- E9 (`research/experiments/e9-agent-eval/`): `harness.py` runs tasks × conditions (text, rich, full) × reps against an OpenAI-compatible **local** endpoint (it refuses others). `lab.sh NAME args` runs it on the host network. `summarize.py`, `analyze.py` (dev vs held-out, paired, bootstrap, failure causes) and `affected.py` (runs hit by frozen-code defects) process the results.
+- Local models only, by decision. Models on the lab: our `atermon-vllm` (Qwen3-Coder, GPU 0, port 8015), the lab's `shared-qwen4` (port 8014, use only), and DeepSeek V4.1 Flash on GPU 0 via `research/experiments/e9-agent-eval/ds-server.sh` (llama-local's llama-server, port 8042; llama-local's own config untouched). GPU 0 fits one of vLLM or DeepSeek at a time.
+- Held-out tasks (`heldout=True`) are evaluation evidence: never change the adapter, prompts or hints because of them. Bugs they reveal get fixed, then measured in a labelled addendum.
+- Round 2 ran on a frozen copy (`e9-frozen/`, run with `E9_ROOT`/`E9_BIN`); the fixed copy is `e9-fixed/`. Results are in `research/results/r4/`.
+- `observe` `detail` (brief, normal, full) and `rows` (region), and `cursor_word`. The MCP adapter's `--allow-force` (off: an agent cannot take control from a human) and `--transcript FILE`.
+- `act()`: one step may combine click, input and wait (in that order); unknown fields are refused; errors carry `sent` when part of the step went out. Clicks are spaced 200 ms apart.
 
 Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Cargo.toml crates sdk tests | ssh LAB 'tar xf - -C ~/atermon-lab/r1'`):
 - `./b.sh cargo test --workspace --features atermon/alacritty`
@@ -132,3 +141,16 @@ Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Car
 - Several ghostty Rust enums are non-exhaustive (`Underline`, `CursorStyle`): keep `_ =>` arms.
 - E8 scenarios sharing one container share app state (lazygit's first-run popup): give apps fresh `XDG_*` dirs.
 - Waits on `text` must handle soft wraps: rows are joined using `Engine::wrapped()`.
+
+## Gotchas learned in R4
+
+- ncurses fuses clicks less than 166 ms apart into a double click: three checkbox clicks in one write toggled one. `act` spaces clicks by 200 ms.
+- A `quiet_ms` wait right after input can pass before the app reacts, because the screen was already quiet. Wait for `revision_gt` first.
+- `act` once took `{"keys": [...], "wait": ...}` as a wait only: keys dropped, step "delivered". Every step shape now has a test. Never let a branch silently ignore part of a request.
+- Models invent step fields (`count`, `observe`), put `timeout` inside `wait`, and call tools without required arguments. Refuse with a tool error the model can read; a JSON-RPC internal error ends the run.
+- Models read row numbers as file line numbers (vim `:3s`). Say "screen rows, not the app's line numbers" in the tool description.
+- Models claim success the screen contradicts, especially once a dialog has exited and its result is invisible. Checks must read real state.
+- When a tool offers `force`, agents use it against a human. Don't offer it by default.
+- A text condition hides focus shown only by colour. Most text-condition failures are this, not reasoning.
+- SSH sessions to the lab drop (exit 255) on long runs; `docker run` containers keep going. Check `docker ps` before re-running anything.
+- `integration.py` puts the repo's `sdk/python` first on `sys.path`; to test another SDK copy, run from a copied tree.

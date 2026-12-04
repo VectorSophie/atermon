@@ -115,9 +115,62 @@ def t_act_stops_on_failure():
     v = r["observation"]["view"]
     assert "selected=1" in v and "selected=2" not in v, v  # the step after the failure did not run
     assert "bravo" in v and "rows changed since rev" in v, v
+    r = c.act(s, [{"keys": ["j"], "count": 3}])  # an invented field is refused, not silently dropped
+    assert (r["completed"], r["error"]["code"]) == (0, "bad_request") and "count" in r["error"]["message"], r
+    # keys and wait in one step: the keys are sent, then the wait (E9 round 2 sent nothing and said "delivered")
+    r = c.act(s, [{"keys": ["k"], "wait": {"text": "selected=0"}}])
+    assert r["completed"] == 1 and r["error"] is None and "selected=0" in r["observation"]["view"], r
     for _ in range(5):  # a key with no wait step: act must still report the app's redraw, not a stale screen
         v = c.act(s, [{"keys": ["k" if _ % 2 else "j"]}])["observation"]["view"]
         assert "0 rows changed" not in v, v
+    c.remove(s)
+
+
+def t_act_step_combinations():
+    """Every supported step shape sends what it names exactly once; failures say what went out."""
+    c = atermon.connect(name="combos")
+    s = app(c, "combos")
+
+    def sel():  # ground truth from the app's status line (act has already settled)
+        return int(c.text(s).split("selected=")[1].split()[0])
+
+    def ok(step, want):
+        r = c.act(s, [step])
+        assert (r["completed"], r["error"], sel()) == (1, None, want), (step, r["error"], sel(), want)
+
+    ok({"keys": ["j"]}, 1)
+    ok({"keys": ["j"], "wait": {"text": "selected=2"}}, 2)
+    ok({"text": "j"}, 3)
+    ok({"text": "k", "wait": {"text": "selected=2"}}, 2)
+    ok({"paste": "k"}, 1)  # the app has no bracketed paste: the bytes arrive as typed
+    ok({"paste": "j", "wait": {"text": "selected=2"}}, 2)
+    ok({"click": {"find": "alpha"}}, 0)
+    ok({"click": {"find": "echo"}, "wait": {"text": "clicked echo"}}, 4)
+    ok({"wait": {"text": "selected=4"}}, 4)  # a wait alone sends nothing
+    ok({"keys": ["k"], "wait": {"text": "selected=3", "timeout": 5}}, 3)  # timeout inside the wait (E9 crash)
+    ok({"keys": ["j"], "wait": {"text": "selected=4"}, "timeout": 5}, 4)
+    ok({"keys": ["k"], "target": {"find": "delta"}, "wait": {"text": "selected=3"}}, 3)
+    ok({"keys": ["k"], "expect_revision": c.observe(s)["revision"], "wait": {"text": "selected=2"}}, 2)
+    ok({"click": {"find": "alpha"}, "keys": ["j"], "wait": {"text": "selected=1"}}, 1)  # click, then keys
+    ok({"observe": True}, 1)  # a no-op, as models write it
+    for i in range(6):  # a quiet wait after input starts once the app has reacted, so the reply shows the change
+        r = c.act(s, [{"keys": ["j" if i % 2 else "k"], "wait": {"quiet_ms": 100}}])
+        assert f"selected={1 if i % 2 else 0}" in r["observation"]["view"], r["observation"]["view"]
+    t0 = time.monotonic()  # clicks in one act are spaced, or ncurses apps merge them into a double click
+    r = c.act(s, [{"click": {"find": "charlie"}}, {"click": {"find": "delta"}}, {"click": {"find": "bravo"}}])
+    assert r["error"] is None and sel() == 1 and time.monotonic() - t0 >= 2 * atermon.CLICK_GAP, r
+    # the keys went out, then the wait failed: reported as sent, not as "not sent"
+    r = c.act(s, [{"keys": ["j"], "wait": {"text": "never"}, "timeout": 0.3}, {"keys": ["j"]}])
+    assert (r["completed"], r["error"]["code"], r["error"].get("sent"), sel()) == (0, "timeout", ["keys"], 2), r
+    # a guard that fails: nothing goes out, and nothing is claimed
+    r = c.act(s, [{"keys": ["j"], "target": {"row": 0, "col": 0, "text": "nope"}, "wait": {"text": "selected=3"}}])
+    assert (r["completed"], r["error"]["code"], "sent" in r["error"], sel()) == (0, "stale", False, 2), r
+    # shapes that cannot be honoured are refused before anything is sent
+    for bad in ({"target": {"find": "alpha"}, "wait": {"quiet_ms": 100}}, {"expect_revision": 1}, {"keys": ["j"], "count": 2},
+                {"timeout": 1}, {"keys": ["j"], "text": "j"}, {"keys": ["j"], "wait": {"txt": "x"}},
+                {"keys": ["j"], "wait": "selected=3"}, {"keys": ["j"], "wait": {"timeout": 1}}):
+        r = c.act(s, [bad])
+        assert (r["completed"], r["error"]["code"], "sent" in r["error"], sel()) == (0, "bad_request", False, 2), (bad, r)
     c.remove(s)
 
 
@@ -132,6 +185,12 @@ def t_shell_history_hidden_input_links():
     assert h[h.index("1"):h.index("1") + 3] == ["1", "2", "3"], h[:8]
     link = one(o["elements"], "link")
     assert (link["text"], link["uri"], link["evidence"]) == ("the link", "https://example.com/x", "app"), link
+    c.input(s, text="echo some words")  # the cursor names the word it sits on (w3m-style selection)
+    c.input(s, keys=["left", "left"])
+    time.sleep(0.2)
+    o = c.observe(s, render=True)
+    assert o["cursor_word"] == "words" and 'on "words"' in o["view"], o["view"]
+    c.input(s, keys=["ctrl+u"])
     c.input(s, text="printf '%079d%s%s\\n' 0 WRAP PED\r")  # the echoed command says "WRAP PED"
     c.wait(s, text="WRAPPED", timeout=5)  # soft-wrapped at column 80: matched as one logical line
     c.input(s, text="read -s -p 'pw: ' x\r")
@@ -200,11 +259,41 @@ def t_mcp_adapter():
     text, _ = m.tool("terminal_find", session="mcp-menu", text="charlie")
     ref = text.splitlines()[2].split()[0]
     text, err = m.tool("terminal_act", session="mcp-menu", steps=[{"click": ref}, {"wait": {"text": "clicked charlie"}}])
-    assert not err and text.startswith("completed 2/2") and "clicked charlie" in text, text
+    assert not err and text.startswith("delivered 2/2 steps") and "clicked charlie" in text, text
+    assert "Whether the app did what you meant is only visible in the screen changes" in text, "delivery is not success"
     # the match was taken while charlie was not highlighted: a guarded key is refused, nothing is sent
     text, err = m.tool("terminal_act", session="mcp-menu", steps=[{"keys": ["enter"], "target": ref}])
-    assert not err and "completed 0/1 steps; step 1 failed: stale: target style changed" in text, text
+    assert err and "delivered 0/1 steps; step 1 was NOT sent" in text and "stale: target style changed" in text, text
+    assert "next: the screen changed" in text, text
     assert "chose" not in c.text(s)
+    text, err = m.tool("terminal_act", session="mcp-menu", steps=[{"keys": ["z"]}])  # the app ignores z
+    assert not err and "no visible change on screen" in text, text
+    text, err = m.tool("terminal_act", session="mcp-menu", steps=[{"keys": ["z"], "wait": {"text": "never"}, "timeout": 0.3}])
+    assert err and "step 1's keys WAS sent, then the step failed" in text and "NOT sent" not in text, text
+    text, err = m.tool("terminal_act", session="mcp-menu")  # no steps: a tool error the model can fix, not a crash
+    assert err and text.startswith("bad_arguments: missing 'steps'"), text
+    # evidence stays visible: heuristic labels are marked, derived ones are not, rows are plain cells
+    text, _ = m.tool("terminal_observe", session="mcp-menu")
+    els = text.split("-- elements --")[1].splitlines()
+    assert all(line.endswith("(heuristic)") for line in els if " checkbox " in line or " key " in line), els
+    assert not any("(heuristic)" in line for line in els if " box " in line), els
+    # progressive inspection: one row, with its exact styles
+    text, _ = m.tool("terminal_observe", session="mcp-menu", detail="full", rows=[5, 5])
+    assert "showing rows 5-5" in text and " 5|" in text and " 3|" not in text and "inverse" in text, text
+    assert m.tool("terminal_observe", session="mcp-menu", detail="verbose")[1], "bad detail is an error"
+    # human takeover: while a person holds control the agent cannot type, and is told not to force
+    human = atermon.connect(name="human")
+    human.acquire(s)
+    text, err = m.tool("terminal_act", session="mcp-menu", steps=[{"keys": ["j"]}])
+    assert err and "not_controller" in text and "do not force" in text, text
+    text, err = m.tool("terminal_control", session="mcp-menu", action="acquire", force=True)
+    assert err and "force is disabled" in text, text  # an agent cannot take control from the human
+    assert c.info(s)["controller"] == human.client_id
+    assert "force" not in json.dumps([t for t in m.rpc("tools/list")["tools"] if t["name"] == "terminal_control"])
+    human.release(s)
+    text, err = m.tool("terminal_act", session="mcp-menu", steps=[{"keys": ["j"]}])
+    assert not err, text
+    human.close()
     text, err = m.tool("terminal_launch", argv=["sh"])
     assert err and "not available" in text, text
     m.close()
@@ -236,6 +325,7 @@ if __name__ == "__main__":
         ("targets: ref click, per-connection refs, stale, span+style, live locators", t_targets_and_locators),
         ("region guard holds under continuous redraw; revision guard does not", t_region_guard_under_redraw),
         ("act() stops at the first failing step and observes the diff", t_act_stops_on_failure),
+        ("act() step shapes: each sends exactly what it names; partial sends are reported", t_act_step_combinations),
         ("shell: scrollback history, OSC 8 link, hidden input", t_shell_history_hidden_input_links),
         ("OSC 133 prompts (ghostty) or nothing (alacritty)", t_osc133_prompts),
         ("MCP adapter: tools by scope, refs, guarded act, launch permission", t_mcp_adapter),

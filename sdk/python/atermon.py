@@ -26,9 +26,11 @@ import socket
 import struct
 import subprocess
 import threading
+import time
 from urllib.parse import parse_qs, urlsplit
 
 PROTOCOL = "atermon/0"
+CLICK_GAP = 0.2  # seconds between clicks in one act()
 
 
 class AtermonError(Exception):
@@ -352,12 +354,12 @@ class Client:
         return self.mouse(session, row, col, "release", button)
 
     # observation (R3)
-    def observe(self, session, since_last=False, spans=False, history=None, render=False):
+    def observe(self, session, since_last=False, spans=False, history=None, render=False, detail=None, rows=None):
         """Screen text, elements with refs (@N), cursor and modes. since_last: only rows changed since this
-        client's previous observe. render: also `view`, the compact text form for language models."""
+        client's previous observe. render: also `view`, the compact text form for language models.
+        detail: 'brief' | 'normal' | 'full' for the view (default: by screen); rows: [top, bottom] region."""
         p = {"session": session, "since_last": since_last, "spans": spans, "render": render}
-        if history is not None:
-            p["history"] = history
+        p.update({k: v for k, v in (("history", history), ("detail", detail), ("rows", rows)) if v is not None})
         return self.call("observe", **p)
 
     def find(self, session, text=None, regex=None, highlighted=False):
@@ -371,30 +373,69 @@ class Client:
 
         Steps: {'keys': [...]} | {'text': s} | {'paste': s} (each may add 'target' and 'expect_revision'),
         {'click': '@3' | {'find': 'OK'} | {'row', 'col'} | span}, {'wait': {'text'|'gone'|'regex'|'quiet_ms': v},
-        'timeout': seconds}. Then, if `observe`, waits up to 2 s for `settle_ms` of quiet output and returns
+        'timeout': seconds}. One step may combine click, input and wait (done in that order). If a step fails
+        after part of it went out, the error's 'sent' lists what did (e.g. ['keys'] when only the wait failed).
+        Then, if `observe`, waits up to 2 s for `settle_ms` of quiet output and returns
         the changes since this client's previous observe (rendered in `observation['view']`).
         """
-        done, error, rev = 0, None, None
+        done, error, rev, last_click = 0, None, None, 0.0
         for st in steps:
+            sent = []
             try:
+                if set(st) <= {"observe"}:  # models add it; act observes at the end anyway
+                    done += 1
+                    continue
+                extra = set(st) - {"keys", "text", "paste", "target", "expect_revision", "click", "button", "wait",
+                                   "timeout"}
+                if extra:  # never drop what the caller asked for (E9: "count": 5 sent one key)
+                    raise AtermonError("bad_request", f"unknown field(s) {sorted(extra)} in step {st!r}; to repeat "
+                                       "a key, list it again: {'keys': ['down', 'down', 'down']}")
+                # one step may combine click, input and wait: done in that order, none dropped
+                # (E9 round 2: {"keys": [...], "wait": ...} waited, sent nothing and reported "delivered")
+                kw = {k: st[k] for k in ("text", "keys", "paste", "target", "expect_revision") if k in st}
+                sends = any(k in kw for k in ("text", "keys", "paste"))
+                if kw and not sends:
+                    raise AtermonError("bad_request", f"target and expect_revision go with keys, text or paste: {st!r}")
+                if not (sends or "click" in st or "wait" in st):
+                    raise AtermonError("bad_request", f"unknown step {st!r}")
+                w = st.get("wait")
+                if w is not None:  # checked before anything is sent; 'timeout' may sit inside the wait (E9)
+                    allowed = {"text", "regex", "gone", "quiet_ms", "revision_gt", "exit", "timeout"}
+                    if not isinstance(w, dict) or set(w) - allowed or not set(w) - {"timeout"}:
+                        raise AtermonError("bad_request", f"wait takes text, regex, gone, quiet_ms or exit: {st!r}")
+                    w = dict(w)
+                    w.setdefault("timeout", st.get("timeout", timeout))
                 if "click" in st:
+                    # ponytail: clicks closer than ncurses' mouseinterval (166 ms) fuse into a double click:
+                    # E9 dialog checklist, 3 clicks in one act toggled 1 item. Fixed spacing; other clients
+                    # sending raw mouse input are not spaced (daemon-side spacing if that ever matters).
+                    time.sleep(max(0.0, CLICK_GAP - (time.monotonic() - last_click)))
+                    last_click = time.monotonic()
                     t = st["click"]
                     if isinstance(t, dict) and "row" in t and "text" not in t:
                         r = self.click(session, t["row"], t["col"], st.get("button", "left"))
                     else:
                         r = self.click(session, button=st.get("button", "left"), target=t)
                     rev = r.get("revision", rev)
-                elif "wait" in st:
-                    self.wait(session, timeout=st.get("timeout", timeout), **st["wait"])
-                    rev = None  # the wait already saw the app react
-                else:
-                    kw = {k: st[k] for k in ("text", "keys", "paste", "target", "expect_revision") if k in st}
-                    if not any(k in kw for k in ("text", "keys", "paste")):
-                        raise AtermonError("bad_request", f"unknown step {st!r}")
+                    sent.append("click")
+                if sends:
                     rev = self.input(session, **kw).get("revision", rev)
+                    sent += [k for k in ("keys", "text", "paste") if k in kw]
+                if w is not None:
+                    if "quiet_ms" in w and rev is not None:
+                        # quiet must start after the app reacted: a screen already quiet before the input
+                        # satisfied it at once (E9: act said "no visible change", the change came next)
+                        try:
+                            self.wait(session, revision_gt=rev, timeout=1.0)
+                        except AtermonError:
+                            pass  # no reaction in 1 s; the quiet wait below then measures from now
+                    self.wait(session, **w)
+                    rev = None  # the wait already saw the app react
                 done += 1
             except AtermonError as e:
                 error = {"code": e.code, "message": e.message, "data": e.data}
+                if sent:
+                    error["sent"] = sent
                 break
         out = {"completed": done, "steps": len(steps), "error": error}
         if observe:

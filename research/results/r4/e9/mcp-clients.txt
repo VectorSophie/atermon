@@ -1,0 +1,10 @@
+== claude 2.1.336 (Claude Code)
+atermon: python3 /work/r1/integrations/mcp/atermon_mcp.py - ✔ Connected
+== gemini 0.72.0
+○ atermon: python3 /work/r1/integrations/mcp/atermon_mcp.py (stdio) - Disabled
+atermon  python3  /work/r1/integrations/mcp/atermon_mcp.py  -    -    enabled  Unsupported
+== opencode 1.19.6
+●  ✓ atermon connected
+│      python3 /work/r1/integrations/mcp/atermon_mcp.py
+│
+└  1 server(s)

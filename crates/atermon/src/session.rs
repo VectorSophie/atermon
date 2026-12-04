@@ -394,6 +394,7 @@ impl Actor {
             exited: st.exited,
             engine: self.engine.name().into(),
             hidden_input: ins.echo.zip(ins.canonical).map(|(echo, canon)| !echo && canon),
+            cursor_word: g.cursor.and_then(|(r, c)| view::word_at(&g, r, c)),
             text: Some(g.rows.iter().map(view::Row::text).collect()),
             elements,
             spans: spans.then(|| view::spans(&g)),
@@ -577,9 +578,7 @@ impl Actor {
                             let _ = self.events.send(Event::ControlRequested { session: self.id.clone(), by: client });
                             Err(ErrorBody {
                                 code: code::CONTROLLED.into(),
-                                message: format!(
-                                    "client {c} holds input control; retry with force or ask them to release"
-                                ),
+                                message: format!("client {c} holds input control; ask them to release it"),
                                 data: serde_json::json!({ "controller": c }),
                             })
                         }

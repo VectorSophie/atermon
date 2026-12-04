@@ -130,6 +130,12 @@ enum Cmd {
         /// Include styled spans
         #[arg(long)]
         spans: bool,
+        /// brief | normal | full (default: brief for a plain command line, else normal)
+        #[arg(long)]
+        detail: Option<String>,
+        /// Only rows TOP-BOTTOM, e.g. 5-12
+        #[arg(long, value_parser = parse_rows)]
+        rows: Option<[u16; 2]>,
         #[arg(long)]
         json: bool,
     },
@@ -311,6 +317,11 @@ fn ensure_daemon(socket: &Path) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 /// Connect to the local daemon (starting it if needed) or to a remote one over SSH.
+fn parse_rows(s: &str) -> Result<[u16; 2], String> {
+    let (a, b) = s.split_once('-').ok_or("expected TOP-BOTTOM")?;
+    Ok([a.trim().parse().map_err(|_| "bad TOP")?, b.trim().parse().map_err(|_| "bad BOTTOM")?])
+}
+
 fn connect(socket: &Path, remote: Option<&str>, name: &str) -> Result<Client, Box<dyn std::error::Error>> {
     if let Some(r) = remote {
         return Ok(Client::connect_command(&ssh_bridge_argv(r), name)?);
@@ -407,8 +418,16 @@ fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
             }
             Ok(ExitCode::SUCCESS)
         }
-        Cmd::Observe { session, history, spans, json } => {
-            let o = c.observe(p::ObserveParams { session, history, spans, render: !json, ..Default::default() })?;
+        Cmd::Observe { session, history, spans, json, detail, rows } => {
+            let o = c.observe(p::ObserveParams {
+                session,
+                history,
+                spans,
+                render: !json,
+                detail,
+                rows,
+                ..Default::default()
+            })?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&o)?);
             } else {
