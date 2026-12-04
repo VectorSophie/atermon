@@ -58,4 +58,4 @@ This is a working summary, not legal advice.
 
 - AGPL section 13: a **network-served** Atermon (the WebSocket server) must offer its source to remote users. Add a `source` endpoint or link in the hello message and the browser client footer.
 - Static linking means `THIRD_PARTY_LICENSES` must ship the MIT and Apache notices, including ghostty's.
-- **SDKs and client libraries:** if they are AGPL, embedders must comply too. **Decision needed (GO/NO-GO list):** whether to licence the protocol schema and client SDKs more permissively (for example Apache-2.0 or MIT) while keeping the runtime AGPL. That is common for protocol adoption. Only the copyright holder can decide.
+- **SDKs and client libraries:** if they are AGPL, embedders must comply too. **Decided by the owner (R1 brief):** the protocol specification and SDKs are Apache-2.0, and the runtime stays AGPL-3.0-only. The split is applied in `spec/`, `crates/atermon-protocol` and `sdk/`; see ADR 0007 §9.

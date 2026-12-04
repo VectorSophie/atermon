@@ -232,7 +232,7 @@ For each audience, compared against what they already have:
 
 ## Unresolved questions
 
-1. **Licensing of the protocol schema and SDKs:** AGPL like the runtime, or permissive for adoption? Owner decision.
+1. ~~**Licensing of the protocol schema and SDKs.**~~ Resolved in R1: the spec and SDKs are Apache-2.0, and the runtime is AGPL-3.0-only.
 2. **Language confirmation:** Rust vs Zig for the host (ADR 0006).
 3. **Region-scoped revision guards:** the semantics and wire format for "reject only if region R changed", to counter the starvation E5 measured.
 4. **Browser token bootstrap:** one-time URL fragment exchanged for an HttpOnly cookie, or reverse-proxy-only.

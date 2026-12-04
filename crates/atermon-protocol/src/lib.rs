@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
-#[cfg(unix)]
 pub mod client;
 
 pub const PROTOCOL: &str = "atermon/0";
@@ -27,6 +26,8 @@ pub mod code {
     pub const TIMEOUT: &str = "timeout";
     pub const UNSUPPORTED: &str = "unsupported";
     pub const INTERNAL: &str = "internal";
+    /// A resource limit was reached (sessions, connections, pending waits).
+    pub const LIMIT: &str = "limit";
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -69,15 +70,24 @@ pub enum Event {
         data: String,
     },
     /// Visible state changed; coalesced, so revisions may be skipped.
-    Changed { session: String, revision: u64 },
+    Changed {
+        session: String,
+        revision: u64,
+    },
     /// The subscriber fell behind or attached late: replace your state with this snapshot.
-    Resync { session: String, snapshot: Snapshot },
+    Resync {
+        session: String,
+        snapshot: Snapshot,
+    },
     Control {
         session: String,
         controller: Option<u64>,
     },
     /// Someone asked for control while `controller` holds it.
-    ControlRequested { session: String, by: u64 },
+    ControlRequested {
+        session: String,
+        by: u64,
+    },
     Resized {
         session: String,
         cols: u16,
@@ -107,6 +117,20 @@ pub struct HelloResult {
     pub server: String,
     pub client_id: u64,
     pub capabilities: Vec<String>,
+    /// What this connection may do. Absent from pre-R2 hosts (treat as full access).
+    #[serde(default)]
+    pub scope: Option<Scope>,
+}
+
+/// Authorization of one connection.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Scope {
+    /// `None`: every session (and `session.create`). `Some(id)`: only this session.
+    pub session: Option<String>,
+    /// May send input, mouse, resize and take control.
+    pub write: bool,
+    /// Local owner: `web.*`, `share.*`, `daemon.shutdown`.
+    pub admin: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -342,14 +366,60 @@ pub struct WaitResult {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct WebParams {
-    /// Listen address; loopback only unless the daemon was started with --allow-remote.
+    /// Listen address (default 127.0.0.1:7681). Non-loopback requires `allow_remote`.
     #[serde(default)]
     pub addr: Option<String>,
+    /// Permit a non-loopback listener (plain HTTP: only on a trusted network such as a tailnet).
+    #[serde(default)]
+    pub allow_remote: bool,
+    /// Extra `Host` names accepted, for a TLS reverse proxy (tailscale serve, caddy) in front of a
+    /// loopback listener.
+    #[serde(default)]
+    pub allow_hosts: Vec<String>,
+    /// Base URL to print in links, e.g. `https://box.tailnet.ts.net` (its host is allowed too).
+    #[serde(default)]
+    pub public_url: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WebResult {
+    /// Full-access URL (base + `#token=`).
     pub url: String,
+    /// Base URL, without credentials.
+    #[serde(default)]
+    pub base: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ShareParams {
+    pub session: String,
+    /// Allow input and control. Default: view only.
+    #[serde(default)]
+    pub write: bool,
+    /// Expire after this many seconds.
+    #[serde(default)]
+    pub ttl_s: Option<u64>,
+}
+
+/// A session-scoped credential. Revoked explicitly, on expiry, or when its session is removed.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ShareInfo {
+    pub id: String,
+    pub session: String,
+    pub write: bool,
+    pub expires_unix_ms: Option<u64>,
+    pub token: String,
+    /// Browser link, if the web listener is running.
+    pub url: Option<String>,
+}
+
+/// `share.revoke`: by share `id`, or every share of `session`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct RevokeParams {
+    #[serde(default)]
+    pub id: Option<String>,
+    #[serde(default)]
+    pub session: Option<String>,
 }
 
 /// Experimental (`experimental.inspect`): kernel-level hints. Never certainty; see R0 E3.
@@ -369,9 +439,7 @@ pub fn b64(data: &[u8]) -> String {
 
 pub fn unb64(s: &str) -> Result<Vec<u8>, String> {
     use base64::Engine;
-    base64::engine::general_purpose::STANDARD
-        .decode(s)
-        .map_err(|e| e.to_string())
+    base64::engine::general_purpose::STANDARD.decode(s).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -380,26 +448,12 @@ mod tests {
 
     #[test]
     fn wire_shapes() {
-        let ev = Event::Changed {
-            session: "s1".into(),
-            revision: 3,
-        };
-        assert_eq!(
-            serde_json::to_string(&ev).unwrap(),
-            r#"{"event":"changed","session":"s1","revision":3}"#
-        );
+        let ev = Event::Changed { session: "s1".into(), revision: 3 };
+        assert_eq!(serde_json::to_string(&ev).unwrap(), r#"{"event":"changed","session":"s1","revision":3}"#);
         let r: ServerMessage = serde_json::from_str(r#"{"id":1,"result":{"x":1}}"#).unwrap();
-        assert!(matches!(
-            r,
-            ServerMessage::Response {
-                id: 1,
-                result: Some(_),
-                error: None
-            }
-        ));
+        assert!(matches!(r, ServerMessage::Response { id: 1, result: Some(_), error: None }));
         let e: ServerMessage =
-            serde_json::from_str(r#"{"event":"exited","session":"a","exit_code":0,"signal":null}"#)
-                .unwrap();
+            serde_json::from_str(r#"{"event":"exited","session":"a","exit_code":0,"signal":null}"#).unwrap();
         assert!(matches!(e, ServerMessage::Event(Event::Exited { .. })));
         let a: AttachParams = serde_json::from_str(r#"{"session":"a"}"#).unwrap();
         assert!(a.output && !a.changes);

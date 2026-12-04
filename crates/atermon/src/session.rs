@@ -17,11 +17,7 @@ use tokio::sync::{broadcast, oneshot, watch};
 pub type Reply<T> = oneshot::Sender<Result<T, ErrorBody>>;
 
 pub fn err(code: &str, msg: impl Into<String>) -> ErrorBody {
-    ErrorBody {
-        code: code.into(),
-        message: msg.into(),
-        data: serde_json::Value::Null,
-    }
+    ErrorBody { code: code.into(), message: msg.into(), data: serde_json::Value::Null }
 }
 
 #[derive(Clone, Debug, Default)]
@@ -98,18 +94,10 @@ pub struct Session {
 
 impl Session {
     pub fn spawn(id: String, name: String, params: &p::CreateParams) -> Result<Session, ErrorBody> {
-        let (cols, rows) = (
-            params.cols.unwrap_or(80).max(2),
-            params.rows.unwrap_or(24).max(2),
-        );
+        let (cols, rows) = (params.cols.unwrap_or(80).max(2), params.rows.unwrap_or(24).max(2));
         let pty = native_pty_system();
         let pair = pty
-            .openpty(PtySize {
-                rows,
-                cols,
-                pixel_width: 0,
-                pixel_height: 0,
-            })
+            .openpty(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 })
             .map_err(|e| err(code::INTERNAL, format!("openpty: {e}")))?;
         let argv = if params.argv.is_empty() {
             vec![std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".into())]
@@ -126,36 +114,20 @@ impl Session {
             cmd.env(k, v);
         }
         // set PWD too: shells and file managers (nnn, ranger) trust it over getcwd()
-        let cwd = params
-            .cwd
-            .clone()
-            .map(std::path::PathBuf::from)
-            .or_else(|| std::env::current_dir().ok());
+        let cwd = params.cwd.clone().map(std::path::PathBuf::from).or_else(|| std::env::current_dir().ok());
         if let Some(c) = cwd {
             cmd.env("PWD", &c);
             cmd.cwd(c);
         }
-        let mut child = pair
-            .slave
-            .spawn_command(cmd)
-            .map_err(|e| err(code::BAD_REQUEST, format!("spawn {}: {e}", argv[0])))?;
+        let mut child =
+            pair.slave.spawn_command(cmd).map_err(|e| err(code::BAD_REQUEST, format!("spawn {}: {e}", argv[0])))?;
         drop(pair.slave); // otherwise the master never sees EOF/EIO when the child exits
         let pid = child.process_id();
-        let mut reader = pair
-            .master
-            .try_clone_reader()
-            .map_err(|e| err(code::INTERNAL, e.to_string()))?;
-        let writer = pair
-            .master
-            .take_writer()
-            .map_err(|e| err(code::INTERNAL, e.to_string()))?;
+        let mut reader = pair.master.try_clone_reader().map_err(|e| err(code::INTERNAL, e.to_string()))?;
+        let writer = pair.master.take_writer().map_err(|e| err(code::INTERNAL, e.to_string()))?;
 
         let (tx, rx) = mpsc::channel();
-        let (status_tx, status_rx) = watch::channel(Status {
-            cols,
-            rows,
-            ..Default::default()
-        });
+        let (status_tx, status_rx) = watch::channel(Status { cols, rows, ..Default::default() });
         let (done_tx, done_rx) = mpsc::channel::<()>();
 
         let out_tx = tx.clone();
@@ -199,25 +171,14 @@ impl Session {
         let actor_id = id.clone();
         std::thread::Builder::new()
             .name(format!("session-{id}"))
-            .spawn(move || {
-                Actor::new(actor_id, cols, rows, pair.master, writer, status_tx, pid).run(rx)
-            })
+            .spawn(move || Actor::new(actor_id, cols, rows, pair.master, writer, status_tx, pid).run(rx))
             .expect("actor thread");
 
         let created_unix_ms = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis() as u64)
             .unwrap_or(0);
-        Ok(Session {
-            id,
-            name,
-            argv,
-            pid,
-            created_unix_ms,
-            clients: AtomicUsize::new(0),
-            status: status_rx,
-            tx,
-        })
+        Ok(Session { id, name, argv, pid, created_unix_ms, clients: AtomicUsize::new(0), status: status_rx, tx })
     }
 
     pub fn info(&self) -> p::SessionInfo {
@@ -241,11 +202,8 @@ impl Session {
     /// Send a call to the actor and await its reply.
     pub async fn call<T>(&self, make: impl FnOnce(Reply<T>) -> Call) -> Result<T, ErrorBody> {
         let (tx, rx) = oneshot::channel();
-        self.tx
-            .send(Msg::Call(make(tx)))
-            .map_err(|_| err(code::EXITED, "session actor has stopped"))?;
-        rx.await
-            .map_err(|_| err(code::INTERNAL, "session actor dropped the request"))?
+        self.tx.send(Msg::Call(make(tx))).map_err(|_| err(code::EXITED, "session actor has stopped"))?;
+        rx.await.map_err(|_| err(code::INTERNAL, "session actor dropped the request"))?
     }
 
     pub fn client_gone(&self, client: u64) {
@@ -321,11 +279,8 @@ impl Actor {
                             s.exited = true;
                             s.exit_code = code;
                         });
-                        let _ = self.events.send(Event::Exited {
-                            session: self.id.clone(),
-                            exit_code: code,
-                            signal: sig,
-                        });
+                        let _ =
+                            self.events.send(Event::Exited { session: self.id.clone(), exit_code: code, signal: sig });
                     }
                     Some(Msg::Call(c)) => {
                         // calls observe the latest state: publish pending output first
@@ -359,11 +314,7 @@ impl Actor {
             let _ = self.writer.write_all(&replies);
             let _ = self.writer.flush();
         }
-        let _ = self.events.send(Event::Output {
-            session: self.id.clone(),
-            offset: self.offset,
-            data: b64(data),
-        });
+        let _ = self.events.send(Event::Output { session: self.id.clone(), offset: self.offset, data: b64(data) });
         self.offset += data.len() as u64;
         self.last_output = Instant::now();
         true
@@ -432,10 +383,7 @@ impl Actor {
             .write_all(bytes)
             .and_then(|_| self.writer.flush())
             .map_err(|e| err(code::EXITED, format!("write: {e}")))?;
-        Ok(p::InputResult {
-            revision: self.revision(),
-            written: bytes.len(),
-        })
+        Ok(p::InputResult { revision: self.revision(), written: bytes.len() })
     }
 
     fn encode(&mut self, payload: Payload) -> Result<Vec<u8>, ErrorBody> {
@@ -463,79 +411,41 @@ impl Actor {
                 let snap = self.snapshot(Format::Both);
                 let _ = r.send(Ok((snap, self.events.subscribe())));
             }
-            Call::Input {
-                client,
-                payload,
-                expect_revision,
-                reply,
-            } => {
+            Call::Input { client, payload, expect_revision, reply } => {
+                let res =
+                    self.guard(client, expect_revision).and_then(|_| self.encode(payload)).and_then(|b| self.write(&b));
+                let _ = reply.send(res);
+            }
+            Call::Mouse { client, spec, expect_revision, reply } => {
                 let res = self
                     .guard(client, expect_revision)
-                    .and_then(|_| self.encode(payload))
+                    .and_then(|_| self.engine.encode_mouse(&spec).map_err(|e| err(code::UNSUPPORTED, e)))
                     .and_then(|b| self.write(&b));
                 let _ = reply.send(res);
             }
-            Call::Mouse {
-                client,
-                spec,
-                expect_revision,
-                reply,
-            } => {
-                let res = self
-                    .guard(client, expect_revision)
-                    .and_then(|_| {
-                        self.engine
-                            .encode_mouse(&spec)
-                            .map_err(|e| err(code::UNSUPPORTED, e))
-                    })
-                    .and_then(|b| self.write(&b));
-                let _ = reply.send(res);
-            }
-            Call::Resize {
-                client,
-                cols,
-                rows,
-                reply,
-            } => {
+            Call::Resize { client, cols, rows, reply } => {
                 let res = self.may_write(client).and_then(|_| {
                     let (cols, rows) = (cols.clamp(2, 1000), rows.clamp(2, 1000));
                     self.master
-                        .resize(PtySize {
-                            rows,
-                            cols,
-                            pixel_width: 0,
-                            pixel_height: 0,
-                        })
+                        .resize(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 })
                         .map_err(|e| err(code::INTERNAL, e.to_string()))?;
                     self.engine.resize(cols, rows);
                     self.status.send_modify(|s| {
                         s.cols = cols;
                         s.rows = rows;
                     });
-                    let _ = self.events.send(Event::Resized {
-                        session: self.id.clone(),
-                        cols,
-                        rows,
-                    });
+                    let _ = self.events.send(Event::Resized { session: self.id.clone(), cols, rows });
                     self.publish();
                     Ok(())
                 });
                 let _ = reply.send(res);
             }
-            Call::Control {
-                client,
-                acquire,
-                force,
-                reply,
-            } => {
+            Call::Control { client, acquire, force, reply } => {
                 let cur = self.status.borrow().controller;
                 let res = if acquire {
                     match cur {
                         Some(c) if c != client && !force => {
-                            let _ = self.events.send(Event::ControlRequested {
-                                session: self.id.clone(),
-                                by: client,
-                            });
+                            let _ = self.events.send(Event::ControlRequested { session: self.id.clone(), by: client });
                             Err(ErrorBody {
                                 code: code::CONTROLLED.into(),
                                 message: format!(
@@ -563,19 +473,14 @@ impl Actor {
                     self.set_controller(None);
                 }
             }
-            Call::Wait {
-                conds,
-                timeout,
-                reply,
-            } => {
+            Call::Wait { conds, timeout, reply } => {
                 let mut compiled = Vec::new();
                 for c in conds {
                     let re = match &c.regex {
                         Some(r) => match Regex::new(r) {
                             Ok(re) => Some(re),
                             Err(e) => {
-                                let _ =
-                                    reply.send(Err(err(code::BAD_REQUEST, format!("regex: {e}"))));
+                                let _ = reply.send(Err(err(code::BAD_REQUEST, format!("regex: {e}"))));
                                 return;
                             }
                         },
@@ -584,33 +489,20 @@ impl Actor {
                     compiled.push((c, re));
                 }
                 if compiled.is_empty() {
-                    let _ = reply.send(Err(err(
-                        code::BAD_REQUEST,
-                        "wait needs at least one condition",
-                    )));
+                    let _ = reply.send(Err(err(code::BAD_REQUEST, "wait needs at least one condition")));
                     return;
                 }
                 let now = Instant::now();
-                self.waiters.push(Waiter {
-                    conds: compiled,
-                    start: now,
-                    deadline: now + timeout,
-                    reply,
-                });
+                self.waiters.push(Waiter { conds: compiled, start: now, deadline: now + timeout, reply });
                 self.check_waiters();
             }
             Call::Signal(sig, reply) => {
                 let res = match self.pid {
                     // SAFETY: plain kill(2) on the child we spawned.
-                    Some(pid) if !self.status.borrow().exited => {
-                        match unsafe { libc::kill(pid as i32, sig) } {
-                            0 => Ok(()),
-                            _ => Err(err(
-                                code::INTERNAL,
-                                std::io::Error::last_os_error().to_string(),
-                            )),
-                        }
-                    }
+                    Some(pid) if !self.status.borrow().exited => match unsafe { libc::kill(pid as i32, sig) } {
+                        0 => Ok(()),
+                        _ => Err(err(code::INTERNAL, std::io::Error::last_os_error().to_string())),
+                    },
                     _ => Err(err(code::EXITED, "the application has exited")),
                 };
                 let _ = reply.send(res);
@@ -623,10 +515,7 @@ impl Actor {
 
     fn set_controller(&mut self, c: Option<u64>) {
         self.status.send_modify(|s| s.controller = c);
-        let _ = self.events.send(Event::Control {
-            session: self.id.clone(),
-            controller: c,
-        });
+        let _ = self.events.send(Event::Control { session: self.id.clone(), controller: c });
     }
 
     fn next_wakeup(&self) -> Instant {
@@ -646,16 +535,11 @@ impl Actor {
         if self.waiters.is_empty() {
             return;
         }
-        let needs_text = self.waiters.iter().any(|w| {
-            w.conds
-                .iter()
-                .any(|(c, _)| c.text.is_some() || c.regex.is_some() || c.gone.is_some())
-        });
-        let screen = if needs_text {
-            self.engine.text().join("\n")
-        } else {
-            String::new()
-        };
+        let needs_text = self
+            .waiters
+            .iter()
+            .any(|w| w.conds.iter().any(|(c, _)| c.text.is_some() || c.regex.is_some() || c.gone.is_some()));
+        let screen = if needs_text { self.engine.text().join("\n") } else { String::new() };
         let (rev, exited) = {
             let s = self.status.borrow();
             (s.revision, s.exited)
@@ -667,21 +551,14 @@ impl Actor {
             let hit = w.conds.iter().position(|(c, re)| {
                 c.text.as_ref().is_some_and(|t| screen.contains(t.as_str()))
                     || re.as_ref().is_some_and(|re| re.is_match(&screen))
-                    || c.gone
-                        .as_ref()
-                        .is_some_and(|t| !screen.contains(t.as_str()))
+                    || c.gone.as_ref().is_some_and(|t| !screen.contains(t.as_str()))
                     || c.revision_gt.is_some_and(|r| rev > r)
-                    || c.quiet_ms
-                        .is_some_and(|q| quiet >= Duration::from_millis(q))
+                    || c.quiet_ms.is_some_and(|q| quiet >= Duration::from_millis(q))
                     || (c.exit == Some(true) && exited)
             });
             let elapsed_ms = now.duration_since(w.start).as_millis() as u64;
             if let Some(matched) = hit {
-                let _ = w.reply.send(Ok(p::WaitResult {
-                    matched,
-                    revision: rev,
-                    elapsed_ms,
-                }));
+                let _ = w.reply.send(Ok(p::WaitResult { matched, revision: rev, elapsed_ms }));
             } else if now >= w.deadline {
                 let _ = w.reply.send(Err(ErrorBody {
                     code: code::TIMEOUT.into(),
@@ -689,10 +566,7 @@ impl Actor {
                     data: serde_json::json!({ "revision": rev, "quiet_ms": quiet.as_millis() as u64, "exited": exited }),
                 }));
             } else if exited && !w.conds.iter().any(|(c, _)| c.exit == Some(true)) {
-                let _ = w.reply.send(Err(err(
-                    code::EXITED,
-                    "the application exited before any condition held",
-                )));
+                let _ = w.reply.send(Err(err(code::EXITED, "the application exited before any condition held")));
             } else {
                 self.waiters.push(w);
             }
@@ -701,19 +575,15 @@ impl Actor {
 
     /// Experimental: kernel hints only (R0 E3). Never treat as certainty.
     fn inspect(&self) -> p::Inspect {
-        let mut out = p::Inspect {
-            quiet_ms: self.last_output.elapsed().as_millis() as u64,
-            ..Default::default()
-        };
+        let mut out = p::Inspect { quiet_ms: self.last_output.elapsed().as_millis() as u64, ..Default::default() };
         #[cfg(unix)]
         if let Some(fd) = self.master.as_raw_fd() {
             // SAFETY: fd is our live PTY master; tcgetpgrp/tcgetattr only read.
             let pgrp = unsafe { libc::tcgetpgrp(fd) };
             if pgrp > 0 {
                 out.foreground_pid = Some(pgrp);
-                out.foreground_command = std::fs::read_to_string(format!("/proc/{pgrp}/comm"))
-                    .ok()
-                    .map(|s| s.trim().to_string());
+                out.foreground_command =
+                    std::fs::read_to_string(format!("/proc/{pgrp}/comm")).ok().map(|s| s.trim().to_string());
             }
             let mut t: libc::termios = unsafe { std::mem::zeroed() };
             if unsafe { libc::tcgetattr(fd, &mut t) } == 0 {
@@ -726,24 +596,17 @@ impl Actor {
 }
 
 pub fn signal_number(name: Option<&str>) -> Result<i32, ErrorBody> {
-    Ok(
-        match name
-            .unwrap_or("TERM")
-            .trim_start_matches("SIG")
-            .to_ascii_uppercase()
-            .as_str()
-        {
-            "TERM" => libc::SIGTERM,
-            "KILL" => libc::SIGKILL,
-            "HUP" => libc::SIGHUP,
-            "INT" => libc::SIGINT,
-            "QUIT" => libc::SIGQUIT,
-            "TSTP" => libc::SIGTSTP,
-            "CONT" => libc::SIGCONT,
-            "USR1" => libc::SIGUSR1,
-            "USR2" => libc::SIGUSR2,
-            "WINCH" => libc::SIGWINCH,
-            other => return Err(err(code::BAD_REQUEST, format!("unknown signal {other}"))),
-        },
-    )
+    Ok(match name.unwrap_or("TERM").trim_start_matches("SIG").to_ascii_uppercase().as_str() {
+        "TERM" => libc::SIGTERM,
+        "KILL" => libc::SIGKILL,
+        "HUP" => libc::SIGHUP,
+        "INT" => libc::SIGINT,
+        "QUIT" => libc::SIGQUIT,
+        "TSTP" => libc::SIGTSTP,
+        "CONT" => libc::SIGCONT,
+        "USR1" => libc::SIGUSR1,
+        "USR2" => libc::SIGUSR2,
+        "WINCH" => libc::SIGWINCH,
+        other => return Err(err(code::BAD_REQUEST, format!("unknown signal {other}"))),
+    })
 }

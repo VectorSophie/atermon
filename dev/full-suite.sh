@@ -1,0 +1,19 @@
+#!/bin/sh
+# Full R2 suite on both engines. Run inside atermon-dev:r2 from the workspace root (dev/b.sh sh dev/full-suite.sh OUT).
+# Builds once with both engines; ATERMON_ENGINE picks one at runtime.
+set -u
+OUT=${1:-results}
+mkdir -p "$OUT"
+cargo fmt --all --check && echo "fmt ok" || echo "fmt DIFF"
+cargo clippy -q --workspace --features atermon/alacritty -- -D warnings && echo "clippy ok" || echo "clippy FAIL"
+cargo test -q --workspace --features atermon/alacritty 2>&1 | grep -E "test result|FAILED|panicked"
+cargo build -q --release --features atermon/alacritty || exit 1
+B=target/release/atermon
+for e in ghostty alacritty; do
+  echo "== $e"
+  ATERMON_ENGINE=$e ATERMON_BIN=$B timeout 600 python3 -u tests/integration.py >"$OUT/integration-$e.txt" 2>&1; tail -1 "$OUT/integration-$e.txt"
+  ATERMON_ENGINE=$e ATERMON_BIN=$B timeout 1200 python3 -u tests/compat.py "$OUT/compat-$e.json" >"$OUT/compat-$e.txt" 2>&1; tail -1 "$OUT/compat-$e.txt"
+  mkdir -p "$OUT/screenshots-$e"
+  ATERMON_ENGINE=$e ATERMON_BIN=$B timeout 600 node tests/browser.mjs "$OUT/screenshots-$e" >"$OUT/browser-$e.txt" 2>&1; tail -1 "$OUT/browser-$e.txt"
+  ATERMON_ENGINE=$e ATERMON_BIN=$B python3 -u tests/flood.py 300000 >"$OUT/flood-$e.txt" 2>&1; tail -1 "$OUT/flood-$e.txt"
+done

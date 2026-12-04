@@ -41,21 +41,13 @@ impl effect::OnXtversion for Effects {
     }
 }
 impl effect::OnDeviceAttributes for Effects {
-    fn on_device_attributes(
-        &mut self,
-        _t: &Terminal<'_>,
-    ) -> Option<libghostty_vt::effect::DeviceAttributes> {
+    fn on_device_attributes(&mut self, _t: &Terminal<'_>) -> Option<libghostty_vt::effect::DeviceAttributes> {
         None // library default (VT220-class with colour), what apps expect from xterm-256color
     }
 }
 impl effect::OnSize for Effects {
     fn on_size(&mut self, _t: &Terminal<'_>) -> Option<SizeReportSize> {
-        Some(SizeReportSize {
-            rows: self.rows,
-            columns: self.cols,
-            cell_width: CELL_W,
-            cell_height: CELL_H,
-        })
+        Some(SizeReportSize { rows: self.rows, columns: self.cols, cell_width: CELL_W, cell_height: CELL_H })
     }
 }
 
@@ -71,17 +63,13 @@ pub struct Ghostty {
 impl Ghostty {
     pub fn new(cols: u16, rows: u16) -> Self {
         let mut t = Terminal::new(cols, rows).expect("ghostty terminal");
-        t.register_effects(Effects {
-            rows,
-            cols,
-            ..Default::default()
-        })
-        .and_then(|e| e.with_on_pty_write())
-        .and_then(|e| e.with_on_title_changed())
-        .and_then(|e| e.with_on_xtversion())
-        .and_then(|e| e.with_on_device_attributes())
-        .and_then(|e| e.with_on_size())
-        .expect("register effects");
+        t.register_effects(Effects { rows, cols, ..Default::default() })
+            .and_then(|e| e.with_on_pty_write())
+            .and_then(|e| e.with_on_title_changed())
+            .and_then(|e| e.with_on_xtversion())
+            .and_then(|e| e.with_on_device_attributes())
+            .and_then(|e| e.with_on_size())
+            .expect("register effects");
         // ponytail: bounded scrollback for every session; make configurable when someone needs more.
         t.set_scrollback_max_lines(Some(10_000)).ok();
         Ghostty {
@@ -95,9 +83,7 @@ impl Ghostty {
     }
 
     fn fx(&mut self) -> &mut Effects {
-        self.t
-            .effect_handler_mut::<Effects>()
-            .expect("effects registered")
+        self.t.effect_handler_mut::<Effects>().expect("effects registered")
     }
 }
 
@@ -120,20 +106,7 @@ fn gkey(k: Named) -> (key::Key, Option<char>) {
         Named::Insert => (K::Insert, None),
         Named::Delete => (K::Delete, None),
         Named::F(n) => (
-            [
-                K::F1,
-                K::F2,
-                K::F3,
-                K::F4,
-                K::F5,
-                K::F6,
-                K::F7,
-                K::F8,
-                K::F9,
-                K::F10,
-                K::F11,
-                K::F12,
-            ][n as usize - 1],
+            [K::F1, K::F2, K::F3, K::F4, K::F5, K::F6, K::F7, K::F8, K::F9, K::F10, K::F11, K::F12][n as usize - 1],
             None,
         ),
         Named::Char(c) => {
@@ -239,9 +212,7 @@ impl Engine for Ghostty {
     }
 
     fn resize(&mut self, cols: u16, rows: u16) {
-        self.t
-            .resize(cols, rows, cols as u32 * CELL_W, rows as u32 * CELL_H)
-            .ok();
+        self.t.resize(cols, rows, cols as u32 * CELL_W, rows as u32 * CELL_H).ok();
         let fx = self.fx();
         fx.cols = cols;
         fx.rows = rows;
@@ -259,10 +230,7 @@ impl Engine for Ghostty {
             let mut line = String::new();
             let mut cells = self.cells_it.update(row).expect("cells");
             while let Some(cell) = cells.next() {
-                if matches!(
-                    cell.raw_cell().and_then(|c| c.wide()),
-                    Ok(CellWide::SpacerTail | CellWide::SpacerHead)
-                ) {
+                if matches!(cell.raw_cell().and_then(|c| c.wide()), Ok(CellWide::SpacerTail | CellWide::SpacerHead)) {
                     continue;
                 }
                 let g = cell.graphemes().unwrap_or_default();
@@ -309,26 +277,17 @@ impl Engine for Ghostty {
     }
 
     fn title(&self) -> String {
-        self.t
-            .title()
-            .map(|t| String::from_utf8_lossy(t).into_owned())
-            .unwrap_or_default()
+        self.t.title().map(|t| String::from_utf8_lossy(t).into_owned()).unwrap_or_default()
     }
 
     fn encode_key(&mut self, k: &KeySpec) -> Vec<u8> {
         let (gk, ch) = gkey(k.key);
         let mut ev = key::Event::new().expect("key event");
-        ev.set_action(key::Action::Press)
-            .set_key(gk)
-            .set_mods(gmods(k.mods));
+        ev.set_action(key::Action::Press).set_key(gk).set_mods(gmods(k.mods));
         if let Some(c) = ch {
             ev.set_unshifted_codepoint(c.to_ascii_lowercase());
             if !k.mods.ctrl {
-                let c = if k.mods.shift {
-                    c.to_uppercase().next().unwrap_or(c)
-                } else {
-                    c
-                };
+                let c = if k.mods.shift { c.to_uppercase().next().unwrap_or(c) } else { c };
                 ev.set_utf8(Some(c.to_string()));
             }
         }
@@ -378,9 +337,7 @@ impl Engine for Ghostty {
             y: (m.row as u32 * CELL_H + CELL_H / 2) as f32,
         });
         let mut v = Vec::new();
-        self.mouse
-            .encode_to_vec(&ev, &mut v)
-            .map_err(|e| e.to_string())?;
+        self.mouse.encode_to_vec(&ev, &mut v).map_err(|e| e.to_string())?;
         Ok(v)
     }
 }

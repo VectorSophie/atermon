@@ -1,0 +1,15 @@
+NON_RUST_COMPONENTS
+-------------------
+libghostty-vt (ghostty vt-1.0.2, commit 573c4a21e02311ae87844af26b6a7a179f82858e)
+  MIT. Copyright (c) 2024 Mitchell Hashimoto, Ghostty contributors. https://github.com/ghostty-org/ghostty
+  Embedded in it:
+    simdutf    Apache-2.0 OR MIT            https://github.com/simdutf/simdutf
+    highway    Apache-2.0 OR BSD-3-Clause   https://github.com/google/highway (v1.2.0)
+    uucode     MIT (generated tables from Unicode data, Unicode-3.0)   https://github.com/jacobsandlund/uucode
+    Zig compiler_rt / std   MIT             https://ziglang.org
+xterm.js 6.0.0 (browser client assets served by the binary)
+  MIT. Copyright (c) 2017-2019 The xterm.js authors, (c) 2014-2016 SourceLair Private Company,
+  (c) 2012-2013 Christopher Jeffrey. Full text: crates/atermon/web/vendor/LICENSE.
+musl libc (static Linux builds)
+  MIT. https://musl.libc.org/
+The MIT, Apache-2.0, BSD-3-Clause and Unicode-3.0 texts appear in the Rust section above.

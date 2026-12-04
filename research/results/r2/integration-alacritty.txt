@@ -1,0 +1,16 @@
+ok    daemon autostart + CLI run/send/wait/show/ls/rm (64 ms)
+ok    multiple clients + transferable control (5 ms)
+ok    revision-guarded input rejects stale screens (4 ms)
+ok    reconnect gets an exact state snapshot (vim) (108 ms)
+ok    named keys + exit (python REPL) (29 ms)
+ok    resize, wait conditions, inspect (617 ms)
+ok    websocket: auth, origin, same protocol (411 ms)
+ok    CLI attach inside a session: control, typing, detach (13 ms)
+ok    shares: one-session scope, view/write, no seizing, revoke, expiry (1559 ms)
+ok    stdio bridge transport (what --remote ssh runs) (8 ms)
+ok    resource limits: sessions, waits, message size (370 ms)
+      lazy client saw {'output': 4000}
+ok    slow consumer gets resync, session keeps going (175 ms)
+ok    shutdown stops the daemon (304 ms)
+
+13/13 passed

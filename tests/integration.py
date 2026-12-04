@@ -186,6 +186,120 @@ def t_websocket():
     c.remove(s)
 
 
+def web_base():
+    c = atermon.connect()
+    r = c.call("web.start", addr="127.0.0.1:0")
+    c.close()
+    return r["base"], r["url"]
+
+
+def t_share_scopes():
+    owner = atermon.connect(name="owner")
+    a, b = shell(owner, "shared-app"), shell(owner, "private-shell")
+    web_base()
+    view = owner.share(a)
+    edit = owner.share(a, write=True)
+    assert view["url"] and f"?s={a}#token=" in view["url"], view
+    v = atermon.connect(url=view["url"], name="viewer")
+    assert v.scope == {"session": a, "write": False, "admin": False}, v.scope
+    assert [s["id"] for s in v.list()] == [a], "a share sees only its session"
+    expect_error("not_found", lambda: v.info(b))
+    expect_error("not_found", lambda: v.snapshot(b))
+    expect_error("not_found", lambda: v.wait(b, text="$", timeout=0.2))
+    expect_error("unauthorized", lambda: v.input(a, text="x"))
+    expect_error("unauthorized", lambda: v.acquire(a))
+    expect_error("unauthorized", lambda: v.create(["sh"]))
+    expect_error("unauthorized", lambda: v.kill(a))
+    expect_error("unauthorized", lambda: v.remove(a))
+    expect_error("unauthorized", lambda: v.share(a))
+    expect_error("unauthorized", lambda: v.call("web.start"))
+    snap = v.attach(a, output=True, strip_queries=True)
+    assert snap["vt"], "viewer gets the screen"
+    w = atermon.connect(url=edit["url"], name="editor")
+    w.input(a, text="echo typed-by-share\r")
+    v.wait(a, regex=r"(?m)^typed-by-share$")
+    assert next_event_of(v, "output"), "viewer streams output"
+    # a share may take free control but never seize it from the owner
+    owner.acquire(a)
+    expect_error("controlled", lambda: w.acquire(a, force=True))
+    owner.release(a)
+    assert w.acquire(a) == w.client_id
+    assert owner.acquire(a, force=True) == owner.client_id, "the owner can always take control back"
+    owner.release(a)
+    # revocation disconnects live viewers and kills the token
+    assert owner.unshare(id=view["id"]) == 1
+    try:
+        for _ in range(50):
+            v.next_event(timeout=0.1)
+        raise AssertionError("revoked viewer still connected")
+    except ConnectionError:
+        pass
+    expect_error("unauthorized", lambda: atermon.connect(url=view["url"]))
+    # expiry
+    short = owner.share(a, ttl_s=1)
+    atermon.connect(url=short["url"]).close()
+    time.sleep(1.5)
+    expect_error("unauthorized", lambda: atermon.connect(url=short["url"]))
+    # removing the session revokes its shares
+    owner.remove(a)
+    expect_error("unauthorized", lambda: atermon.connect(url=edit["url"]))
+    w.close()
+    # the full web token is not an admin credential
+    full = atermon.connect(url=web_base()[1])
+    assert full.scope == {"session": None, "write": True, "admin": False}, full.scope
+    expect_error("unauthorized", lambda: full.share(b))
+    expect_error("unauthorized", lambda: full.call("daemon.shutdown"))
+    full.close()
+    owner.remove(b)
+    owner.close()
+
+
+def t_bridge_transport():
+    # what `atermon --remote ssh://host` runs on the far side: the protocol over stdio
+    c = atermon.connect(command=[BIN, "bridge"], name="bridged")
+    assert c.scope["admin"], "the bridge runs as the local user"
+    s = shell(c, "bridged")
+    c.input(s, text="echo over-the-bridge\r")
+    c.wait(s, regex=r"(?m)^over-the-bridge$")
+    c.attach(s)
+    c.input(s, text="echo again\r")
+    assert next_event_of(c, "output")
+    c.remove(s)
+    c.close()
+
+
+def t_limits():
+    sock = os.path.join(TMP, "limits", "a.sock")
+    env = {**os.environ, "ATERMON_MAX_SESSIONS": "2", "ATERMON_MAX_MESSAGE": "65536", "ATERMON_MAX_WAITS": "2"}
+    d = subprocess.Popen([BIN, "--socket", sock, "daemon"], env=env, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(100):
+            try:
+                c = atermon.connect(sock)
+                break
+            except OSError:
+                time.sleep(0.05)
+        s1 = c.create(["sleep", "30"])
+        c.create(["sleep", "30"])
+        expect_error("limit", lambda: c.create(["sleep", "30"]))
+        # pending waits per connection are capped
+        for _ in range(2):
+            c.t.send(json.dumps({"id": 900 + _, "method": "wait", "params": {"session": s1, "any": [{"text": "never"}], "timeout_ms": 3000}}).encode() + b"\n")
+        time.sleep(0.2)
+        expect_error("limit", lambda: c.wait(s1, text="never", timeout=1))
+        # an oversized message drops the connection instead of buffering it
+        big = atermon.connect(sock)
+        big.t.send(b'{"id":1,"method":"hello","params":{"client":"' + b"x" * 100000 + b'"}}\n')
+        try:
+            big._read(timeout=3)
+            raise AssertionError("oversized message was accepted")
+        except ConnectionError:
+            pass
+        c.call("daemon.shutdown")
+    finally:
+        d.wait(timeout=10)
+
+
 def t_cli_attach():
     # `atermon attach` needs a real terminal: run it inside another atermon session.
     c = atermon.connect()
@@ -278,8 +392,13 @@ if __name__ == "__main__":
         ("resize, wait conditions, inspect", t_resize_and_wait),
         ("websocket: auth, origin, same protocol", t_websocket),
         ("CLI attach inside a session: control, typing, detach", t_cli_attach),
+        ("shares: one-session scope, view/write, no seizing, revoke, expiry", t_share_scopes),
+        ("stdio bridge transport (what --remote ssh runs)", t_bridge_transport),
+        ("resource limits: sessions, waits, message size", t_limits),
         ("slow consumer gets resync, session keeps going", t_slow_consumer_resync),
     ]:
+        if sys.argv[1:] and not any(a in fn.__name__ for a in sys.argv[1:]):
+            continue
         check(name, fn)
     check("shutdown stops the daemon", lambda: (cli("shutdown"), time.sleep(0.3), assert_gone()))
     failed = [r for r in results if r[1] != "ok"]

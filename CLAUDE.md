@@ -2,7 +2,7 @@
 
 Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessible to humans, agents and software (`atermon expose -- nvim`). Licences: runtime **AGPL-3.0-only**; protocol spec, `atermon-protocol` crate and SDKs **Apache-2.0**.
 
-**Status:** R0 (research) approved, on `research/r0`. R1 (minimal working runtime) is on `r1/runtime`. R1 decisions and deviations from R0 are in ADR 0007.
+**Status:** R0 (research) and R1 (minimal runtime, PR #1) approved. R2 (installable, shareable, tested in real browsers) is on `r2/product`. Decisions: ADR 0007 (R1), ADR 0008 (R2).
 
 ## Story and principles
 
@@ -41,15 +41,28 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 - `tests/flood.py`: throughput.
 - `dev/Dockerfile`: image `atermon-dev:r1` (lab plus Rust 1.100.1, coding-agent CLIs, more apps).
 
+## R2 additions
+
+- Authorization: `hello` returns `scope {session, write, admin}`; `Conn::session`/`Conn::admin` in `server.rs` are the only checks. Share tokens (`share.*`) are one session, view/write, TTL, revocable. The full web token can still launch commands (by design: the browser's Run box).
+- `atermon bridge` (stdio relay) + `--remote ssh://host` / SDK `connect(ssh=)`; limits via `ATERMON_MAX_*`.
+- `tests/browser.mjs`: Playwright + Chromium, desktop and iPhone profiles; screenshots with an output dir argument.
+- `tests/soak.py`: latency and daemon RSS over time. `dev/full-suite.sh OUT`: fmt, clippy, unit, integration, compat, browser, flood on both engines.
+- Packaging: `.github/workflows/{ci,release}.yml` (release = draft, never auto-published), `install.sh` (SHA-256 checked), `about.toml` + `dev/licenses/` (THIRD_PARTY_LICENSES), `sdk/python/pyproject.toml`.
+- Docs for users: `docs/guide.md`. Platform status: `docs/research/platforms.md`.
+- `dev/Dockerfile.r2` → image `atermon-dev:r2` (Playwright 1.57.0 Chromium, musl targets, screen/w3m/ncdu). `dev/b.sh` is the lab wrapper (copy it to `~/atermon-lab/r1/b.sh`).
+- Actions minutes come from the owner's quota (repo is private; macOS = 10x). CI is Linux-only; only a `v*` tag runs macOS. Don't push tags without asking.
+
 Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Cargo.toml crates sdk tests | ssh LAB 'tar xf - -C ~/atermon-lab/r1'`):
 - `./b.sh cargo test --workspace --features atermon/alacritty`
 - `./b.sh sh -c 'ATERMON_BIN=target/debug/atermon python3 tests/integration.py'`
 - `./b.sh sh -c 'ATERMON_BIN=target/release/atermon python3 tests/compat.py out.json'`
+- `./b.sh sh dev/full-suite.sh /work/r1/r2-results` (everything, both engines; about 10 min)
 
 `b.sh` runs the given command in `atermon-dev:r1` with:
 - `GHOSTTY_SOURCE_DIR`, the vt-1.0.2 checkout, for offline builds;
 - `zig` pointing to 0.17;
-- `CARGO_HOME` and the target directory inside `r1/`.
+- `CARGO_HOME` and the target directory inside `r1/`;
+- a passwd entry for the host uid (screen and others call `getpwuid()`).
 
 ## Layout
 
@@ -89,3 +102,13 @@ Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Car
 - `cargo test --features X` does not rebuild `target/debug/atermon` with X. Run `cargo build --features X` before running the Python tests against the alacritty engine.
 - Screen regexes run on rows joined by `\n`, with trailing empty rows, so use `(?m)` for `^`/`$`. The wait reply can overtake `output` events still in flight, so give a renderer a moment before asserting on the stream.
 - Python's `socket.makefile` reader is unusable after a timeout, which is why the SDK keeps its own buffer.
+
+## Gotchas learned in R2
+
+- `atermon bridge` hung with a Python peer when it used `std::io::copy` (which uses splice on Linux). A plain read/write loop with a flush fixed it; keep `pump()`.
+- Node ES modules ignore `NODE_PATH`. `tests/browser.mjs` loads Playwright through `createRequire`.
+- Playwright: `goto` to the same page with only a new `#fragment` doesn't reload. Open a new page.
+- Headless Edge/Chrome `--virtual-time-budget` stalls WebSocket pages. Use `--timeout=5000` for screenshots.
+- Snapshot VT must not pad rows with spaces: renderers keep them as real characters. Found only by comparing in a browser; the replay check can't see it.
+- `rustup target add` has no `-q`. `cargo check --target` needs the target's std installed.
+- Release builds: libghostty-vt-sys clones ghostty at its pinned commit and cross-compiles with `-Dtarget`/`-Dcpu=baseline`. aarch64 musl links with `CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld`.
