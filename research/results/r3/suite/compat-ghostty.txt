@@ -1,0 +1,49 @@
+ok    bash        shell         reconnect=exact  vt== rev=3        311 ms 
+ok    zsh         shell         reconnect=exact  vt== rev=8        312 ms 
+ok    fish        shell         reconnect=exact  vt== rev=8        323 ms 
+ok    dash        shell         reconnect=exact  vt== rev=4        311 ms 
+ok    python3     repl          reconnect=exact  vt== rev=7        337 ms 
+ok    node        repl          reconnect=exact  vt== rev=11       364 ms 
+ok    sqlite3     repl          reconnect=exact  vt== rev=5        314 ms 
+ok    vim         editor        reconnect=exact  vt== rev=10       437 ms 
+ok    nvim        editor        reconnect=exact  vt== rev=9        337 ms 
+ok    nano        editor        reconnect=exact  vt== rev=13       331 ms 
+ok    helix       editor        reconnect=exact  vt== rev=16       361 ms 
+ok    emacs       editor        reconnect=exact  vt== rev=12       489 ms 
+ok    htop        monitor       reconnect=exact  vt== rev=5       1917 ms 
+ok    top         monitor       reconnect=exact  vt== rev=3        527 ms 
+ok    btop        monitor       reconnect=exact  vt== rev=7        864 ms 
+ok    watch       monitor       reconnect=exact  vt== rev=4        527 ms 
+ok    mc          file manager  reconnect=exact  vt== rev=10       632 ms 
+ok    ranger      file manager  reconnect=exact  vt== rev=9        965 ms 
+ok    nnn         file manager  reconnect=exact  vt== rev=5        325 ms 
+ok    less        cli           reconnect=exact  vt== rev=2        319 ms 
+ok    batcat      cli           reconnect=exact  vt== rev=15       344 ms 
+ok    fzf         cli           reconnect=exact  vt== rev=6        323 ms 
+ok    dialog      cli           reconnect=exact  vt== rev=6        324 ms 
+ok    whiptail    cli           reconnect=exact  vt== rev=4        323 ms 
+ok    tig         cli           reconnect=exact  vt== rev=4        333 ms 
+ok    lazygit     cli           reconnect=exact  vt== rev=12       883 ms 
+ok    tmux        multiplexer   reconnect=exact  vt== rev=8        340 ms 
+ok    screen      multiplexer   reconnect=exact  vt== rev=5        342 ms 
+ok    w3m         cli           reconnect=exact  vt== rev=3        329 ms 
+ok    ncdu        cli           reconnect=exact  vt== rev=9        326 ms 
+ok    mc-click    mouse         reconnect=-      vt=- rev=10       321 ms 
+ok    htop-click  mouse         reconnect=-      vt=- rev=3        109 ms 
+ok    nvim-click  mouse         reconnect=-      vt=- rev=6         28 ms 
+ok    vim-resize  resize        reconnect=exact  vt== rev=10       430 ms 
+ok    htop-resize resize        reconnect=exact  vt== rev=12       728 ms 
+ok    bash-resize resize        reconnect=exact  vt== rev=7        328 ms 
+ok    unicode     unicode       reconnect=exact  vt== rev=5        329 ms 
+ok    colors      colour        reconnect=exact  vt== rev=5        330 ms 
+ok    bash-paste  modes         reconnect=exact  vt== rev=6        329 ms 
+ok    vim-paste   modes         reconnect=-      vt=- rev=10       129 ms 
+ok    codex       coding agent  reconnect=exact  vt== rev=5       2117 ms 
+        first screen: ["Welcome to Codex, OpenAI's command-line coding agent", 'Choose how you want to use Codex.', '> 1. Sign in with ChatGPT']
+ok    opencode    coding agent  reconnect=exact  vt== rev=4       2839 ms 
+ok    gemini      coding agent  reconnect=exact  vt== rev=6       3969 ms 
+        first screen: ['Gemini CLI v0.72.0', 'Tips for getting started:', '1. Create GEMINI.md files to customize your interactions']
+ok    claude      coding agent  reconnect=exact  vt== rev=3       3012 ms 
+        first screen: ['░▓▓███▓▓░', '*                                 ░░░░', '░░░░░░░░']
+
+ghostty: 44/44 interaction ok, 40/40 exact reconnect (text, cursor, modes), 40/40 identical VT incl. colours

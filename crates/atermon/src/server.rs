@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use crate::engine::{MouseButton, MouseSpec};
-use crate::session::{Call, Payload, Session, err, signal_number};
+use crate::session::{Call, Guard, Payload, Session, err, signal_number};
 use atermon_protocol::{self as p, ErrorBody, Event, Request, Scope, ServerMessage, code};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -265,6 +265,49 @@ struct Conn {
     revoked: Option<watch::Receiver<bool>>,
     /// Released after the attach response is sent: events never overtake their attach response.
     release_after_response: Option<tokio::sync::oneshot::Sender<()>>,
+    /// Session id -> this connection's refs and last observation of it.
+    refs: HashMap<String, Refs>,
+}
+
+/// Refs are scoped to one connection and session: another client, or a reconnect, observes again.
+#[derive(Default)]
+struct Refs {
+    next: u32,
+    /// ref -> (element, the exact cells it covered when last seen)
+    by_ref: HashMap<String, (p::Element, String)>,
+    /// revision, cols, rows' text of the last `observe`, the base of `since_last`
+    last: Option<(u64, u16, Vec<String>)>,
+}
+
+impl Refs {
+    /// Give each element a ref, keeping last time's ref when kind, bounds and text are unchanged.
+    /// `replace`: the elements are the whole screen (observe) rather than additions (find). Returns refs
+    /// that disappeared.
+    fn assign(&mut self, els: &mut [p::Element], raws: Vec<String>, replace: bool) -> Vec<String> {
+        let ident = |e: &p::Element| (e.kind.clone(), e.row, e.col, e.width, e.text.clone());
+        let prev: HashMap<_, String> = self.by_ref.iter().map(|(r, (e, _))| (ident(e), r.clone())).collect();
+        // find refs ("match") survive an observe; they are checked against the screen when used anyway
+        let mut table: HashMap<String, (p::Element, String)> = if replace {
+            self.by_ref.iter().filter(|(_, (e, _))| e.kind == "match").map(|(r, v)| (r.clone(), v.clone())).collect()
+        } else {
+            std::mem::take(&mut self.by_ref)
+        };
+        for (e, raw) in els.iter_mut().zip(raws) {
+            e.id = prev.get(&ident(e)).cloned().unwrap_or_else(|| {
+                self.next += 1;
+                format!("@{}", self.next)
+            });
+            table.insert(e.id.clone(), (e.clone(), raw));
+        }
+        let mut removed: Vec<String> = if replace {
+            self.by_ref.keys().filter(|r| !table.contains_key(*r)).cloned().collect()
+        } else {
+            Vec::new()
+        };
+        removed.sort_by_key(|r| r[1..].parse::<u32>().unwrap_or(0));
+        self.by_ref = table;
+        removed
+    }
 }
 
 /// Serve one client. `inbound` yields one JSON request per item; `out` receives one JSON message per item.
@@ -280,6 +323,7 @@ pub async fn serve(daemon: Arc<Daemon>, trust: Trust, mut inbound: mpsc::Receive
         waits: Arc::new(AtomicUsize::new(0)),
         revoked: None,
         release_after_response: None,
+        refs: HashMap::new(),
     };
     loop {
         let line = tokio::select! {
@@ -407,6 +451,10 @@ impl Conn {
             "attach",
             "share",
             "experimental.inspect",
+            "observe",
+            "find",
+            "input.target",
+            "mouse.click",
         ]
         .into_iter()
         .map(String::from)
@@ -418,6 +466,21 @@ impl Conn {
             client_id: id,
             capabilities: caps,
             scope: Some(self.scope.clone()),
+        })
+    }
+
+    /// Turn a protocol target into a guard the session checks atomically with the write.
+    fn target(&self, session: &str, t: Option<p::Target>) -> Result<Option<Guard>, ErrorBody> {
+        Ok(match t {
+            None => None,
+            Some(p::Target::Ref(r)) => {
+                let (e, raw) = self.refs.get(session).and_then(|x| x.by_ref.get(&r)).ok_or_else(|| {
+                    err(code::NOT_FOUND, format!("unknown ref {r} on this connection; observe or find again"))
+                })?;
+                Some(Guard::Span { row: e.row, col: e.col, width: Some(e.width), text: raw.clone(), bg: e.bg.clone() })
+            }
+            Some(p::Target::Span { row, col, text, width, bg }) => Some(Guard::Span { row, col, width, text, bg }),
+            Some(p::Target::Text { find, nth }) => Some(Guard::Text { find, nth }),
         })
     }
 
@@ -509,11 +572,56 @@ impl Conn {
                     _ => return Err(err(code::BAD_REQUEST, "set exactly one of text, keys, paste, bytes")),
                 };
                 let expect_revision = i.expect_revision;
-                to_value(
-                    self.session(&i.session, Need::Write)?
-                        .call(|reply| Call::Input { client, payload, expect_revision, reply })
-                        .await?,
-                )
+                let s = self.session(&i.session, Need::Write)?;
+                let target = self.target(&s.id, i.target)?;
+                to_value(s.call(|reply| Call::Input { client, payload, expect_revision, target, reply }).await?)
+            }
+            "observe" => {
+                let o: p::ObserveParams = parse(params)?;
+                let s = self.session(&o.session, Need::Read)?;
+                let (mut obs, raws) =
+                    s.call(|reply| Call::Observe { spans: o.spans, history: o.history, reply }).await?;
+                let refs = self.refs.entry(s.id.clone()).or_default();
+                let before: std::collections::HashSet<String> = refs.by_ref.keys().cloned().collect();
+                obs.removed = refs.assign(&mut obs.elements, raws, true);
+                let text = obs.text.clone().unwrap_or_default();
+                if o.since_last
+                    && let Some((rev, cols, prev)) = &refs.last
+                    && (*cols, prev.len()) == (obs.cols, text.len())
+                {
+                    obs.base_revision = Some(*rev);
+                    obs.changes = Some(
+                        text.iter()
+                            .zip(prev)
+                            .enumerate()
+                            .filter(|(_, (a, b))| a != b)
+                            .map(|(i, (a, _))| p::RowChange { row: i as u16, text: a.clone() })
+                            .collect(),
+                    );
+                    obs.text = None;
+                    obs.elements.retain(|e| !before.contains(&e.id));
+                }
+                refs.last = Some((obs.revision, obs.cols, text));
+                if o.render {
+                    obs.view = Some(crate::view::render(&obs));
+                }
+                to_value(obs)
+            }
+            "find" => {
+                let f: p::FindParams = parse(params)?;
+                let s = self.session(&f.session, Need::Read)?;
+                let re = match (f.text, f.regex, f.highlighted) {
+                    (Some(t), None, false) => Some(regex::Regex::new(&regex::escape(&t))),
+                    (None, Some(r), false) => Some(regex::Regex::new(&r)),
+                    (None, None, true) => None,
+                    _ => return Err(err(code::BAD_REQUEST, "set exactly one of text, regex, highlighted")),
+                }
+                .transpose()
+                .map_err(|e| err(code::BAD_REQUEST, format!("regex: {e}")))?;
+                let (revision, found) = s.call(|reply| Call::Find(re, reply)).await?;
+                let (mut matches, raws): (Vec<_>, Vec<_>) = found.into_iter().unzip();
+                self.refs.entry(s.id.clone()).or_default().assign(&mut matches, raws, false);
+                to_value(p::FindResult { revision, ambiguous: matches.len() > 1, matches })
             }
             "mouse" => {
                 let m: p::MouseParams = parse(params)?;
@@ -535,12 +643,17 @@ impl Conn {
                         x => return Err(err(code::BAD_REQUEST, format!("unknown modifier {x}"))),
                     }
                 }
-                let spec = MouseSpec { action: m.action, button, row: m.row, col: m.col, mods };
-                to_value(
-                    self.session(&m.session, Need::Write)?
-                        .call(|reply| Call::Mouse { client, spec, expect_revision: m.expect_revision, reply })
-                        .await?,
-                )
+                let at_target = match (m.row, m.col, &m.target) {
+                    (Some(_), Some(_), _) => false,
+                    (None, None, Some(_)) => true,
+                    _ => return Err(err(code::BAD_REQUEST, "give row and col, or a target")),
+                };
+                let spec =
+                    MouseSpec { action: m.action, button, row: m.row.unwrap_or(0), col: m.col.unwrap_or(0), mods };
+                let s = self.session(&m.session, Need::Write)?;
+                let target = self.target(&s.id, m.target)?;
+                let expect_revision = m.expect_revision;
+                to_value(s.call(|reply| Call::Mouse { client, spec, at_target, expect_revision, target, reply }).await?)
             }
             "control.acquire" | "control.release" => {
                 let cp: p::ControlParams = parse(params)?;

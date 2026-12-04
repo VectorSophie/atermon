@@ -63,10 +63,11 @@ event     {"event": "output", "session": "s1", ...}
 |---|---|
 | `bad_request` | malformed message or invalid parameters |
 | `unauthorized` | no `hello`, wrong token, or method not allowed on this transport |
-| `not_found` | unknown session |
+| `not_found` | unknown session, unknown ref, or a `{find}` target that is not on the screen |
 | `not_controller` | another client holds input control (`data.controller`) |
 | `controlled` | `control.acquire` without `force` while another client holds control (`data.controller`) |
-| `stale` | `expect_revision` did not match (`data.revision` is the current one); nothing was written |
+| `stale` | `expect_revision` did not match (`data.revision` is the current one), or a `target` no longer holds (`data`: `revision`, `found`, `text_now_at[]`); nothing was written |
+| `ambiguous` | a `{find}` target matched more than once (`data.matches[]`); nothing was written |
 | `exited` | the application has exited |
 | `timeout` | a `wait` expired (`data`: `revision`, `quiet_ms`, `exited`) |
 | `limit` | a resource limit was reached (sessions, network clients, pending waits); see section 6 |
@@ -89,8 +90,10 @@ event     {"event": "output", "session": "s1", ...}
 | `screen.get` | `session`, `format` = `text`, `vt` or `both` | Snapshot |
 | `session.attach` | `session`, `output` (true), `changes` (false), `strip_queries` (false) | Snapshot (format `both`), then events |
 | `session.detach` | `session` | `{}` |
-| `input` | `session`, exactly one of `text`, `keys[]`, `paste`, `bytes` (base64); `expect_revision?` | `revision`, `written` |
-| `mouse` | `session`, `action` (`press`, `release`, `move`), `button`, `row`, `col`, `mods[]`, `expect_revision?` | `revision`, `written` |
+| `input` | `session`, exactly one of `text`, `keys[]`, `paste`, `bytes` (base64); `expect_revision?`, `target?` | `revision`, `written` |
+| `mouse` | `session`, `action` (`press`, `release`, `move`, `click`), `button`, `row` and `col` or `target`, `mods[]`, `expect_revision?` | `revision`, `written` |
+| `observe` | `session`, `since_last` (false), `spans` (false), `history?`, `render` (false) | Observation (section 4a) |
+| `find` | `session`, exactly one of `text`, `regex`, `highlighted: true` | `revision`, `matches[]` (Elements with refs), `ambiguous` |
 | `control.acquire` | `session`, `force` | `controller` |
 | `control.release` | `session`, `force` | `controller` |
 | `wait` | `session`, `any[]` (conditions), `timeout_ms` (10000) | `matched` (index), `revision`, `elapsed_ms` |
@@ -154,9 +157,10 @@ read or acted on them; see `inspect` and section 7.
 ### Wait conditions
 
 Each condition in `any` sets exactly one field:
-- `text`: the visible screen contains this;
+- `text`: the visible screen contains this, within a row or across rows the terminal soft-wrapped
+  (one logical line);
 - `regex`: the visible rows, joined by `\n`, match this. Use `(?m)` for line anchors;
-- `gone`: the text is absent;
+- `gone`: the text is absent (in rows and in soft-wrapped lines);
 - `revision_gt`;
 - `quiet_ms`: no output for this long;
 - `exit: true`.
@@ -166,6 +170,68 @@ exits and no `exit` condition was given, and with `timeout` when `timeout_ms` ex
 
 Screen conditions observe rendered state, which includes echoed input. Prefer markers that cannot
 appear in the echoed command line (R0 E7).
+
+## 4a. Observation, refs and targets (R3)
+
+Capabilities: `observe`, `find`, `input.target`, `mouse.click`.
+
+`observe` returns another representation of the same state as `screen.get`, computed by the host so
+every client gets the same answer. **Observation**:
+- `session`, `revision`, `cols`, `rows`, `cursor`, `cursor_style?` (block, bar, underline,
+  block_hollow), `modes`, `title`, `exited`, `engine`;
+- `hidden_input?`: the PTY has echo off in canonical mode, which is typical of a password prompt
+  (kernel termios; absent when unknown);
+- `text[]`: every row, as in a Snapshot;
+- `elements[]`: see below;
+- `spans?` (`spans: true`): `styles[]` (index 0 is the default style) and `rows[][]` of
+  `[col, style index, text]` runs, up to each row's last non-blank cell. Style fields: `fg`, `bg`,
+  `underline_color` (palette index as a decimal string, or `#rrggbb`; absent is the terminal default),
+  `bold`, `dim`, `italic`, `underline` (single, double, curly, dotted, dashed), `strike`, `overline`,
+  `inverse`, `invisible`, `blink`, `link` (OSC 8 URI). Fields an engine cannot report are absent;
+- `history?` (`history: N`): up to N scrollback lines above the screen, oldest first;
+- `view?` (`render: true`): the observation as compact text for language models;
+- `since_last: true`: compared with this connection's previous `observe` of the session, `text` is
+  replaced by `base_revision` and `changes[]` (`row`, `text`), and `elements` lists only new ones. If
+  the size changed, or there is no previous observation, the reply is complete.
+- `removed[]`: refs from the previous observation that no longer match.
+
+**Element**: `ref`, `kind`, `row`, `col`, `width` (cells), `height?`, `text`, `evidence`, and
+`bg?`, `key?`, `checked?`, `uri?` where they apply.
+
+| kind | meaning | evidence |
+|---|---|---|
+| `highlight` | a run whose effective background (inverse resolved) differs from its surroundings: the screen's dominant background, or the region it sits in. Often the selected item; this is not claimed | `derived` (`heuristic` when the cursor cell was counted in, see below) |
+| `region` | 3+ rows of one non-dominant background (panel, dialog). Bounds are the column band most rows share | `derived` |
+| `bar` | a row with 4+ highlights of one background (function-key bars, tab strips) | `derived` |
+| `box` | a rectangle drawn with box glyphs; `text` is the title in its top border | `derived` |
+| `key` | a key hint such as `F1Help`, `^X Exit`, `ctrl+p commands`, `<enter> select`; `key` and label `text` | `heuristic` |
+| `checkbox`, `radio` | `[x]`, `[ ]`, `(*)`, `( )`, ☐ ☑ ◯ ◉ with a label; `checked` | `heuristic` |
+| `prompt` | a row the shell marked as a prompt with OSC 133 (ghostty only) | `app` |
+| `link` | cells carrying the same OSC 8 hyperlink; `uri` | `app` |
+| `match` | a `find` result | `physical` |
+
+Evidence levels: `physical` (cells as they are), `derived` (deterministic from cells), `heuristic` (a
+pattern that usually means this), `app` (the application declared it). Hosts never report an inferred
+property as `physical` or `app`. A visible cursor cell next to a highlight, in the screen's dominant
+colour, is counted in it (terminals draw the cursor there; nvim leaves it out of a visual selection).
+
+**Refs** (`@N`) are scoped to one connection and one session. An element keeps its ref while its kind,
+bounds and text are unchanged; `observe` replaces the ref set except `find` matches, which stay until
+used or replaced. Another client, or the same client after reconnecting, observes again.
+
+**Targets.** `input` and `mouse` accept `target`, checked atomically with the write:
+- a ref: the cells it covered must read exactly as they did, with the same background for
+  highlights;
+- `{row, col, text, width?, bg?}`: `text` must start at `row`,`col` (or fill exactly `width` cells),
+  with effective background `bg` if given;
+- `{find, nth?}`: a live locator, resolved at action time; it must occur exactly once (`ambiguous`
+  otherwise) unless `nth` picks one.
+
+A target that no longer holds is `stale` with `data.found` (what is there now) and `data.text_now_at`
+(where the expected text is now). The host never retargets on its own. Unlike `expect_revision`, a
+target constrains only its own cells, so it works while other parts of the screen keep changing (a
+clock, htop's meters). `mouse` without `row`/`col` uses the target's first cell; `action: click`
+sends press and release in one write.
 
 ## 5. Events
 
@@ -241,7 +307,6 @@ These are deliberately left out, to add when needed:
 - multiple screens per client;
 - TLS;
 - WebRTC (SSH, `tailscale serve` and TLS proxies cover remote access without signalling servers; see ADR 0008);
-- OSC 133 prompt marks;
-- scrollback reads;
 - recording and replay;
+- exit status of shell commands (OSC 133 `D`): ghostty parses it but libghostty-vt does not expose it;
 - Windows ConPTY.

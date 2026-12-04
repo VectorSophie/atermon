@@ -5,6 +5,7 @@
 
 use crate::engine::{self, Engine, MouseSpec};
 use crate::keys;
+use crate::view;
 use atermon_protocol::{self as p, ErrorBody, Event, Format, Snapshot, b64, code};
 use portable_pty::{CommandBuilder, MasterPty, PtySize, native_pty_system};
 use regex::Regex;
@@ -37,20 +38,40 @@ pub enum Payload {
     Paste(String),
 }
 
+/// An action's target, checked by the actor atomically with the write.
+pub enum Guard {
+    Span { row: u16, col: u16, width: Option<u16>, text: String, bg: Option<String> },
+    Text { find: String, nth: Option<usize> },
+}
+
+/// An observation plus, per element, the exact cells it covered (what a ref guard checks later).
+pub type Observed = (p::Observation, Vec<String>);
+
 pub enum Call {
     Snapshot(Format, Reply<Snapshot>),
+    Observe {
+        spans: bool,
+        history: Option<u32>,
+        reply: Reply<Observed>,
+    },
+    /// Matches of `re`, or every highlight when `re` is None; with their exact cell text.
+    Find(Option<Regex>, Reply<(u64, Vec<(p::Element, String)>)>),
     /// Snapshot + a receiver subscribed at exactly that point of the stream.
     Attach(Reply<(Snapshot, broadcast::Receiver<Event>)>),
     Input {
         client: u64,
         payload: Payload,
         expect_revision: Option<u64>,
+        target: Option<Guard>,
         reply: Reply<p::InputResult>,
     },
     Mouse {
         client: u64,
         spec: MouseSpec,
+        /// Take row/col from the target instead of `spec`.
+        at_target: bool,
         expect_revision: Option<u64>,
+        target: Option<Guard>,
         reply: Reply<p::InputResult>,
     },
     Resize {
@@ -348,6 +369,85 @@ impl Actor {
         }
     }
 
+    fn grid(&mut self) -> view::Grid {
+        let mut g = self.engine.grid();
+        let c = self.engine.cursor();
+        g.cursor = c.visible.then_some((c.row, c.col));
+        g
+    }
+
+    fn observe(&mut self, spans: bool, history: Option<u32>) -> Observed {
+        let g = self.grid();
+        let elements = view::elements(&g);
+        let raws = elements.iter().map(|e| g.rows[e.row as usize].span(e.col, e.width)).collect();
+        let st = self.status.borrow().clone();
+        let ins = self.inspect();
+        let obs = p::Observation {
+            session: self.id.clone(),
+            revision: st.revision,
+            cols: g.cols,
+            rows: g.rows.len() as u16,
+            cursor: self.engine.cursor(),
+            cursor_style: g.cursor_style.map(String::from),
+            modes: self.engine.modes(),
+            title: self.engine.title(),
+            exited: st.exited,
+            engine: self.engine.name().into(),
+            hidden_input: ins.echo.zip(ins.canonical).map(|(echo, canon)| !echo && canon),
+            text: Some(g.rows.iter().map(view::Row::text).collect()),
+            elements,
+            spans: spans.then(|| view::spans(&g)),
+            history: history.map(|n| self.engine.history(n.min(10_000) as usize)),
+            ..Default::default()
+        };
+        (obs, raws)
+    }
+
+    /// Check a target against the current screen; its position on success. Never retargets: a moved or
+    /// changed target is `stale`, with where its text is now.
+    fn resolve(&mut self, t: &Guard) -> Result<(u16, u16), ErrorBody> {
+        let g = self.grid();
+        let at = |text: &str| -> Vec<serde_json::Value> {
+            let re = Regex::new(&regex::escape(text.trim())).expect("escaped");
+            view::find(&g, &re).iter().take(20).map(|e| serde_json::json!({"row": e.row, "col": e.col})).collect()
+        };
+        match t {
+            Guard::Span { row, col, width, text, bg } => {
+                if view::check_span(&g, *row, *col, *width, text, bg.as_deref()) {
+                    return Ok((*row, *col));
+                }
+                let w = width.unwrap_or(text.chars().count() as u16);
+                let found = g.rows.get(*row as usize).map(|r| r.span(*col, w)).unwrap_or_default();
+                let message = if view::check_span(&g, *row, *col, *width, text, None) {
+                    format!("target style changed: {text:?} at row {row} col {col} no longer has background {bg:?}")
+                } else {
+                    format!("target changed: expected {text:?} at row {row} col {col}, found {found:?}")
+                };
+                Err(ErrorBody {
+                    code: code::STALE.into(),
+                    message,
+                    data: serde_json::json!({ "revision": self.revision(), "found": found, "text_now_at": at(text) }),
+                })
+            }
+            Guard::Text { find, nth } => {
+                let m = view::find(&g, &Regex::new(&regex::escape(find)).expect("escaped"));
+                match (m.len(), nth) {
+                    (0, _) => Err(err(code::NOT_FOUND, format!("{find:?} is not on the screen"))),
+                    (_, Some(n)) => m
+                        .get(*n)
+                        .map(|e| (e.row, e.col))
+                        .ok_or_else(|| err(code::NOT_FOUND, format!("{find:?} appears only {} times", m.len()))),
+                    (1, None) => Ok((m[0].row, m[0].col)),
+                    (n, None) => Err(ErrorBody {
+                        code: code::AMBIGUOUS.into(),
+                        message: format!("{find:?} appears {n} times; pass nth or a ref"),
+                        data: serde_json::json!({ "matches": at(find) }),
+                    }),
+                }
+            }
+        }
+    }
+
     fn may_write(&self, client: u64) -> Result<(), ErrorBody> {
         let st = self.status.borrow();
         if st.exited {
@@ -411,15 +511,44 @@ impl Actor {
                 let snap = self.snapshot(Format::Both);
                 let _ = r.send(Ok((snap, self.events.subscribe())));
             }
-            Call::Input { client, payload, expect_revision, reply } => {
-                let res =
-                    self.guard(client, expect_revision).and_then(|_| self.encode(payload)).and_then(|b| self.write(&b));
-                let _ = reply.send(res);
+            Call::Observe { spans, history, reply } => {
+                let _ = reply.send(Ok(self.observe(spans, history)));
             }
-            Call::Mouse { client, spec, expect_revision, reply } => {
+            Call::Find(re, reply) => {
+                let g = self.grid();
+                let found = match re {
+                    Some(re) => view::find(&g, &re),
+                    None => view::elements(&g).into_iter().filter(|e| e.kind == "highlight").collect(),
+                };
+                let found =
+                    found.into_iter().map(|e| (g.rows[e.row as usize].span(e.col, e.width), e)).map(|(r, e)| (e, r));
+                let _ = reply.send(Ok((self.revision(), found.collect())));
+            }
+            Call::Input { client, payload, expect_revision, target, reply } => {
                 let res = self
                     .guard(client, expect_revision)
-                    .and_then(|_| self.engine.encode_mouse(&spec).map_err(|e| err(code::UNSUPPORTED, e)))
+                    .and_then(|_| target.map(|t| self.resolve(&t)).transpose())
+                    .and_then(|_| self.encode(payload))
+                    .and_then(|b| self.write(&b));
+                let _ = reply.send(res);
+            }
+            Call::Mouse { client, mut spec, at_target, expect_revision, target, reply } => {
+                let res = self
+                    .guard(client, expect_revision)
+                    .and_then(|_| target.map(|t| self.resolve(&t)).transpose())
+                    .and_then(|pos| {
+                        if let (true, Some((row, col))) = (at_target, pos) {
+                            (spec.row, spec.col) = (row, col);
+                        }
+                        if spec.action != p::MouseAction::Click {
+                            return self.engine.encode_mouse(&spec).map_err(|e| err(code::UNSUPPORTED, e));
+                        }
+                        spec.action = p::MouseAction::Press;
+                        let mut b = self.engine.encode_mouse(&spec).map_err(|e| err(code::UNSUPPORTED, e))?;
+                        spec.action = p::MouseAction::Release;
+                        b.extend(self.engine.encode_mouse(&spec).map_err(|e| err(code::UNSUPPORTED, e))?);
+                        Ok(b)
+                    })
                     .and_then(|b| self.write(&b));
                 let _ = reply.send(res);
             }
@@ -539,7 +668,21 @@ impl Actor {
             .waiters
             .iter()
             .any(|w| w.conds.iter().any(|(c, _)| c.text.is_some() || c.regex.is_some() || c.gone.is_some()));
-        let screen = if needs_text { self.engine.text().join("\n") } else { String::new() };
+        let (screen, lines) = if needs_text {
+            let rows = self.engine.text();
+            // text/gone also match a logical line the terminal soft-wrapped over several rows. ponytail: a
+            // wrapped row's trailing spaces are trimmed, so text spanning "word |wrap" loses that space.
+            let mut lines = String::new();
+            for (r, w) in rows.iter().zip(self.engine.wrapped()) {
+                lines.push_str(r);
+                if !w {
+                    lines.push('\n');
+                }
+            }
+            (rows.join("\n"), lines)
+        } else {
+            Default::default()
+        };
         let (rev, exited) = {
             let s = self.status.borrow();
             (s.revision, s.exited)
@@ -549,9 +692,9 @@ impl Actor {
         let waiters = std::mem::take(&mut self.waiters);
         for w in waiters {
             let hit = w.conds.iter().position(|(c, re)| {
-                c.text.as_ref().is_some_and(|t| screen.contains(t.as_str()))
+                c.text.as_ref().is_some_and(|t| screen.contains(t.as_str()) || lines.contains(t.as_str()))
                     || re.as_ref().is_some_and(|re| re.is_match(&screen))
-                    || c.gone.as_ref().is_some_and(|t| !screen.contains(t.as_str()))
+                    || c.gone.as_ref().is_some_and(|t| !screen.contains(t.as_str()) && !lines.contains(t.as_str()))
                     || c.revision_gt.is_some_and(|r| rev > r)
                     || c.quiet_ms.is_some_and(|q| quiet >= Duration::from_millis(q))
                     || (c.exit == Some(true) && exited)

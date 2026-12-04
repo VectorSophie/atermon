@@ -1,0 +1,9 @@
+ok    observe: highlights, box, keys, checkboxes, refs, diffs (25 ms)
+ok    targets: ref click, per-connection refs, stale, span+style, live locators (244 ms)
+ok    region guard holds under continuous redraw; revision guard does not (320 ms)
+ok    act() stops at the first failing step and observes the diff (173 ms)
+ok    shell: scrollback history, OSC 8 link, hidden input (212 ms)
+ok    OSC 133 prompts (ghostty) or nothing (alacritty) (7 ms)
+ok    MCP adapter: tools by scope, refs, guarded act, launch permission (322 ms)
+
+7/7 passed

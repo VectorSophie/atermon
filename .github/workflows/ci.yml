@@ -29,3 +29,7 @@ jobs:
         run: ATERMON_BIN=target/debug/atermon python3 -u tests/integration.py
       - name: integration (alacritty)
         run: ATERMON_ENGINE=alacritty ATERMON_BIN=target/debug/atermon python3 -u tests/integration.py
+      - name: agent interface (ghostty)
+        run: ATERMON_BIN=target/debug/atermon python3 -u tests/agent.py
+      - name: agent interface (alacritty)
+        run: ATERMON_ENGINE=alacritty ATERMON_BIN=target/debug/atermon python3 -u tests/agent.py

@@ -28,6 +28,8 @@ pub mod code {
     pub const INTERNAL: &str = "internal";
     /// A resource limit was reached (sessions, connections, pending waits).
     pub const LIMIT: &str = "limit";
+    /// A text target matched more than once; `data.matches` lists them.
+    pub const AMBIGUOUS: &str = "ambiguous";
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -275,6 +277,38 @@ pub struct InputParams {
     /// Reject with `stale` unless the screen is still at this revision.
     #[serde(default)]
     pub expect_revision: Option<u64>,
+    /// Reject with `stale` unless this span still shows what it showed (region guard: the rest of the
+    /// screen may change).
+    #[serde(default)]
+    pub target: Option<Target>,
+}
+
+/// What an action is aimed at, checked atomically with the write.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(untagged)]
+pub enum Target {
+    /// A ref from this connection's last `observe` / `find` of the session, e.g. `"@3"`. Checked against
+    /// the text (and, for highlights, the background) it had then.
+    Ref(String),
+    /// An explicit span: `text` must start at `row`,`col`. `bg`: also require this background
+    /// (`Element::bg`).
+    Span {
+        row: u16,
+        col: u16,
+        text: String,
+        /// With `width`: the cells [col, col+width) must read exactly `text`.
+        #[serde(default)]
+        width: Option<u16>,
+        #[serde(default)]
+        bg: Option<String>,
+    },
+    /// Live locator: resolved at action time. Exactly one occurrence must be visible, or `nth` picks one
+    /// (0-based, reading order); otherwise `not_found` / `ambiguous`.
+    Text {
+        find: String,
+        #[serde(default)]
+        nth: Option<usize>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -291,6 +325,8 @@ pub enum MouseAction {
     Press,
     Release,
     Move,
+    /// Press and release in one write.
+    Click,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -300,12 +336,17 @@ pub struct MouseParams {
     /// left | middle | right | wheel_up | wheel_down | none
     #[serde(default)]
     pub button: Option<String>,
-    pub row: u16,
-    pub col: u16,
+    /// Required unless `target` is set (then the target's first cell is used).
+    #[serde(default)]
+    pub row: Option<u16>,
+    #[serde(default)]
+    pub col: Option<u16>,
     #[serde(default)]
     pub mods: Vec<String>,
     #[serde(default)]
     pub expect_revision: Option<u64>,
+    #[serde(default)]
+    pub target: Option<Target>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -420,6 +461,166 @@ pub struct RevokeParams {
     pub id: Option<String>,
     #[serde(default)]
     pub session: Option<String>,
+}
+
+// ---------- observation (R3) ----------
+
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
+/// Cell style. Colours: palette index as a decimal string (`"4"`), or `"#rrggbb"`; absent = default.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct Style {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fg: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bg: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub bold: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub dim: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub italic: bool,
+    /// single | double | curly | dotted | dashed
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub underline: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub underline_color: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub strike: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub overline: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub inverse: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub invisible: bool,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub blink: bool,
+    /// OSC 8 hyperlink URI.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+}
+
+/// Physical styled text: `styles[0]` is the default style; each row is a list of
+/// `[col, style index, text]` runs covering the row up to its last non-blank cell.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Spans {
+    pub styles: Vec<Style>,
+    pub rows: Vec<Vec<(u16, usize, String)>>,
+}
+
+/// Something located on the screen. `evidence` says how much to trust `kind`:
+/// `physical` (cells as they are), `derived` (deterministic from cells: same-background blocks, box
+/// glyph geometry), `heuristic` (a text pattern that usually means this), `app` (the application said
+/// so: OSC 133, OSC 8). A `highlight` means "background differs from its surroundings", never
+/// "selected item" as a fact.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Element {
+    /// `@N`, valid for this connection and session until it no longer matches the screen.
+    #[serde(rename = "ref")]
+    pub id: String,
+    /// highlight | region | bar | box | key | checkbox | radio | prompt | link | match
+    pub kind: String,
+    pub row: u16,
+    pub col: u16,
+    /// In cells.
+    pub width: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u16>,
+    /// Visible text (box: its title; key: its label).
+    pub text: String,
+    pub evidence: String,
+    /// Effective background (inverse resolved), for highlights; also usable in a `Target::Span`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bg: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checked: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uri: Option<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ObserveParams {
+    pub session: String,
+    /// Only rows that changed since this connection's previous `observe` of the session.
+    #[serde(default)]
+    pub since_last: bool,
+    /// Include physical styled runs.
+    #[serde(default)]
+    pub spans: bool,
+    /// Include up to this many scrollback lines above the screen.
+    #[serde(default)]
+    pub history: Option<u32>,
+    /// Also return the observation as compact text (`view`), the form meant for language models.
+    #[serde(default)]
+    pub render: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct RowChange {
+    pub row: u16,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct Observation {
+    pub session: String,
+    pub revision: u64,
+    pub cols: u16,
+    pub rows: u16,
+    pub cursor: Cursor,
+    /// block | bar | underline | block_hollow, when the engine reports it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor_style: Option<String>,
+    pub modes: Modes,
+    pub title: String,
+    pub exited: bool,
+    pub engine: String,
+    /// Kernel: the PTY has echo off in canonical mode (typical of a password prompt). Absent: unknown.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden_input: Option<bool>,
+    /// Every row (absent in a `since_last` reply that has a base).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<Vec<String>>,
+    /// `since_last`: the revision compared against, and the rows that differ from it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_revision: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changes: Option<Vec<RowChange>>,
+    pub elements: Vec<Element>,
+    /// Refs from the previous observation of this session that no longer match.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub removed: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spans: Option<Spans>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub view: Option<String>,
+}
+
+/// `find`: exactly one of `text` (substring), `regex`, `highlighted` (every highlight element).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct FindParams {
+    pub session: String,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub regex: Option<String>,
+    #[serde(default)]
+    pub highlighted: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct FindResult {
+    pub revision: u64,
+    /// Matches in reading order, each with a ref usable as a `target`.
+    pub matches: Vec<Element>,
+    /// More than one match.
+    pub ambiguous: bool,
 }
 
 /// Experimental (`experimental.inspect`): kernel-level hints. Never certainty; see R0 E3.

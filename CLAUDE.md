@@ -2,7 +2,7 @@
 
 Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessible to humans, agents and software (`atermon expose -- nvim`). Licences: runtime **AGPL-3.0-only**; protocol spec, `atermon-protocol` crate and SDKs **Apache-2.0**.
 
-**Status:** R0 (research) and R1 (minimal runtime, PR #1) approved. R2 (installable, shareable, tested in real browsers) is on `r2/product`. Decisions: ADR 0007 (R1), ADR 0008 (R2).
+**Status:** R0 (research) and R1 (minimal runtime, PR #1) approved. R2 (installable, shareable, tested in real browsers) is on `r2/product`; R3 (agent interface) on `r3/agent`. Decisions: ADR 0007 (R1), 0008 (R2), 0009 (R3).
 
 ## Story and principles
 
@@ -51,6 +51,16 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 - Docs for users: `docs/guide.md`. Platform status: `docs/research/platforms.md`.
 - `dev/Dockerfile.r2` → image `atermon-dev:r2` (Playwright 1.57.0 Chromium, musl targets, screen/w3m/ncdu). `dev/b.sh` is the lab wrapper (copy it to `~/atermon-lab/r1/b.sh`).
 - Actions minutes come from the owner's quota (repo is private; macOS = 10x). CI is Linux-only; only a `v*` tag runs macOS. Don't push tags without asking.
+
+## R3 additions (agent interface; ADR 0009)
+
+- `crates/atermon/src/view.rs`: the observation model (grid → elements, refs' cell checks, rendered view). The only place screen structure is computed; adapters stay thin.
+- Protocol: `observe`, `find`, `input`/`mouse` `target` (ref, span, `{find, nth}`), `mouse` `click`, error `ambiguous`. Refs live in `Conn.refs` (per connection and session).
+- `Engine::grid()/history()/wrapped()` on both engines; differences are absent fields, not equalised (`docs/research/terminal-semantics.md`).
+- Evidence levels on every element: `physical`, `derived`, `heuristic`, `app`. Never report an inference at a higher level.
+- SDK `act()` and MCP `terminal_act`: steps, stop at first failure, not atomic. `integrations/mcp/atermon_mcp.py`: stdio, stdlib, Apache-2.0.
+- `tests/agent.py` (with `tests/menu_app.py`, a deterministic TUI): observe, refs, targets, redraw guard, act, MCP. In CI and full-suite.
+- E8 (`research/experiments/e8-agent-observation`): representation sizes with tiktoken (installed at `~/atermon-lab/r1/.pylib`; `PYTHONPATH=/work/r1/.pylib TIKTOKEN_CACHE_DIR=/work/r1/.tiktoken`). Measures data, not agents: don't claim agent success from it.
 
 Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Cargo.toml crates sdk tests | ssh LAB 'tar xf - -C ~/atermon-lab/r1'`):
 - `./b.sh cargo test --workspace --features atermon/alacritty`
@@ -112,3 +122,13 @@ Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Car
 - Snapshot VT must not pad rows with spaces: renderers keep them as real characters. Found only by comparing in a browser; the replay check can't see it.
 - `rustup target add` has no `-q`. `cargo check --target` needs the target's std installed.
 - Release builds: libghostty-vt-sys clones ghostty at its pinned commit and cross-compiles with `-Dtarget`/`-Dcpu=baseline`. aarch64 musl links with `CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=rust-lld`.
+
+## Gotchas learned in R3
+
+- ghostty stores the colour of erased blank cells (`ESC[44m ESC[K`) as cell *content* (`CellContentTag::BgColorPalette/Rgb`), not style. Read it, or dialog panels look uncoloured.
+- A selection move is often style-only: text diffs report "no change". Diffs must include elements.
+- No static rule finds "the selection" among several highlights (4/10 in E8); the one that moves after a key does (10/10).
+- nvim leaves the cursor cell out of a visual selection; the cell is counted in and the highlight marked heuristic.
+- Several ghostty Rust enums are non-exhaustive (`Underline`, `CursorStyle`): keep `_ =>` arms.
+- E8 scenarios sharing one container share app state (lazygit's first-run popup): give apps fresh `XDG_*` dirs.
+- Waits on `text` must handle soft wraps: rows are joined using `Engine::wrapped()`.

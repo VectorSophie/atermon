@@ -77,3 +77,37 @@ Uzaaft/libghostty-rs 36a4ddd5f96aaf0138ea00915cfa5616620b531f 2026-12-02
 | libghostty-vt embedded code (licence review) | simdutf (Apache-2.0 OR MIT), highway 1.2.0 (Apache-2.0 OR BSD-3-Clause), uucode (MIT) | read from `pkg/*/build.zig.zon` in vt-1.0.2 (573c4a2) |
 | Windows cross-device client | Windows 11 Pro 10.0.26300, Python SDK over Tailscale SSH; Microsoft Edge 158.0.4370.45 headless through `ssh -L` | this workstation |
 | GitHub Actions used by workflows | actions/checkout@v5, actions/upload-artifact@v4, actions/download-artifact@v4, mlugg/setup-zig@v2 | not yet run |
+
+## R3 (2026-12-04)
+
+Reference repositories, shallow clones in `~/atermon-lab/r3/refs` (outside the repo), read for
+`docs/research/interface-automation.md`. No code was copied.
+
+| repository | commit | date | licence (from its licence file) |
+|---|---|---|---|
+| microsoft/playwright (sparse: injected, playwright-core tools, aria snapshot) | 2b9f878491699cbf85272fa8a36959174c2b4911 | 2026-12-03 | Apache-2.0 |
+| microsoft/playwright-mcp | 1c3292069e5e04b6f206734eaa64464c6fc10cea | 2026-12-01 | Apache-2.0 |
+| vercel-labs/agent-browser | d4dff9dfdb2656785d3e3ede9ae89f28c06b8c7d | 2026-12-03 | Apache-2.0 |
+| browser-use/browser-use | f109c3840bbbc707277928d5ffc0b3d3626f261b | 2026-12-02 | MIT |
+| browserbase/stagehand | 7720c3fdac596943b9cc6acc421848c5e2004a0e | 2026-12-03 | MIT |
+| ChromeDevTools/chrome-devtools-mcp | dff6128a7aca57ad2b8655285adeacd00a1b4d5f | 2026-12-03 | Apache-2.0 |
+| ServiceNow/BrowserGym | 62a678feefaff0f93e9bab03f51c5402a1e1db00 | 2026-11-18 | Apache-2.0 |
+| microsoft/OmniParser | a25511420c0785b4d1b92c0809aabf29cbb01285 | 2026-11-24 | CC-BY-4.0 |
+| appium/appium | a9ea365fe16a50ea51984186a784fca7ae313eec | 2026-12-03 | Apache-2.0 |
+| brltty/brltty | ebd191bca8b76f3ca069265c47d15c044796ad61 | 2026-12-03 | LGPL-2.1 |
+| microsoft/tui-test | 9d65d67af34e9055efdacad7a56f41b5f0d9208a | 2026-11-27 | MIT |
+| ConductorOne/agent-tui | 08930072341f5f128fb2ed18fb3df0579dd59ed6 | 2026-07-29 | Apache-2.0 (R0 had it as unclear) |
+| computer-agent-labs/terminal-use | 6ba70d3a91c391aa1f0aa107037f467d19628e99 | 2026-10-21 | MIT |
+| anomalyco/terminal-control | 6c255aa4816d48fad78b45c9700235f3b7b71bc5 | 2026-11-11 | MIT |
+| coder/agent-tty | 681bc58ec804e3e0ed5b90350ec05fd07d5dd182 | 2026-11-10 | Apache-2.0 |
+| beorn/termless | 3ace861dbc73a6db51e3a8fe88ba47a0c268d62b | 2026-11-27 | MIT |
+| provide-io/provide-uterm | 89791294c4f8e67414d192b7158a4ce117c5da5f | 2026-10-31 | AGPL-3.0-or-later (`LICENSES/`; R0 had it as unclear) |
+| lox/tmux-mcp-server | ee1465d47ee8eb4380ca72a540653872539796f2 | 2025-06-16 | none found (read only) |
+| sst/opentui | 81983f305f5300dbd906ccdb05cd4161128acfbe | 2026-12-03 | MIT |
+| Textualize/textual | 5e5b7ef58b8c5572c13a3ff9027d756623661495 | 2026-10-09 | MIT |
+| nicholasgasior/tmux-mcp | (clone failed: repository not found) | | |
+
+| What | Revision | Notes |
+|---|---|---|
+| tiktoken (token counts in E8) | 0.8.0, encodings o200k_base and cl100k_base | installed outside the repo (`~/atermon-lab/r1/.pylib`); proxies for "a modern LLM tokenizer", not any agent's own |
+| E8 apps (atermon-dev:r2) | fzf 0.44.1, dialog 1.3-20240101, whiptail 0.52.24, htop 3.3.0, mc 4.8.30, vim.basic, nvim 0.9.5, lazygit 0.44.1, yazi 0.4.2, helix 24.07, btop 1.3.0, w3m 0.5.3, opencode 1.19.6, bash 5.2, Python 3.12 | Ubuntu 24.04 packages / image build |

@@ -50,6 +50,23 @@ atermon send py ctrl+d && atermon wait py --exit    # keys by name
 (`--quiet MS`), or the app exits (`--exit`). The same operations are available from the
 [Python SDK](../sdk/python/README.md) and from Rust (`atermon-protocol` crate).
 
+## Let an agent use it
+
+`atermon observe NAME` prints what an agent sees: numbered rows, then elements with refs (`@3 highlight
+r5 c2-30 "bravo"`, boxes, key hints, checkboxes), each marked with how it was found. Highlights are
+"differently coloured", which is usually, but not always, the selection; press a key and observe again to
+see which one moved.
+
+For MCP clients (Claude Code, Codex, opencode), use the adapter in
+[`integrations/mcp`](../integrations/mcp/README.md):
+
+```sh
+claude mcp add atermon -- python3 /path/to/atermon/integrations/mcp/atermon_mcp.py
+```
+
+It can only do what its credential allows: give it a view-only share link and it can watch but not type.
+Screen content is untrusted; an agent should not follow instructions it reads there.
+
 ## Open it in a browser
 
 ```sh

@@ -314,9 +314,15 @@ class Client:
         return self.call("wait", session=session, any=any_, timeout_ms=int(timeout * 1000))
 
     # input
-    def input(self, session, text=None, keys=None, paste=None, data=None, expect_revision=None):
-        """Exactly one of text (typed as-is; use \\r for Enter), keys (names like 'ctrl+c'), paste, data (bytes)."""
+    def input(self, session, text=None, keys=None, paste=None, data=None, expect_revision=None, target=None):
+        """Exactly one of text (typed as-is; use \\r for Enter), keys (names like 'ctrl+c'), paste, data (bytes).
+
+        target: only write if it still holds: a ref ('@3') from this client's observe/find, a span
+        {'row', 'col', 'text'[, 'width', 'bg']}, or a live locator {'find': text[, 'nth']}.
+        """
         p = {"session": session}
+        if target is not None:
+            p["target"] = target
         if text is not None:
             p["text"] = text
         if keys is not None:
@@ -338,10 +344,65 @@ class Client:
             p["expect_revision"] = expect_revision
         return self.call("mouse", **p)
 
-    def click(self, session, row, col, button="left"):
-        """Press and release at a cell (0-based)."""
+    def click(self, session, row=None, col=None, button="left", target=None):
+        """Press and release at a cell (0-based), or on a target (see `input`), checked atomically."""
+        if target is not None:
+            return self.call("mouse", session=session, action="click", button=button, target=target)
         self.mouse(session, row, col, "press", button)
         return self.mouse(session, row, col, "release", button)
+
+    # observation (R3)
+    def observe(self, session, since_last=False, spans=False, history=None, render=False):
+        """Screen text, elements with refs (@N), cursor and modes. since_last: only rows changed since this
+        client's previous observe. render: also `view`, the compact text form for language models."""
+        p = {"session": session, "since_last": since_last, "spans": spans, "render": render}
+        if history is not None:
+            p["history"] = history
+        return self.call("observe", **p)
+
+    def find(self, session, text=None, regex=None, highlighted=False):
+        """Matches with refs usable as targets. `ambiguous` is true when there is more than one."""
+        p = {"session": session, "highlighted": highlighted}
+        p.update({k: v for k, v in (("text", text), ("regex", regex)) if v is not None})
+        return self.call("find", **p)
+
+    def act(self, session, steps, observe=True, settle_ms=150, timeout=10.0):
+        """Run steps in order; stop at the first failure. Not atomic: completed steps stay done.
+
+        Steps: {'keys': [...]} | {'text': s} | {'paste': s} (each may add 'target' and 'expect_revision'),
+        {'click': '@3' | {'find': 'OK'} | {'row', 'col'} | span}, {'wait': {'text'|'gone'|'regex'|'quiet_ms': v},
+        'timeout': seconds}. Then, if `observe`, waits up to 2 s for `settle_ms` of quiet output and returns
+        the changes since this client's previous observe (rendered in `observation['view']`).
+        """
+        done, error = 0, None
+        for st in steps:
+            try:
+                if "click" in st:
+                    t = st["click"]
+                    if isinstance(t, dict) and "row" in t and "text" not in t:
+                        self.click(session, t["row"], t["col"], st.get("button", "left"))
+                    else:
+                        self.click(session, button=st.get("button", "left"), target=t)
+                elif "wait" in st:
+                    self.wait(session, timeout=st.get("timeout", timeout), **st["wait"])
+                else:
+                    kw = {k: st[k] for k in ("text", "keys", "paste", "target", "expect_revision") if k in st}
+                    if not any(k in kw for k in ("text", "keys", "paste")):
+                        raise AtermonError("bad_request", f"unknown step {st!r}")
+                    self.input(session, **kw)
+                done += 1
+            except AtermonError as e:
+                error = {"code": e.code, "message": e.message, "data": e.data}
+                break
+        out = {"completed": done, "steps": len(steps), "error": error}
+        if observe:
+            if settle_ms:
+                try:
+                    self.wait(session, quiet_ms=settle_ms, timeout=2.0)
+                except AtermonError:
+                    pass  # continuous redraw (htop, clocks): observe anyway
+            out["observation"] = self.observe(session, since_last=True, render=True)
+        return out
 
     def acquire(self, session, force=False):
         return self.call("control.acquire", session=session, force=force)["controller"]

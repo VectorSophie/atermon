@@ -241,6 +241,12 @@ impl Client {
     pub fn snapshot(&mut self, session: &str, format: Format) -> Result<Snapshot> {
         self.call_as("screen.get", SnapshotParams { session: session.into(), format })
     }
+    pub fn observe(&mut self, p: ObserveParams) -> Result<Observation> {
+        self.call_as("observe", p)
+    }
+    pub fn find(&mut self, p: FindParams) -> Result<FindResult> {
+        self.call_as("find", p)
+    }
     pub fn input(&mut self, p: InputParams) -> Result<InputResult> {
         self.call_as("input", p)
     }
