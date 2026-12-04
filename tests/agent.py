@@ -115,6 +115,9 @@ def t_act_stops_on_failure():
     v = r["observation"]["view"]
     assert "selected=1" in v and "selected=2" not in v, v  # the step after the failure did not run
     assert "bravo" in v and "rows changed since rev" in v, v
+    for _ in range(5):  # a key with no wait step: act must still report the app's redraw, not a stale screen
+        v = c.act(s, [{"keys": ["k" if _ % 2 else "j"]}])["observation"]["view"]
+        assert "0 rows changed" not in v, v
     c.remove(s)
 
 

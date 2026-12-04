@@ -374,22 +374,24 @@ class Client:
         'timeout': seconds}. Then, if `observe`, waits up to 2 s for `settle_ms` of quiet output and returns
         the changes since this client's previous observe (rendered in `observation['view']`).
         """
-        done, error = 0, None
+        done, error, rev = 0, None, None
         for st in steps:
             try:
                 if "click" in st:
                     t = st["click"]
                     if isinstance(t, dict) and "row" in t and "text" not in t:
-                        self.click(session, t["row"], t["col"], st.get("button", "left"))
+                        r = self.click(session, t["row"], t["col"], st.get("button", "left"))
                     else:
-                        self.click(session, button=st.get("button", "left"), target=t)
+                        r = self.click(session, button=st.get("button", "left"), target=t)
+                    rev = r.get("revision", rev)
                 elif "wait" in st:
                     self.wait(session, timeout=st.get("timeout", timeout), **st["wait"])
+                    rev = None  # the wait already saw the app react
                 else:
                     kw = {k: st[k] for k in ("text", "keys", "paste", "target", "expect_revision") if k in st}
                     if not any(k in kw for k in ("text", "keys", "paste")):
                         raise AtermonError("bad_request", f"unknown step {st!r}")
-                    self.input(session, **kw)
+                    rev = self.input(session, **kw).get("revision", rev)
                 done += 1
             except AtermonError as e:
                 error = {"code": e.code, "message": e.message, "data": e.data}
@@ -398,6 +400,12 @@ class Client:
         if observe:
             if settle_ms:
                 try:
+                    # quiet alone passes before a slow app starts redrawing: first see some output (or 1 s)
+                    if rev is not None:
+                        try:
+                            self.wait(session, revision_gt=rev, timeout=1.0)
+                        except AtermonError:
+                            pass  # the app ignored the input: observe anyway
                     self.wait(session, quiet_ms=settle_ms, timeout=2.0)
                 except AtermonError:
                     pass  # continuous redraw (htop, clocks): observe anyway
