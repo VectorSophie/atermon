@@ -333,13 +333,13 @@ impl Step {
         let mut t: Vec<&str> = Vec::new();
         t.extend(self.keys.iter().flatten().map(String::as_str));
         t.extend(
-            [&self.text, &self.paste, &self.click, &self.select, &self.repeat]
+            [&self.text, &self.paste, &self.click, &self.select, &self.within, &self.repeat]
                 .into_iter()
                 .flatten()
                 .map(String::as_str),
         );
         t.extend(self.exec.iter().flatten().map(String::as_str));
-        t.extend(self.check.iter().flat_map(|c| c.exec.iter()).map(String::as_str));
+        t.extend(self.check.iter().flat_map(|c| c.exec.iter().chain(&c.regex)).map(String::as_str));
         t.extend(self.args.values().map(String::as_str));
         for c in [&self.wait, &self.expect, &self.when].into_iter().flatten() {
             t.extend([&c.text, &c.gone].into_iter().flatten().map(String::as_str));
@@ -561,12 +561,19 @@ impl Profile {
                     return Err(ctx(format!("unknown state '{st}'")));
                 }
             }
+            let mut used: BTreeSet<String> = BTreeSet::new();
             for t in op.verify.iter().flat_map(|v| [&v.text, &v.gone]).flatten() {
                 for r in template_refs(t).map_err(ctx)? {
                     if !declared.contains(r.as_str()) {
                         return Err(ctx(format!("verify: '{{{r}}}' is not a declared parameter")));
                     }
+                    used.insert(r);
                 }
+            }
+            // an argument no step uses would be accepted and silently ignored (E10: a demonstration in which the
+            // item was already selected compiled to "press Enter", whatever item was asked for)
+            for t in op.steps.iter().flat_map(Step::templates) {
+                used.extend(template_refs(t).unwrap_or_default());
             }
             for (i, s) in op.steps.iter().enumerate() {
                 let ctx = |e: String| format!("op '{name}' step {}: {e}", i + 1);
@@ -617,6 +624,9 @@ impl Profile {
                 {
                     return Err(ctx(format!("op '{o}' does not exist (or is this op)")));
                 }
+            }
+            if let Some(k) = declared.iter().find(|k| !used.contains(**k)) {
+                return Err(ctx(format!("parameter '{k}' is not used by any step: the operation would ignore it")));
             }
         }
         Ok(())
@@ -994,6 +1004,7 @@ requires = ["list"]
 forbids = ["dialog"]
 steps = [
   { select = "{env}" },
+  { text = "{note}" },
   { keys = ["enter"] },
   { wait = { gone = "Select environment" } },
   { exec = ["git", "status", "--short"], into = "status" },
@@ -1031,6 +1042,8 @@ steps = [
         assert!(parse(&bad).unwrap_err().contains("not a declared parameter"));
         let bad = P.replace("{ keys = [\"enter\"] }", "{ keys = [\"enter\"], text = \"x\" }");
         assert!(parse(&bad).unwrap_err().contains("exactly one action"));
+        let bad = P.replace("  { text = \"{note}\" },\n", "");
+        assert!(parse(&bad).unwrap_err().contains("not used by any step"), "{:?}", parse(&bad).err());
         let bad = P.replace("forbids = [\"dialog\"]", "forbids = [\"missing\"]");
         assert!(parse(&bad).is_err());
         assert!(parse(&P.replace("[app]", "[app]\nshell = true")).is_err());

@@ -620,9 +620,27 @@ pub(super) fn app_save(a: AppSave) -> Result<Value, ErrorBody> {
     } else {
         new
     };
+    // say what actually changed: a model re-saved an identical definition 31 times while "fixing" it (E10)
+    let old = apps::load(&a.app, true).ok();
+    let mut changed: Vec<String> = Vec::new();
+    for (k, v) in &prof.ops {
+        if old.as_ref().and_then(|o| o.ops.get(k)).map(|x| json!(x)) != Some(json!(v)) {
+            changed.push(format!("ops.{k}"));
+        }
+    }
+    for (k, v) in &prof.states {
+        if old.as_ref().and_then(|o| o.states.get(k)).map(|x| json!(x)) != Some(json!(v)) {
+            changed.push(format!("states.{k}"));
+        }
+    }
     let path = apps::save(&prof, true).map_err(bad)?;
+    let note = if changed.is_empty() {
+        "NOTHING CHANGED: identical to the candidate already saved. Testing it again gives the same result."
+    } else {
+        "saved as a candidate: run it with candidate=true to test; the user trusts it with `atermon profile trust`"
+    };
     Ok(json!({ "saved": path.display().to_string(), "trusted": false, "ops": prof.ops.keys().collect::<Vec<_>>(),
-        "note": "saved as a candidate: run it with candidate=true to test; the user trusts it with `atermon profile trust`" }))
+        "changed": changed, "note": note }))
 }
 
 /// Translate raw terminal input (an attached human) into named keys and text.

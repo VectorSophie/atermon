@@ -7,7 +7,7 @@ usage: agent.py --task teach|reuse|lowlevel --endpoint http://127.0.0.1:8014/v1 
 
 Local endpoints only (it refuses others). Every tool call, result size and token count goes to --out.
 """
-import argparse, json, shlex, subprocess, sys, time, urllib.parse, urllib.request
+import argparse, json, os, shlex, subprocess, sys, time, urllib.parse, urllib.request
 
 TEACH = """Claude Code (an AI coding assistant with a terminal interface) runs in the Atermon session "claude".
 It is unmodified and you do not know its interface yet. Your job: learn to operate it, then TEACH Atermon reusable
@@ -48,7 +48,8 @@ steps = [
 [ops.read]
 description = "..."
 effect = "read"
-steps = [{ read = { after = "regex of the line before the answer", before = "regex of the line after it" } }]
+steps = [{ read = { after = "regex of the line just above the answer", before = "regex of the line below it" } }]
+# `after` uses the LAST line on screen that matches it
 
 Call done with a short summary of what you taught and what you could not establish."""
 
@@ -88,8 +89,10 @@ class Mcp:
 
 def chat(a, messages, tools):
     body = {"model": a.model, "messages": messages, "tools": tools, "max_tokens": 4096, "temperature": 0.2}
-    req = urllib.request.Request(a.endpoint.rstrip("/") + "/chat/completions", json.dumps(body).encode(),
-                                 {"Content-Type": "application/json"})
+    h = {"Content-Type": "application/json"}
+    if os.environ.get("E10_API_KEY"):  # the lab's own vLLM wants one; never a hosted service (see main)
+        h["Authorization"] = "Bearer " + os.environ["E10_API_KEY"]
+    req = urllib.request.Request(a.endpoint.rstrip("/") + "/chat/completions", json.dumps(body).encode(), h)
     with urllib.request.urlopen(req, timeout=900) as r:
         return json.loads(r.read())
 

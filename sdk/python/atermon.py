@@ -573,6 +573,11 @@ class App:
         return lambda confirm=False, **args: self.run(op, confirm=confirm, **args)
 
 
+def app(name, session=None, candidate=False, **conn):
+    """`claude = atermon.app("claude")`: connect (arguments as for connect()) and get the app's operations."""
+    return connect(**conn).app(name, session, candidate)
+
+
 def connect(path=None, ssh=None, url=None, command=None, name="python"):
     """Connect to a daemon: local socket (default), `ssh` host, web/share `url`, or a raw `command`."""
     if url:

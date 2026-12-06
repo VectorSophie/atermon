@@ -103,7 +103,9 @@ TOOLS = [
          "Save operations you worked out as a candidate profile (TOML), for the user to review and trust; merged "
          "into the app's existing candidate. Steps: keys, text, paste, click, select, wait, expect, read (rows / "
          "after / before regex), op; params with {name} templates; states with all/any/none text or "
-         "{regex=...}; effect: read|navigate|input|change|submit|destructive|authorize. Test with "
+         "{regex=...}; read = {after, before}: the text below the LAST line matching `after` and above the next line "
+         "matching `before` (an input box that looks like a past prompt is also a match). "
+         "effect: read|navigate|input|change|submit|destructive|authorize. Test with "
          "app_run candidate=true. Invalid profiles are refused with the reason.",
          {"app": {"type": "string"}, "toml": {"type": "string"}}, ["app", "toml"], teach=True),
     tool("app_record",
@@ -248,6 +250,10 @@ class Adapter:
                 sig = ", ".join(f"{k}: {v['type']}" + (f" in {v['enum']}" if "enum" in v else "")
                                 for k, v in props.items())
                 av = {True: "available", False: "unavailable: " + "; ".join(o["why"]), None: ""}[o["available"]]
+                if o["commands"] and not self.args.allow_launch:
+                    av = "not allowed through this adapter (runs programs)"
+                elif o["confirm"] and not self.args.allow_confirm:
+                    av = "only the user can run it (needs confirmation)"
                 lines.append(f"{o['name']}({sig}) [{o['effect']}{', runs commands' if o['commands'] else ''}] "
                              f"{av} - {o['description']}")
             return "\n".join(lines)
@@ -273,7 +279,9 @@ class Adapter:
             return (UNTRUSTED + text + ret) if ret else text, not r["ok"]
         if name == "app_teach":
             r = c.app_save(a["app"], a["toml"], merge=True)
-            return f"saved candidate ops {', '.join(r['ops'])} (untrusted until the user trusts them). {r['note']}"
+            ch = ", ".join(r.get("changed") or []) or "nothing"
+            return (f"saved candidate ops {', '.join(r['ops'])} (untrusted until the user trusts them); changed: {ch}. "
+                    f"{r['note']}")
         if name == "app_record":
             if a["action"] == "start":
                 c.record_start(s)

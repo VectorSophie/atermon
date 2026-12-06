@@ -1,0 +1,114 @@
+[app]
+name = "claude"
+description = "Claude Code CLI: interactive AI coding assistant in a terminal (alt-screen TUI)."
+
+[[states.generating.any]]
+regex = "esc to interrupt"
+
+[[states.generating.any]]
+regex = '· ↓ \d+ tokens'
+
+[states.input]
+all = ["auto mode on (shift+tab to cycle)"]
+
+[[states.input.none]]
+regex = "esc to interrupt"
+
+[states.menu]
+all = ["Add a working directory"]
+
+[ops.cancel]
+description = "Interrupt an answer that is being generated (Esc). The interrupted prompt text returns to the input box."
+effect = "change"
+requires = ["generating"]
+
+[[ops.cancel.steps]]
+keys = ["escape"]
+
+[[ops.cancel.steps]]
+timeout_ms = 15000
+
+[ops.cancel.steps.wait]
+not_state = "generating"
+
+[ops.commands]
+description = "Open the slash-command menu, read the visible commands, then close the menu."
+effect = "read"
+requires = ["input"]
+
+[[ops.commands.steps]]
+keys = ["ctrl+u"]
+
+[[ops.commands.steps]]
+text = "/"
+
+[[ops.commands.steps]]
+timeout_ms = 5000
+
+[ops.commands.steps.wait]
+state = "menu"
+
+[[ops.commands.steps]]
+
+[ops.commands.steps.read]
+after = "❯ /"
+before = "────"
+
+[[ops.commands.steps]]
+keys = ["escape"]
+
+[[ops.commands.steps]]
+timeout_ms = 5000
+
+[ops.commands.steps.wait]
+not_state = "menu"
+
+[ops.prompt]
+description = "Submit a prompt in the Claude Code input box and wait until the answer has finished."
+effect = "submit"
+requires = ["input"]
+
+[ops.prompt.params.text]
+type = "string"
+description = "the prompt text (must not start with /)"
+
+[[ops.prompt.steps]]
+keys = ["ctrl+u"]
+
+[[ops.prompt.steps]]
+text = "{text}"
+
+[[ops.prompt.steps]]
+keys = ["enter"]
+
+[[ops.prompt.steps]]
+timeout_ms = 15000
+
+[ops.prompt.steps.wait]
+state = "generating"
+
+[[ops.prompt.steps]]
+timeout_ms = 300000
+
+[ops.prompt.steps.wait]
+not_state = "generating"
+
+[ops.read]
+description = "Return the text of the most recent answer (between the last submitted prompt and the last status line)."
+effect = "read"
+
+[[ops.read.steps]]
+
+[ops.read.steps.read]
+after = "❯ "
+before = "✻"
+
+[ops.status]
+description = "Read the footer/status area (permission mode, hints, effort)."
+effect = "read"
+
+[[ops.status.steps]]
+
+[ops.status.steps.read]
+after = "auto mode on"
+before = "zzz-no-such-line-zzz"
