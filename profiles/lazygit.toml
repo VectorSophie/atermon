@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: Apache-2.0
+# Example profile: lazygit. Hand-authored (R6), checked by research/experiments/e10-operations/profiles_check.py.
+# Two mechanisms on purpose: `stage` drives the interface; `stage_cli` and `status` use git itself (via = "command").
+[app]
+name = "lazygit"
+description = "lazygit, the git terminal UI"
+command = ["lazygit"]
+programs = ["lazygit"]
+tools = ["git"]
+tested_with = ["lazygit 0.5x on Ubuntu 24.04 (atermon-dev:r2), 100x30"]
+provenance = ["authored by hand from the R6 experiments"]
+limitations = [
+  "file names are matched as visible text in the Files panel: a name cut off by a narrow panel is not found",
+  "staging a file lazygit has not refreshed yet (changed outside it) can fail: stage_cli does not depend on that",
+  "the first-run popup must be closed first (dismiss)",
+  "stage assumes the Files panel has focus (lazygit's default); pressing 2 there would switch it to Worktrees",
+]
+
+[states.popup]
+description = "The first-run welcome popup"
+any = ["Thanks for using lazygit"]
+
+[states.files]
+description = "The main view with the Files panel"
+all = [{ regex = '\[2\].Files' }]
+none = ["Thanks for using lazygit", "Commit summary"]
+
+[states.commit_message]
+description = "The commit message editor"
+any = ["Commit summary"]
+
+[ops.dismiss]
+description = "Close the first-run popup"
+effect = "navigate"
+requires = ["popup"]
+steps = [{ keys = ["esc"] }, { wait = { state = "files" }, timeout_ms = 3000 }]
+
+[ops.stage]
+description = "Stage (or unstage) a file from the Files panel, through the interface"
+effect = "change"
+params.file = { description = "path as shown in the Files panel", pattern = '[^\s]+' }
+requires = ["files"]
+steps = [
+  { select = "{file}", within = "Files" },
+  { keys = ["space"] },
+  { check = { exec = ["git", "diff", "--cached", "--name-only", "--", "{file}"], regex = '\S' } },
+]
+
+[ops.stage_cli]
+description = "Stage a file with git itself (no interface involved)"
+effect = "change"
+via = "command"
+params.file = { pattern = '[^\s]+' }
+steps = [
+  { exec = ["git", "add", "--", "{file}"] },
+  { check = { exec = ["git", "diff", "--cached", "--name-only", "--", "{file}"], regex = '\S' } },
+]
+
+[ops.commit]
+description = "Commit what is staged, with a one-line message"
+effect = "submit"
+params.message = { description = "commit summary", max_len = 200 }
+requires = ["files"]
+steps = [
+  { keys = ["c"] },
+  { wait = { state = "commit_message" }, timeout_ms = 3000 },
+  { text = "{message}" },
+  { keys = ["enter"] },
+  { wait = { state = "files" }, timeout_ms = 5000 },
+  { check = { exec = ["git", "log", "-1", "--fixed-strings", "--grep", "{message}", "--format=%H"], regex = '\S' } },
+]
+
+[ops.status]
+description = "git status, short format"
+effect = "read"
+via = "command"
+steps = [{ exec = ["git", "status", "--short"], into = "status" }]

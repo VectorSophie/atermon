@@ -277,6 +277,9 @@ pub struct Step {
     /// `click`, `select`: which match (0-based) when the text occurs more than once.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nth: Option<usize>,
+    /// `select` only: look only inside the box (panel) whose title contains this text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub within: Option<String>,
     /// `select`: navigation keys (default down/up).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next: Option<String>,

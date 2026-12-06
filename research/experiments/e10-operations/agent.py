@@ -143,6 +143,8 @@ def main():
                     rec["done"] = args.get("summary", "")
                     res, err = "ok", False
                 else:
+                    log.write(json.dumps({"turn": rec["turns"], "pending": name, "args": args}) + "\n")
+                    log.flush()
                     res, err = mcp.call(name, args)
             rec["tool_calls"] += 1
             rec["errors"] += bool(err)

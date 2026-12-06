@@ -733,6 +733,9 @@ pub struct SelectParams {
     pub target: String,
     #[serde(default)]
     pub nth: Option<usize>,
+    /// Only inside the box (panel) whose title contains this text.
+    #[serde(default)]
+    pub within: Option<String>,
     /// Keys that move forward and back (default `down`/`up`; `right`/`left` when the target is on the
     /// highlight's row).
     #[serde(default)]

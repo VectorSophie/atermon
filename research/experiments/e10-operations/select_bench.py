@@ -47,8 +47,11 @@ CASES = [
     ("ranger", ["ranger", D], "alpha.txt", "golf.ini", False, {}),
     ("nnn", ["nnn", D], "alpha.txt", "foxtrot.csv", False, {}),
     ("htop (live list)", ["htop"], "PID", "htop", False, {}),
+    # first run shows a popup that "down" scrolls: select must report no progress, not claim the file
+    ("lazygit, first-run popup open", ["lazygit"], "alpha.txt", "echo.json", False, {}),
     ("lazygit files", ["lazygit"], "alpha.txt", "echo.json", False, {}),
 ]
+PREP = {"lazygit files": ["esc"]}  # close the first-run popup (by hand, before select)
 
 
 def main():
@@ -63,6 +66,9 @@ def main():
                 s = c.create(argv, cwd=D, env=ENV, cols=100, rows=30)
                 c.wait(s, text=ready, timeout=15)
                 time.sleep(0.5)
+                if name in PREP:
+                    c.input(s, keys=PREP[name])
+                    time.sleep(0.5)
                 t = time.monotonic()
                 r = c.select(s, target, max_keys=60, **extra)
                 rec.update(ok=r["ok"], keys=r["keys_sent"], evidence=r["evidence"], observed=r["observed"],

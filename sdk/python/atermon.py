@@ -510,9 +510,10 @@ class Client:
         """`claude = c.app("claude"); claude.prompt(text="...")`: operations as methods."""
         return App(self, name, session, candidate)
 
-    def select(self, session, target, nth=None, next=None, prev=None, max_keys=40):
-        """Move the app's own highlight onto visible text with its navigation keys (never presses Enter)."""
-        p = {k: v for k, v in (("nth", nth), ("next", next), ("prev", prev)) if v is not None}
+    def select(self, session, target, nth=None, next=None, prev=None, max_keys=40, within=None):
+        """Move the app's own highlight onto visible text with its navigation keys (never presses Enter).
+        within: only inside the panel (box) whose title contains this text."""
+        p = {k: v for k, v in (("nth", nth), ("next", next), ("prev", prev), ("within", within)) if v is not None}
         return self.call("select", session=session, target=target, max_keys=max_keys, **p)
 
     def record_start(self, session):

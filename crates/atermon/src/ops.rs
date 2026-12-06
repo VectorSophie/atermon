@@ -281,8 +281,16 @@ impl Conn {
             self.send(&sid, json!({ "action": "click", "target": { "find": v, "nth": st.nth } }), run).await?;
         } else if let Some(t) = &st.select {
             let v = f(t);
-            let max = st.timeout_ms.map(|_| 40).unwrap_or(40);
-            let r = self.select_on(s, &v, st.nth, st.next.as_deref(), st.prev.as_deref(), max).await;
+            let max = 40;
+            if run.delivered && !run.observed {
+                // input just went out: let the app react before select reads the screen (a quiet check alone can
+                // pass before the app has started redrawing)
+                let moved = p::Condition { revision_gt: Some(run.last_input_rev), ..Default::default() };
+                self.wait_any(s, vec![moved], 500).await;
+                self.wait_any(s, vec![p::Condition { quiet_ms: Some(60), ..Default::default() }], 500).await;
+            }
+            let w = st.within.as_deref().map(f);
+            let r = self.select_on(s, &v, st.nth, w.as_deref(), st.next.as_deref(), st.prev.as_deref(), max).await;
             rep.detail = format!("\"{v}\" in {} keys ({})", r.keys_sent, r.evidence);
             if r.keys_sent > 0 {
                 run.delivered = true;
@@ -316,18 +324,37 @@ impl Conn {
             self.admin("running a command").map_err(|e| fail(&e.code, e.message))?;
             let argv = fill_argv(argv, vals)?;
             rep.detail = argv.join(" ");
-            let ms = st.timeout_ms.unwrap_or(30_000).min(120_000);
-            let (status, out) = run_command(argv, s.cwd.clone(), ms).await.map_err(|e| fail("command_failed", e))?;
             if let Some(c) = &st.check {
-                let ok = status == Some(0)
-                    && c.regex
-                        .as_ref()
-                        .is_none_or(|r| regex::Regex::new(&format!("(?m){}", f(r))).is_ok_and(|r| r.is_match(&out)));
-                if !ok {
-                    return Err(fail("check_failed", format!("{} (exit {status:?})", rep.detail)));
+                // parameter values are literal text inside the pattern: `.*` must not make a check pass
+                let esc = vals.iter().map(|(k, v)| (k.clone(), regex::escape(v))).collect();
+                let re = match &c.regex {
+                    Some(r) => Some(
+                        regex::Regex::new(&format!("(?m){}", apps::fill(r, &esc)))
+                            .map_err(|e| fail("bad_profile", e.to_string()))?,
+                    ),
+                    None => None,
+                };
+                // a check only reads, so it may be repeated until the app's own work lands (lazygit runs
+                // `git add` in the background); the operation itself is never repeated
+                let deadline =
+                    tokio::time::Instant::now() + Duration::from_millis(st.timeout_ms.unwrap_or(3000).min(120_000));
+                loop {
+                    let (status, out) = run_command(argv.clone(), s.cwd.clone(), 30_000)
+                        .await
+                        .map_err(|e| fail("command_failed", e))?;
+                    if status == Some(0) && re.as_ref().is_none_or(|r| r.is_match(&out)) {
+                        break;
+                    }
+                    if tokio::time::Instant::now() >= deadline {
+                        return Err(fail("check_failed", format!("{} (exit {status:?})", rep.detail)));
+                    }
+                    tokio::time::sleep(Duration::from_millis(200)).await;
                 }
                 run.external = true;
             } else {
+                let ms = st.timeout_ms.unwrap_or(30_000).min(120_000);
+                let (status, out) =
+                    run_command(argv, s.cwd.clone(), ms).await.map_err(|e| fail("command_failed", e))?;
                 if status != Some(0) {
                     return Err(fail("command_failed", format!("exit status {status:?}: {}", out.trim())));
                 }
@@ -363,6 +390,7 @@ impl Conn {
                 &s,
                 &sp.target,
                 sp.nth,
+                sp.within.as_deref(),
                 sp.next.as_deref(),
                 sp.prev.as_deref(),
                 sp.max_keys.unwrap_or(40).min(200),
@@ -371,11 +399,13 @@ impl Conn {
         to_value(r)
     }
 
+    #[allow(clippy::too_many_arguments)] // ponytail: the select parameters, a struct if it grows
     pub(super) async fn select_on(
         &mut self,
         s: &Arc<Session>,
         target: &str,
         nth: Option<usize>,
+        within: Option<&str>,
         next: Option<&str>,
         prev: Option<&str>,
         max_keys: u32,
@@ -386,6 +416,9 @@ impl Conn {
             out
         };
         let Ok(mut o) = self.screen(s, None).await else { return done(out, "internal", "no screen".into()) };
+        if !scope(&mut o, within) {
+            return done(out, "not_found", format!("no box titled \"{}\" on screen", within.unwrap_or_default()));
+        }
         out.revision = o.revision;
         let mut t = match locate(&o, target, nth) {
             Locate::Ambiguous(n) => {
@@ -408,7 +441,8 @@ impl Conn {
                     let quiet = p::Condition { quiet_ms: Some(40), ..Default::default() };
                     self.wait_any(s, vec![quiet], 600).await;
                 }
-                let Ok(o2) = self.screen(s, None).await else { return done(out, "internal", "no screen".into()) };
+                let Ok(mut o2) = self.screen(s, None).await else { return done(out, "internal", "no screen".into()) };
+                scope(&mut o2, within);
                 let before = highlights(&o, None);
                 let mv: Vec<_> =
                     highlights(&o2, None).into_iter().filter(|h| !before.iter().any(|x| same_hl(x, h))).collect();
@@ -461,7 +495,8 @@ impl Conn {
                 let quiet = p::Condition { quiet_ms: Some(40), ..Default::default() };
                 self.wait_any(s, vec![quiet], 600).await;
             }
-            let Ok(o2) = self.screen(s, None).await else { return done(out, "internal", "no screen".into()) };
+            let Ok(mut o2) = self.screen(s, None).await else { return done(out, "internal", "no screen".into()) };
+            scope(&mut o2, within);
             out.revision = o2.revision;
             let before = highlights(&o, None);
             let after = highlights(&o2, None);
@@ -847,6 +882,28 @@ enum Locate {
     None,
     At((u16, u16, u16)),
     Ambiguous(usize),
+}
+
+/// Crop an observation to the box whose title contains `within` (a panel, like a locator scoped to a
+/// container): text outside it is blanked, elements outside it dropped. False when there is no such box.
+fn scope(o: &mut p::Observation, within: Option<&str>) -> bool {
+    let Some(w) = within else { return true };
+    let Some(b) = o.elements.iter().find(|e| e.kind == "box" && e.text.contains(w)).cloned() else {
+        *o.text.get_or_insert_with(Vec::new) = Vec::new();
+        o.elements.clear();
+        return false;
+    };
+    let (r0, r1, c0, c1) = (b.row, b.row + b.height.unwrap_or(1), b.col, b.col + b.width);
+    for (r, line) in o.text.iter_mut().flatten().enumerate() {
+        let r = r as u16;
+        *line = line
+            .chars()
+            .enumerate()
+            .map(|(c, ch)| if (r0..r1).contains(&r) && (c0..c1).contains(&(c as u16)) { ch } else { ' ' })
+            .collect();
+    }
+    o.elements.retain(|e| (r0..r1).contains(&e.row) && (c0..c1).contains(&e.col));
+    true
 }
 
 /// (row, start col, end col) of the target text. ponytail: columns are character offsets, which equal cell

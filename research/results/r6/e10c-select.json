@@ -7,7 +7,7 @@
   "evidence": "derived",
   "observed": [],
   "error": null,
-  "ms": 301,
+  "ms": 294,
   "printed": "hotel",
   "independent": true
  },
@@ -19,7 +19,7 @@
   "evidence": "derived",
   "observed": [],
   "error": null,
-  "ms": 1221,
+  "ms": 1199,
   "printed": "item-30",
   "independent": true
  },
@@ -61,7 +61,7 @@
    "down: focus moves down"
   ],
   "error": null,
-  "ms": 425,
+  "ms": 423,
   "printed": "10",
   "independent": true
  },
@@ -73,7 +73,7 @@
   "evidence": "none",
   "observed": [],
   "error": "ambiguous",
-  "ms": 2
+  "ms": 3
  },
  {
   "app": "mc, left panel (nth=0)",
@@ -85,7 +85,7 @@
    "down: focus moves down"
   ],
   "error": null,
-  "ms": 434
+  "ms": 433
  },
  {
   "app": "ranger",
@@ -97,7 +97,7 @@
    "down: focus moves down"
   ],
   "error": null,
-  "ms": 1928
+  "ms": 1938
  },
  {
   "app": "nnn",
@@ -109,7 +109,7 @@
    "down: focus moves down"
   ],
   "error": null,
-  "ms": 209
+  "ms": 210
  },
  {
   "app": "htop (live list)",
@@ -125,13 +125,26 @@
   "ms": 810
  },
  {
-  "app": "lazygit files",
+  "app": "lazygit, first-run popup open",
   "target": "echo.json",
   "ok": false,
   "keys": 6,
   "evidence": "none",
   "observed": [],
   "error": "no_progress",
-  "ms": 279
+  "ms": 278
+ },
+ {
+  "app": "lazygit files",
+  "target": "echo.json",
+  "ok": true,
+  "keys": 4,
+  "evidence": "observed",
+  "observed": [
+   "down: focus moves down",
+   "down: focus moves in place"
+  ],
+  "error": null,
+  "ms": 199
  }
 ]

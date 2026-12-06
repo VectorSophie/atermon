@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: Apache-2.0
+# Example profile: Vim (vim.basic and nvim show the same mode line). Hand-authored (R6), checked by
+# research/experiments/e10-operations/profiles_check.py.
+[app]
+name = "vim"
+description = "Vim text editor"
+command = ["vim"]
+programs = ["vim", "vim.basic", "vi", "nvim"]
+tested_with = ["vim.basic 9.1 on Ubuntu 24.04 (atermon-dev:r2), 100x30"]
+provenance = ["authored by hand from the R6 experiments"]
+limitations = [
+  "mode is read from the mode line: with 'noshowmode' set, insert mode is invisible and the states are wrong",
+  "read returns screen rows, not the buffer: long files show only the visible part",
+]
+
+[states.insert]
+description = "Insert mode"
+any = ["-- INSERT --"]
+rows = [-1, -1]
+
+[ops.insert]
+description = "Insert text at the cursor, then return to normal mode"
+effect = "change"
+params.text = { description = "one line of text" }
+forbids = ["insert"]
+steps = [
+  { keys = ["i"] },
+  { wait = { state = "insert" }, timeout_ms = 2000 },
+  { text = "{text}" },
+  { keys = ["esc"] },
+  { wait = { not_state = "insert" }, timeout_ms = 2000 },
+]
+verify = { text = "{text}" }
+
+[ops.append_line]
+description = "Add a line below the cursor"
+effect = "change"
+params.text = { description = "one line of text" }
+forbids = ["insert"]
+steps = [
+  { keys = ["o"] },
+  { wait = { state = "insert" }, timeout_ms = 2000 },
+  { text = "{text}" },
+  { keys = ["esc"] },
+  { wait = { not_state = "insert" }, timeout_ms = 2000 },
+]
+verify = { text = "{text}" }
+
+[ops.goto]
+description = "Move to a line of the file"
+effect = "navigate"
+params.line = { type = "integer", min = 1 }
+forbids = ["insert"]
+steps = [{ text = ":{line}" }, { keys = ["enter"] }, { wait = { change = true, quiet_ms = 100 } }]
+
+[ops.save]
+description = "Write the file"
+effect = "change"
+forbids = ["insert"]
+steps = [{ text = ":w" }, { keys = ["enter"] }, { wait = { regex = '\d+L, \d+B written' }, timeout_ms = 3000 }]
+
+[ops.quit]
+description = "Quit, discarding unsaved changes"
+effect = "destructive"
+forbids = ["insert"]
+steps = [{ text = ":q!" }, { keys = ["enter"] }, { wait = { exit = true }, timeout_ms = 3000 }]
+
+[ops.read]
+description = "The visible text, without the mode line"
+effect = "read"
+steps = [{ read = { rows = [0, -2] } }]

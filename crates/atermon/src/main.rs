@@ -232,6 +232,9 @@ enum Cmd {
         target: String,
         #[arg(long)]
         nth: Option<usize>,
+        /// Only inside the panel (box) whose title contains this text
+        #[arg(long)]
+        within: Option<String>,
         /// Key that moves forward (default down; right when the item is on the highlight's row)
         #[arg(long)]
         next: Option<String>,
@@ -480,10 +483,11 @@ fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
         Cmd::Learn { session, stop, app, op, param, description, effect } => {
             cli_apps::learn(&mut c, session, stop, app, op, param, description, effect)
         }
-        Cmd::Select { session, target, nth, next, prev, max_keys } => {
+        Cmd::Select { session, target, nth, within, next, prev, max_keys } => {
             let r: p::SelectResult = c.call_as(
                 "select",
-                json!({ "session": session, "target": target, "nth": nth, "next": next, "prev": prev, "max_keys": max_keys }),
+                json!({ "session": session, "target": target, "nth": nth, "within": within, "next": next, "prev": prev,
+                    "max_keys": max_keys }),
             )?;
             for o in &r.observed {
                 eprintln!("observed: {o}");
