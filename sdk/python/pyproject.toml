@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atermon"
-version = "0.1.0"
+version = "0.1.0rc1"
 description = "Client for the atermon/0 protocol and an MCP server: drive terminal applications hosted by atermon (stdlib only)"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.8"

@@ -19,8 +19,18 @@ From source: Rust 1.96+ and Zig 0.17 (for libghostty-vt), then `cargo install --
 Without Zig: `cargo install --path crates/atermon --no-default-features --features alacritty`
 (fallback engine; see [platforms](research/platforms.md)).
 
-Windows: run atermon on a Linux/macOS machine (or WSL) and use it from Windows through the browser,
-the Python SDK or SSH. The daemon itself does not run natively on Windows yet.
+Windows 10/11 (x86_64), in PowerShell:
+
+```powershell
+irm https://github.com/VectorSophie/atermon/releases/latest/download/install.ps1 | iex
+```
+
+This installs `%LOCALAPPDATA%\atermon\bin\atermon.exe` after checking the SHA-256 sum. The Windows build hosts
+console applications natively through ConPTY. It uses the fallback engine; see [platforms](research/platforms.md).
+Signals other than TERM/KILL do not exist there.
+
+Python SDK and MCP server: `pipx install <atermon-*.whl from the release>`, or `pipx install ./sdk/python`
+from a checkout.
 
 ## Run something and come back to it
 
@@ -61,7 +71,7 @@ For MCP clients (Claude Code, Codex, opencode), use the adapter in
 [`integrations/mcp`](../integrations/mcp/README.md):
 
 ```sh
-claude mcp add atermon -- python3 /path/to/atermon/integrations/mcp/atermon_mcp.py
+claude mcp add atermon -- atermon-mcp        # installed with the Python package
 ```
 
 It can only do what its credential allows: give it a view-only share link and it can watch but not type.

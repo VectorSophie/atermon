@@ -2,7 +2,7 @@
 
 Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessible to humans, agents and software (`atermon expose -- nvim`). Licences: runtime **AGPL-3.0-only**; protocol spec, `atermon-protocol` crate and SDKs **Apache-2.0**.
 
-**Status:** R0 (research) and R1 (minimal runtime, PR #1) approved. R2 (installable, shareable, tested in real browsers) is on `r2/product`; R3 (agent interface) on `r3/agent`; R4 (agent evaluation) on `r4/eval`. Decisions: ADR 0007 (R1), 0008 (R2), 0009 (R3), 0010 (R4).
+**Status:** R0 (research) and R1 (minimal runtime, PR #1) approved. R2 (installable, shareable, tested in real browsers) is on `r2/product`; R3 (agent interface) on `r3/agent`; R4 (agent evaluation, approved) on `r4/eval`; R5 (public alpha, release candidate `0.1.0-rc.1`) on `r5/alpha`. Decisions: ADR 0007 (R1), 0008 (R2), 0009 (R3), 0010 (R4), 0011 (R5).
 
 ## Story and principles
 
@@ -70,6 +70,15 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 - Round 2 ran on a frozen copy (`e9-frozen/`, run with `E9_ROOT`/`E9_BIN`); the fixed copy is `e9-fixed/`. Results are in `research/results/r4/`.
 - `observe` `detail` (brief, normal, full) and `rows` (region), and `cursor_word`. The MCP adapter's `--allow-force` (off: an agent cannot take control from a human) and `--transcript FILE`.
 - `act()`: one step may combine click, input and wait (in that order); unknown fields are refused; errors carry `sent` when part of the step went out. Clicks are spaced 200 ms apart.
+
+## R5 additions (public alpha; ADR 0011)
+
+- Windows host: loopback TCP plus a local token in `%LOCALAPPDATA%\atermon\endpoint` (`Trust::LocalToken`, `server::listen_local`); `kill_pid` and `signal_number` in `session.rs`; console raw mode in `attach.rs`. Windows builds use `--no-default-features --features alacritty`.
+- `tests/windows.py`: run on Windows (`ATERMON_BIN=target\release\atermon.exe python tests\windows.py`). The local toolchain here is Rust 1.99 (`cargo +1.99`).
+- CI: `.github/workflows/platforms.yml` (macOS and Windows) runs on `main` and on PRs labelled `platforms`. Adding the label costs Actions minutes: ask first.
+- The MCP adapter lives in `sdk/python/atermon_mcp.py` (console script `atermon-mcp`); `integrations/mcp/atermon_mcp.py` is a shim.
+- Release: Windows zip, Python wheel and `install.ps1`; `-rc` tags become pre-release drafts. `examples/demo.py` holds the four demonstrations; `examples/screenshots.mjs` produces the README images (lab, Playwright).
+- User-facing security model: `docs/security.md`. Changelog: `CHANGELOG.md`.
 
 Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Cargo.toml crates sdk tests | ssh LAB 'tar xf - -C ~/atermon-lab/r1'`):
 - `./b.sh cargo test --workspace --features atermon/alacritty`
@@ -141,6 +150,15 @@ Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Car
 - Several ghostty Rust enums are non-exhaustive (`Underline`, `CursorStyle`): keep `_ =>` arms.
 - E8 scenarios sharing one container share app state (lazygit's first-run popup): give apps fresh `XDG_*` dirs.
 - Waits on `text` must handle soft wraps: rows are joined using `Engine::wrapped()`.
+
+## Gotchas learned in R5
+
+- Windows children inherit every inheritable handle. An autostarted daemon held the caller's stdout pipe open, so `capture_output=True` hung. Clear `HANDLE_FLAG_INHERIT` on the standard handles before spawning.
+- Synchronous Windows named-pipe handles serialise reads and writes: a client reading on one thread blocks its writer. That is why the Windows host uses loopback TCP.
+- `const term` in a classic browser script is not `window.term`, but page code can still reach it by its bare name.
+- Code under `#[cfg(unix)]` can't be checked on Windows, and the reverse: run clippy on both (lab, plus `cargo +1.99 clippy` here) before pushing.
+- GitHub's `releases/latest` skips pre-releases: installers need `ATERMON_VERSION` for an RC.
+- Git Bash heredocs turned `\\a` into a BEL character in a Rust doc comment. Write edit scripts with the Write tool.
 
 ## Gotchas learned in R4
 

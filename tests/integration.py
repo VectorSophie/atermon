@@ -159,7 +159,12 @@ def t_resize_and_wait():
     # foreground_command comes from /proc: Linux only (null elsewhere, as documented)
     assert info["foreground_command"] in ("bash", None if sys.platform != "linux" else "bash"), info
     assert info["echo"] is not None, info
+    c.resize(s, 65535, 65535)  # sizes are bounded: a huge grid would exhaust memory
+    assert (c.info(s)["cols"], c.info(s)["rows"]) == (1000, 1000)
     c.remove(s)
+    big = c.create(["true"], cols=65535, rows=65535)
+    assert (c.info(big)["cols"], c.info(big)["rows"]) == (1000, 1000)
+    c.remove(big)
 
 
 def t_websocket():

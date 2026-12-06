@@ -115,7 +115,8 @@ pub struct Session {
 
 impl Session {
     pub fn spawn(id: String, name: String, params: &p::CreateParams) -> Result<Session, ErrorBody> {
-        let (cols, rows) = (params.cols.unwrap_or(80).max(2), params.rows.unwrap_or(24).max(2));
+        // same bounds as resize: a huge grid is a memory exhaustion lever for anyone allowed to launch
+        let (cols, rows) = (params.cols.unwrap_or(80).clamp(2, 1000), params.rows.unwrap_or(24).clamp(2, 1000));
         let pty = native_pty_system();
         let pair = pty
             .openpty(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 })

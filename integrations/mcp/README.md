@@ -1,6 +1,6 @@
 # Atermon MCP adapter
 
-`atermon_mcp.py` lets an MCP client (Claude Code, Codex CLI, opencode, any agent host) observe and drive
+`atermon-mcp` lets an MCP client (Claude Code, Codex CLI, opencode, any agent host) observe and drive
 terminal apps hosted by an atermon daemon. It is a stdio MCP server in one file, Python standard library
 only, Apache-2.0. It contains no observation logic: views, refs, target guards and diffs come from the
 daemon (`observe`, `find`, `input`/`mouse` targets in `spec/protocol.md`), so it agrees with the CLI, the
@@ -10,23 +10,27 @@ SDK and the browser.
 
 ```sh
 # local daemon (same user)
-claude mcp add atermon -- python3 /path/to/atermon/integrations/mcp/atermon_mcp.py
+pipx install ./sdk/python            # from a checkout, or the .whl from a release
+claude mcp add atermon -- atermon-mcp
+# without installing: python3 /path/to/atermon/sdk/python/atermon_mcp.py (the old integrations/mcp path still works)
 # a daemon on another machine, over SSH (atermon must be installed there)
-python3 atermon_mcp.py --ssh devbox
-# one shared session only (a share link from `atermon share`); a view-only link gives no input tools
-python3 atermon_mcp.py --url 'http://127.0.0.1:7681/?s=s1#token=...'
+atermon-mcp --ssh devbox
+# one shared session only (a share link from `atermon share`); a view-only link gives no input tools.
+# Pass it in the environment: command lines are visible to other local users.
+ATERMON_URL='http://127.0.0.1:7681/?s=s1#token=...' atermon-mcp
 # let the agent start and stop its own programs
-python3 atermon_mcp.py --allow-launch
+atermon-mcp --allow-launch
 # offer `force` on terminal_control (off by default: it takes control from whoever holds it, often a human)
-python3 atermon_mcp.py --allow-force
-# record every tool call and result as JSONL, for review (opt-in; may contain whatever was on screen)
-python3 atermon_mcp.py --transcript calls.jsonl
+atermon-mcp --allow-force
+# record every tool call and result as JSONL, for review (opt-in, created owner-only; holds screen content
+# and anything the agent typed)
+atermon-mcp --transcript calls.jsonl
 ```
 
 Generic MCP client config:
 
 ```json
-{ "mcpServers": { "atermon": { "command": "python3", "args": ["/path/to/atermon_mcp.py"] } } }
+{ "mcpServers": { "atermon": { "command": "atermon-mcp", "args": [] } } }
 ```
 
 ## Tools

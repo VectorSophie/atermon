@@ -1,63 +1,49 @@
-# Platforms: what works where (R2)
+# Platforms: what works where (R5)
 
-Labels: **tested** = ran here; **compiles** = `cargo check` for that target, not run;
-**expected** = reasoning from source, not checked.
+Labels: **tested** = ran here; **CI** = a GitHub-hosted runner job exists (`.github/workflows/platforms.yml`), with
+its result recorded in the PR; **compiles** = built for that target, not run; **expected** = reasoning from source.
 
 ## Summary
 
-| | daemon + CLI | clients (browser, Python SDK, Rust `atermon-protocol`, `--remote`) |
+| | daemon + CLI | engine | evidence |
+|---|---|---|---|
+| Linux x86_64 | tested | libghostty-vt (default), alacritty | `dev/full-suite.sh` on both engines: unit, integration, agent, 44 real-app interactions, reconnect fidelity, Chromium desktop and phone, flood |
+| Linux aarch64 | static binary builds (cross, `rust-lld`) | libghostty-vt | release workflow; not run |
+| any static Linux userland | tested: musl binary runs sessions in bare Alpine 3.22 | libghostty-vt | R2 |
+| macOS (aarch64, x86_64) | CI: unit, integration on both engines, agent | libghostty-vt, alacritty | not yet run on a Mac here |
+| Windows 10/11 x86_64 | tested on Windows 11 (debug and release builds); CI | alacritty | `tests/windows.py` 9/9; the `examples/demo.py` demos; `install.ps1` against a local mirror |
+
+Clients (browser, Python SDK, Rust `atermon-protocol`, `--remote` over SSH) work on all three.
+
+## Windows host (R5)
+
+Only these places differ. The protocol, engines, WebSocket server and browser client are shared.
+
+| place | Unix | Windows |
 |---|---|---|
-| Linux x86_64 | tested (full suites, both engines) | tested |
-| Linux aarch64 | static binary builds (cross, `rust-lld`); not run | expected |
-| macOS | compiles (aarch64, alacritty engine); ghostty for macOS not built here | expected |
-| Windows | does not compile: 39 errors, all in the 5 places below | **tested**: Python SDK over SSH, and Edge, from Windows 11 |
-| any static Linux userland | tested: musl binary runs sessions in bare Alpine 3.22 | |
+| local transport | Unix socket, 0700 directory, peer uid checked | loopback TCP on a random port. `%LOCALAPPDATA%\atermon\endpoint` holds the address and a local token, which `hello` must present (`Trust::LocalToken`). The file is protected by the profile directory's ACL. |
+| autostart | `setsid` | `DETACHED_PROCESS`, plus the standard handles marked non-inheritable, so the daemon does not hold a caller's pipes open |
+| signals | `kill(2)` | TERM, KILL and HUP terminate the process (`TerminateProcess`); other signals are refused with `unsupported` |
+| `attach` | termios raw mode | console modes with VT input and output; size from the console buffer |
+| `inspect` | `tcgetpgrp`, termios | null fields (as documented: hints, not guarantees) |
 
-Evidence: `research/results/r2/README.md` (2026-12-04).
+**Why not a named pipe.** A synchronous pipe handle serialises reads and writes. Every client reads on one thread
+while writing on another, so that would need overlapped I/O in the stdlib-only Python SDK and the Rust client.
+Loopback TCP with a token uses the authentication path that already exists (`hello` with a token), and the SDK
+needs no new code beyond reading the endpoint file.
 
-## Why macOS is close
+**ConPTY.** portable-pty drives ConPTY. ConPTY re-renders the console instead of passing the application's bytes
+through, so the engine sees ConPTY's output. Tested: cmd.exe, vim, typing, waits, observe, find, guarded act,
+attach inside a session (a real console), sharing over WebSocket, the MCP adapter.
+Not yet characterised: mouse modes and the kitty keyboard protocol through ConPTY.
 
-Everything the host uses is POSIX:
-- PTYs (portable-pty);
-- `setsid` for the daemon;
-- Unix sockets with peer credentials (tokio `peer_cred` supports macOS via `getpeereid`);
-- termios and signals.
+**Engine.** libghostty-vt builds with Zig. The Windows CI job tries the libghostty-vt build without blocking on it.
+Until it has passed and been checked, Windows releases use alacritty_terminal: it has no mode-aware kitty-keyboard
+or mouse encoders, so input relies on legacy encodings.
 
-The only Linux-specific read is `/proc/<pid>/comm` in `inspect`, which already degrades to `null`.
+## macOS
 
-libghostty-vt builds for macOS upstream, since Ghostty is a macOS app first. The release workflow builds
-both macOS targets on a GitHub macOS runner. **Not yet run**: a macOS build has not run, and no app has
-been driven on macOS.
-
-## What Windows needs
-
-`cargo check --target x86_64-pc-windows-gnu` fails in exactly these places:
-
-| place | Unix mechanism | Windows equivalent |
-|---|---|---|
-| `server.rs` listener | Unix socket, 0700 dir, `SO_PEERCRED` uid check | named pipe with an owner-only DACL (tokio `named_pipe`), or AF_UNIX on Windows 10+ plus a per-user directory ACL |
-| `main.rs` autostart | `setsid` + `pre_exec` | `CREATE_NEW_PROCESS_GROUP` / `DETACHED_PROCESS` |
-| `main.rs` / `session.rs` signals | `kill`, SIGHUP/TERM/…, SIGTERM handler | `TerminateProcess`, console control events; reduce `session.kill` to `TERM`/`KILL` |
-| `attach.rs` | termios raw mode, `TIOCGWINSZ` | `SetConsoleMode` with VT input/output, `GetConsoleScreenBufferInfo` |
-| `session.rs` `inspect` | `tcgetpgrp`, termios | not available on ConPTY; return nulls |
-
-The PTY itself already works on Windows: portable-pty implements ConPTY. The engines, protocol,
-WebSocket server and browser client are platform-neutral.
-
-**Known ConPTY behaviour that affects fidelity.** ConPTY re-renders the console rather than passing the
-app's bytes through, so the engine sees ConPTY's output, not the app's. It also answers some queries
-itself. Expect differences in mouse modes and in the kitty keyboard protocol. This is untested here.
-
-**Recommendation.** Keep Windows a client platform until someone needs native Windows apps. It already
-works there today, through the browser, the SDK over SSH, or WSL. The port is contained: one `cfg`
-module per row above, with no protocol change.
-
-## Clients on Windows
-
-- **Python SDK:** works. Its `ssh` and `url` transports are pure stdlib; only `connect(path=…)` needs
-  AF_UNIX. Tested: Windows 11 → Tailscale SSH → Linux daemon, input→screen median 31 ms (n=20).
-- **Browser:** tested with Edge, rendering a share link through `ssh -L`.
-- **Rust:** the `atermon-protocol` crate compiles for Windows. `Client::connect_command` and `over`
-  work; `connect(path)` is Unix-only.
-- **CLI `--remote`:** needs the `atermon` binary, which doesn't build for Windows yet. Use WSL, or split
-  the client commands out if there is demand.
+Everything the host uses is POSIX: PTYs, `setsid`, Unix sockets with peer credentials (`getpeereid`), termios.
+`inspect` reads `/proc` for the foreground command, so that field is null on macOS. `integration.py` allows
+for that and uses `vim` where Debian has `vim.basic`. The `platforms` workflow runs the unit, integration and agent
+suites on `macos-15`.
