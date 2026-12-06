@@ -133,7 +133,7 @@ def t_select_misleading_and_wrapping():
         s = menu(c)
         r = c.select(s, "echo")
         assert r["ok"] and r["keys_sent"] == 4 and r["evidence"] == "observed", r
-        assert "down: highlight moves down" in r["observed"], r
+        assert "down: focus moves down" in r["observed"], r
         r = c.select(s, "bravo")
         assert r["ok"] and r["keys_sent"] == 3, r
         assert c.select(s, "bravo")["keys_sent"] == 0
@@ -193,6 +193,17 @@ def t_learn_from_demonstration():
             raise AssertionError("candidate op ran as installed")
         except atermon.AtermonError as e:
             assert e.code == "not_found"
+        # naming the value used turns the navigation into a locator: it survives a reordered list
+        c.record_start(s)
+        c.input(s, keys=["k", "k"])
+        c.input(s, keys=["enter"])
+        c.wait(s, text="chose alpha")
+        r = c.record_stop(s, app="menu", op="pick", params={"item": "alpha"}, effect="change")
+        assert 'select = "{item}"' in r["op_toml"], r["op_toml"]
+        c.remove(s)
+        s = menu(c, "--items", "kilo,lima,mike,alpha,november")
+        r = c.run_op(s, "menu", "pick", {"item": "mike"}, candidate=True)
+        assert r["ok"] and "status: chose mike" in c.text(s), r
         c.remove(s)
 
 

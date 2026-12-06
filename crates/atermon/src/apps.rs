@@ -779,6 +779,9 @@ pub struct DemoEvent {
     /// A one-action step: `keys`, `text`, `paste` or `click`.
     pub step: Step,
     pub before: Vec<String>,
+    /// Text of the focus candidates (highlights, pointer rows) on that screen.
+    #[serde(default)]
+    pub focus: Vec<String>,
 }
 
 /// A recording kept for later generalisation: the steps, the states around each, and the lines that
@@ -801,34 +804,48 @@ fn norm(l: &str) -> String {
 pub fn demo_from_events(
     events: &[DemoEvent],
     last: &[String],
+    last_focus: &[String],
     profile: Option<&Profile>,
     params: &BTreeMap<String, String>,
 ) -> Demo {
     let mut merged: Vec<(Step, Vec<String>, Vec<String>)> = Vec::new(); // step, before, after
+    let mut focus_after: Vec<Vec<String>> = Vec::new();
     for (i, e) in events.iter().enumerate() {
         let after = events.get(i + 1).map(|n| n.before.clone()).unwrap_or_else(|| last.to_vec());
+        let fa = events.get(i + 1).map(|n| n.focus.clone()).unwrap_or_else(|| last_focus.to_vec());
         if let Some((prev, _, prev_after)) = merged.last_mut() {
             let same_screen = prev_after == &e.before;
             match (&mut prev.text, &e.step.text, &mut prev.keys, &e.step.keys) {
                 (Some(a), Some(b), _, _) => {
                     a.push_str(b);
                     *prev_after = after;
+                    *focus_after.last_mut().unwrap() = fa;
                     continue;
                 }
                 (_, _, Some(a), Some(b))
-                    if same_screen && a.len() + b.len() <= 8 && a.iter().chain(b).all(|k| k == &b[0]) =>
+                    if same_screen && a.len() + b.len() <= 40 && a.iter().chain(b).all(|k| k == &b[0]) =>
                 {
                     a.extend(b.iter().cloned());
                     *prev_after = after;
+                    *focus_after.last_mut().unwrap() = fa;
                     continue;
                 }
                 _ => {}
             }
         }
         merged.push((e.step.clone(), e.before.clone(), after));
+        focus_after.push(fa);
     }
     let mut d = Demo { params: params.clone(), ..Default::default() };
-    for (mut step, before, after) in merged {
+    for ((mut step, before, after), fa) in merged.into_iter().zip(focus_after) {
+        // navigation keys that ended on a named value are a locator, not a position: `select = "{param}"`
+        let nav = ["up", "down", "left", "right", "j", "k", "h", "l", "tab", "shift+tab", "pageup", "pagedown"];
+        if step.keys.as_ref().is_some_and(|k| k.iter().all(|k| nav.contains(&k.as_str())))
+            && let Some((k, _)) =
+                params.iter().find(|(_, v)| !v.is_empty() && fa.iter().any(|f| f.contains(v.as_str())))
+        {
+            step = Step { select: Some(format!("{{{k}}}")), ..Default::default() };
+        }
         for t in [&mut step.text, &mut step.paste].into_iter().flatten() {
             for (k, v) in params {
                 if !v.is_empty() {
@@ -900,7 +917,8 @@ pub fn compile(demos: &[Demo], description: &str, effect: Effect) -> Result<(OpD
         }
         steps.push(s);
         let changed = usable.iter().any(|d| !d.appeared[i].is_empty() || d.states_before[i] != d.states_after[i]);
-        if !changed {
+        // `select` checks its own outcome (the focus is on the target)
+        if !changed || steps.last().is_some_and(|x: &Step| x.select.is_some()) {
             continue;
         }
         let new_state = first.states_after[i]
@@ -1019,15 +1037,20 @@ steps = [
     fn compile_generalises_from_two_demos() {
         let ev = |t: &str| {
             vec![
-                DemoEvent { step: Step { text: Some(t.into()), ..Default::default() }, before: vec!["> ".into()] },
+                DemoEvent {
+                    step: Step { text: Some(t.into()), ..Default::default() },
+                    before: vec!["> ".into()],
+                    focus: vec![],
+                },
                 DemoEvent {
                     step: Step { keys: Some(vec!["enter".into()]), ..Default::default() },
                     before: vec![format!("> {t}")],
+                    focus: vec![],
                 },
             ]
         };
-        let a = demo_from_events(&ev("hello"), &["Saved.".into(), "took 3s".into()], None, &BTreeMap::new());
-        let b = demo_from_events(&ev("bye"), &["Saved.".into(), "took 5s".into()], None, &BTreeMap::new());
+        let a = demo_from_events(&ev("hello"), &["Saved.".into(), "took 3s".into()], &[], None, &BTreeMap::new());
+        let b = demo_from_events(&ev("bye"), &["Saved.".into(), "took 5s".into()], &[], None, &BTreeMap::new());
         let (op, notes) = compile(&[a.clone(), b], "save", Effect::Change).unwrap();
         assert_eq!(op.params[0].0, "value1", "{notes:?}");
         assert_eq!(op.steps[0].text.as_deref(), Some("{value1}"));
@@ -1037,7 +1060,24 @@ steps = [
         assert!(one.steps.iter().filter_map(|s| s.wait.as_ref()).all(|w| w.change));
         // a named value becomes a parameter even from one demonstration
         let p: BTreeMap<_, _> = [("msg".to_string(), "hello".to_string())].into();
-        let d = demo_from_events(&ev("hello"), &["Saved.".into()], None, &p);
+        let d = demo_from_events(&ev("hello"), &["Saved.".into()], &[], None, &p);
         assert_eq!(compile(&[d], "save", Effect::Change).unwrap().0.steps[0].text.as_deref(), Some("{msg}"));
+    }
+
+    #[test]
+    fn navigation_that_lands_on_a_value_becomes_select() {
+        let key = |k: &str, f: &str| DemoEvent {
+            step: Step { keys: Some(vec![k.into()]), ..Default::default() },
+            before: vec!["list".into()],
+            focus: vec![f.into()],
+        };
+        let ev = [key("down", "alpha"), key("down", "bravo"), key("enter", "charlie")];
+        let p: BTreeMap<_, _> = [("item".to_string(), "charlie".to_string())].into();
+        let d = demo_from_events(&ev, &["chose charlie".into()], &["charlie".into()], None, &p);
+        assert_eq!(d.steps[0].select.as_deref(), Some("{item}"), "{:?}", d.steps);
+        assert_eq!(d.steps[1].keys.as_deref(), Some(&["enter".to_string()][..]));
+        // without the value named, it stays positional
+        let d = demo_from_events(&ev, &["chose charlie".into()], &["charlie".into()], None, &BTreeMap::new());
+        assert_eq!(d.steps[0].keys.as_ref().map(Vec::len), Some(2));
     }
 }

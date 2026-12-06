@@ -481,16 +481,23 @@ impl Conn {
                     (_, std::cmp::Ordering::Less) => "left",
                     _ => "in place",
                 };
-                let fact = format!("{key}: highlight moves {dir}");
+                let fact = format!("{key}: focus moves {dir}");
                 if !out.observed.contains(&fact) {
                     out.observed.push(fact);
                 }
             }
             let t2 = match locate(&o2, target, nth) {
                 Locate::At(x) => Some(x),
-                Locate::Ambiguous(n) => {
-                    return done(out, "ambiguous", format!("\"{target}\" is now visible {n} times"));
-                }
+                // the item's name can show up twice once it is focused (a title bar, a preview): the
+                // occurrence under the learned focus is the one we were moving to
+                Locate::Ambiguous(n) => match all_hits(&o2, target)
+                    .into_iter()
+                    .filter(|h| on_target(&o2, *h, learned.as_deref()).is_some())
+                    .collect::<Vec<_>>()[..]
+                {
+                    [h] if learned.is_some() => Some(h),
+                    _ => return done(out, "ambiguous", format!("\"{target}\" is now visible {n} times")),
+                },
                 Locate::None => None,
             };
             if let Some(h) = t2.and_then(|t| on_target(&o2, t, learned.as_deref())) {
@@ -644,7 +651,13 @@ impl Conn {
         if s.recording.lock().unwrap().is_none() {
             return;
         }
+        // the screen this input is sent on is the one after the previous input took effect: agents send
+        // back to back, so let it settle (only while recording)
+        let quiet = p::Condition { quiet_ms: Some(60), ..Default::default() };
+        self.wait_any(s, vec![quiet], 500).await;
         let Ok(o) = self.screen(s, None).await else { return };
+        let learned = s.focus_bg.lock().unwrap().clone();
+        let focus: Vec<String> = highlights(&o, learned.as_deref()).into_iter().map(|h| h.text).collect();
         let before = o.text.unwrap_or_default();
         let steps = match payload {
             Payload::Keys(k) => vec![Step { keys: Some(k.clone()), ..Default::default() }],
@@ -655,7 +668,7 @@ impl Conn {
         if let Some(r) = s.recording.lock().unwrap().as_mut() {
             for step in steps {
                 if r.len() < 1000 {
-                    r.push(apps::DemoEvent { step, before: before.clone() });
+                    r.push(apps::DemoEvent { step, before: before.clone(), focus: focus.clone() });
                 }
             }
         }
@@ -666,9 +679,12 @@ impl Conn {
         // let the last input's effect settle before taking the final screen
         let quiet = p::Condition { quiet_ms: Some(300), ..Default::default() };
         self.wait_any(s, vec![quiet], 3000).await;
-        let last = self.screen(s, None).await?.text.unwrap_or_default();
+        let lo = self.screen(s, None).await?;
+        let learned = s.focus_bg.lock().unwrap().clone();
+        let last_focus: Vec<String> = highlights(&lo, learned.as_deref()).into_iter().map(|h| h.text).collect();
+        let last = lo.text.unwrap_or_default();
         let (Some(app), Some(op)) = (r.app.as_deref(), r.op.as_deref()) else {
-            let demo = apps::demo_from_events(&events, &last, None, &r.params);
+            let demo = apps::demo_from_events(&events, &last, &last_focus, None, &r.params);
             return Ok(json!({ "steps": demo.steps }));
         };
         let bad = |e: String| err(code::BAD_REQUEST, e);
@@ -686,7 +702,7 @@ impl Conn {
             states: Default::default(),
             ops: Default::default(),
         });
-        let demo = apps::demo_from_events(&events, &last, Some(&prof), &r.params);
+        let demo = apps::demo_from_events(&events, &last, &last_focus, Some(&prof), &r.params);
         // keep the demonstration (steps, states, lines that appeared: not whole screens) to generalise later
         let ddir = apps::dir().join("demos").join(app);
         let n = std::fs::read_dir(&ddir).map(|d| d.count()).unwrap_or(0);
@@ -835,7 +851,7 @@ enum Locate {
 
 /// (row, start col, end col) of the target text. ponytail: columns are character offsets, which equal cell
 /// columns for narrow text; a wide character before the target shifts it (use `nth` or refs there).
-fn locate(o: &p::Observation, target: &str, nth: Option<usize>) -> Locate {
+fn all_hits(o: &p::Observation, target: &str) -> Vec<(u16, u16, u16)> {
     let mut hits = Vec::new();
     for (r, line) in o.text.iter().flatten().enumerate() {
         for (b, _) in line.match_indices(target) {
@@ -843,6 +859,11 @@ fn locate(o: &p::Observation, target: &str, nth: Option<usize>) -> Locate {
             hits.push((r as u16, c, c + target.chars().count() as u16));
         }
     }
+    hits
+}
+
+fn locate(o: &p::Observation, target: &str, nth: Option<usize>) -> Locate {
+    let hits = all_hits(o, target);
     match (nth, hits.len()) {
         (_, 0) => Locate::None,
         (Some(n), _) => hits.get(n).map_or(Locate::None, |h| Locate::At(*h)),
@@ -851,13 +872,32 @@ fn locate(o: &p::Observation, target: &str, nth: Option<usize>) -> Locate {
     }
 }
 
-/// Highlights; with `bg`, only those in the learned focus style.
+/// Focus candidates: highlights, and rows led by a pointer glyph (`❯ Dark mode`), whose style is
+/// `marker:<glyph>`. With `bg`, only those in the learned focus style. Which one is the focus is decided by
+/// watching what moves, never by appearance alone.
 fn highlights(o: &p::Observation, bg: Option<&str>) -> Vec<p::Element> {
-    o.elements
-        .iter()
-        .filter(|e| e.kind == "highlight" && bg.is_none_or(|b| e.bg.as_deref() == Some(b)))
-        .cloned()
-        .collect()
+    let mut v: Vec<p::Element> = o.elements.iter().filter(|e| e.kind == "highlight").cloned().collect();
+    for (r, line) in o.text.iter().flatten().enumerate() {
+        let body = line.trim_start();
+        let lead = line.len() - body.len();
+        let Some(m) = body.chars().next().filter(|c| "❯›>▸▶►→➜".contains(*c)) else { continue };
+        if lead > 6 || !body[m.len_utf8()..].starts_with(' ') {
+            continue;
+        }
+        let col = line[..lead].chars().count() as u16;
+        v.push(p::Element {
+            kind: "marker".into(),
+            row: r as u16,
+            col,
+            width: (line.trim_end().chars().count() as u16).saturating_sub(col),
+            text: body.trim_end().to_string(),
+            evidence: "heuristic".into(),
+            bg: Some(format!("marker:{m}")),
+            ..Default::default()
+        });
+    }
+    v.retain(|e| bg.is_none_or(|b| e.bg.as_deref() == Some(b)));
+    v
 }
 
 fn same_hl(a: &p::Element, b: &p::Element) -> bool {

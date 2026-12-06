@@ -11,7 +11,7 @@ usage: atermon-mcp [--socket PATH | --ssh HOST | --url SHARE_OR_WEB_URL] [--allo
   --url with a share link limits the agent to that session (and to viewing, for a view-only share).
   --allow-launch adds terminal_launch / terminal_stop. Without it the agent cannot start programs.
 """
-import argparse, json, os, sys, time, traceback
+import argparse, json, os, shlex, sys, time, traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # run from a checkout: the SDK sits beside it
 import atermon  # noqa: E402
@@ -27,8 +27,8 @@ STEP_HELP = (
 )
 
 
-def tool(name, desc, props, required=(), write=False, launch=False):
-    return {"name": name, "description": desc, "write": write, "launch": launch,
+def tool(name, desc, props, required=(), write=False, launch=False, teach=False):
+    return {"name": name, "description": desc, "write": write, "launch": launch, "teach": teach,
             "inputSchema": {"type": "object", "properties": props, "required": list(required)}}
 
 
@@ -74,6 +74,41 @@ TOOLS = [
          ["argv"], write=True, launch=True),
     tool("terminal_stop", "Stop and remove a session this adapter launched.", {"session": SESSION},
          ["session"], write=True, launch=True),
+    tool("terminal_select",
+         "Move the application's own highlight or pointer onto visible text using its navigation keys (default "
+         "down/up), watching what moves after each key; stops when the target is focused, when nothing moves, "
+         "or after max_keys. Never presses Enter: confirm with terminal_act afterwards if you mean to.",
+         {"session": SESSION, "target": {"type": "string"}, "nth": {"type": "integer"},
+          "next": {"type": "string", "description": "key that moves forward, e.g. j or tab"},
+          "prev": {"type": "string"}}, ["session", "target"], write=True),
+    tool("app_ops",
+         "Operations Atermon already knows for an application (from installed profiles): name(arguments), "
+         "effect, and whether each is available on the session's current screen. Without app: the known apps. "
+         "Prefer an available operation to keystrokes: it checks preconditions, waits for the right screen and "
+         "reports how its result was verified.",
+         {"app": {"type": "string"}, "session": SESSION,
+          "candidate": {"type": "boolean", "description": "the untrusted candidate profile being taught"}}),
+    tool("app_run",
+         "Run one operation of an application profile against a session, e.g. app=claude op=prompt "
+         "args={\"text\": \"...\"}. Returns ok, how it was verified (delivered < observed < state < external), "
+         "returned values, and on failure which step failed and whether input had already reached the app (then "
+         "do not repeat it blindly: observe first).",
+         {"app": {"type": "string"}, "op": {"type": "string"}, "session": SESSION,
+          "args": {"type": "object"}, "candidate": {"type": "boolean"}}, ["app", "op", "session"], write=True),
+    tool("app_teach",
+         "Save operations you worked out as a candidate profile (TOML), for the user to review and trust; merged "
+         "into the app's existing candidate. Steps: keys, text, paste, click, select, wait, expect, read (rows / "
+         "after / before regex), op; params with {name} templates; states with all/any/none text or "
+         "{regex=...}; effect: read|navigate|input|change|submit|destructive|authorize. Test with "
+         "app_run candidate=true. Invalid profiles are refused with the reason.",
+         {"app": {"type": "string"}, "toml": {"type": "string"}}, ["app", "toml"], teach=True),
+    tool("app_record",
+         "Record a demonstration: action=start, do the task with terminal_act/terminal_select, then action=stop "
+         "with app and op (and params: the values you used, e.g. {\"text\": \"hello\"}) to compile it into a "
+         "candidate operation.",
+         {"session": SESSION, "action": {"type": "string", "enum": ["start", "stop"]}, "app": {"type": "string"},
+          "op": {"type": "string"}, "params": {"type": "object"}, "effect": {"type": "string"},
+          "description": {"type": "string"}}, ["session", "action"], teach=True),
 ]
 
 
@@ -88,7 +123,8 @@ class Adapter:
     def client(self):
         if self.c is None:
             a = self.args
-            self.c = atermon.connect(path=a.socket, ssh=a.ssh, url=a.url, name="mcp")
+            self.c = atermon.connect(path=a.socket, ssh=a.ssh, url=a.url, name="mcp",
+                                     command=shlex.split(a.command) if a.command else None)
         return self.c
 
     def tools(self):
@@ -99,6 +135,8 @@ class Adapter:
                 continue  # view-only credential: no input tools at all
             if t["launch"] and (not self.args.allow_launch or scope.get("session")):
                 continue  # launching is separate from session access
+            if t["teach"] and not self.args.teach:
+                continue  # writing profiles is opt-in
             t = {k: t[k] for k in ("name", "description", "inputSchema")}
             if t["name"] == "terminal_control" and self.args.allow_force:
                 t = json.loads(json.dumps(t))
@@ -179,6 +217,64 @@ class Adapter:
             c.remove(info["id"])
             self.launched.discard(info["id"])
             return f"removed {info['name']}"
+        if name == "terminal_select":
+            r = c.select(s, a["target"], nth=a.get("nth"), next=a.get("next"), prev=a.get("prev"))
+            facts = "".join(f"\nobserved: {o}" for o in r["observed"])
+            if r["ok"]:
+                return f"focused {a['target']!r} after {r['keys_sent']} keys (evidence: {r['evidence']}){facts}"
+            e = r["error"]
+            return f"not focused after {r['keys_sent']} keys: {e['code']}: {e['message']}{facts}", True
+        if name == "app_ops":
+            if not a.get("app"):
+                apps = c.apps(session=s)
+                return "\n".join(f"{x['name']}{' (candidate)' if not x['trusted'] else ''}"
+                                 f"{' <- this session' if x['matches_session'] else ''}: {x['description']} "
+                                 f"ops: {', '.join(x['ops'])}" for x in apps) or "no application profiles installed"
+            d = c.describe(a["app"], session=s, candidate=bool(a.get("candidate")))
+            lines = [f"{d['app']}: {d['description']}" + ("" if d["trusted"] else " (candidate, untrusted)")]
+            if d.get("states_now") is not None:
+                lines.append(f"state now: {', '.join(d['states_now']) or 'unknown (no known state matches)'}")
+            for o in d["ops"]:
+                props = o["params"]["properties"]
+                sig = ", ".join(f"{k}: {v['type']}" + (f" in {v['enum']}" if "enum" in v else "")
+                                for k, v in props.items())
+                av = {True: "available", False: "unavailable: " + "; ".join(o["why"]), None: ""}[o["available"]]
+                lines.append(f"{o['name']}({sig}) [{o['effect']}{', runs commands' if o['commands'] else ''}] "
+                             f"{av} - {o['description']}")
+            return "\n".join(lines)
+        if name == "app_run":
+            d = c.describe(a["app"], candidate=bool(a.get("candidate")))
+            o = next((x for x in d["ops"] if x["name"] == a["op"]), None)
+            if o and o["confirm"] and not self.args.allow_confirm:
+                raise atermon.AtermonError("unauthorized", f"{a['op']} is {o['effect']}: only the user can run it "
+                                           "(this adapter was not started with --allow-confirm)")
+            if o and o["commands"] and not self.args.allow_launch:
+                raise atermon.AtermonError("unauthorized", f"{a['op']} runs programs; this adapter does not allow "
+                                           "launching (--allow-launch)")
+            r = c.run_op(s, a["app"], a["op"], a.get("args") or {}, confirm=bool(o and o["confirm"]),
+                         candidate=bool(a.get("candidate")))
+            steps = "; ".join(f"{x['step'] + 1} {x['action']} {x['detail']}{' (skipped)' if x.get('skipped') else ''}"
+                              f"{'' if x['ok'] else ' FAILED'}" for x in r["steps"])
+            ret = "".join(f"\n{k}:\n{v}" for k, v in (r.get("returns") or {}).items())
+            head = (f"ok, verification: {r['verification']}" if r["ok"] else
+                    f"FAILED: {r['error']['code']}: {r['error']['message']}" +
+                    ("\nInput HAD reached the app before the failure: the outcome is uncertain. Observe before "
+                     "doing anything again." if r["error"]["delivered"] else "\nNothing was sent."))
+            text = f"{head}\nsteps: {steps or 'none'}\nstates now: {', '.join(r['states']) or 'unknown'}"
+            return (UNTRUSTED + text + ret) if ret else text, not r["ok"]
+        if name == "app_teach":
+            r = c.app_save(a["app"], a["toml"], merge=True)
+            return f"saved candidate ops {', '.join(r['ops'])} (untrusted until the user trusts them). {r['note']}"
+        if name == "app_record":
+            if a["action"] == "start":
+                c.record_start(s)
+                return "recording: do the task now, then call app_record action=stop with app and op"
+            r = c.record_stop(s, app=a.get("app"), op=a.get("op"), params=a.get("params"),
+                              description=a.get("description"), effect=a.get("effect"))
+            if "op_toml" not in r:
+                return "recorded steps (not saved; give app and op to compile them):\n" + json.dumps(r["steps"])
+            notes = "".join(f"\nnote: {n}" for n in r["notes"])
+            return f"compiled candidate from {r['demonstrations']} demonstration(s):\n{r['op_toml']}{notes}"
         raise atermon.AtermonError("bad_request", f"unknown tool {name}")
 
     def handle(self, msg):
@@ -228,6 +324,11 @@ def main():
     ap.add_argument("--allow-force", action="store_true",
                     help="let the agent take input control from whoever holds it (off: human takeover always wins)")
     ap.add_argument("--transcript", help="append every tool call and its result (screen content!) to this file")
+    ap.add_argument("--command", help="reach the daemon through this command's stdio, e.g. "
+                                      "'docker exec -i box atermon bridge'")
+    ap.add_argument("--teach", action="store_true", help="offer app_teach and app_record (write candidate profiles)")
+    ap.add_argument("--allow-confirm", action="store_true",
+                    help="let the agent run destructive and authorize operations (off: only the user can)")
     ad = Adapter(ap.parse_args())
     for line in sys.stdin:
         if not line.strip():

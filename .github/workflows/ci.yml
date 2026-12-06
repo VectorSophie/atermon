@@ -22,9 +22,10 @@ jobs:
           rustup default "$RUST_VERSION"
           sudo apt-get install -y --no-install-recommends vim
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --features atermon/alacritty -- -D warnings
-      - run: cargo test --workspace --features atermon/alacritty
-      - run: cargo build --features atermon/alacritty
+      - run: cargo clippy --workspace --features atermon/alacritty,atermon/web -- -D warnings
+      - run: cargo clippy --workspace -- -D warnings  # the default, local-only build
+      - run: cargo test --workspace --features atermon/alacritty,atermon/web
+      - run: cargo build --features atermon/alacritty,atermon/web
       - name: integration (ghostty)
         run: ATERMON_BIN=target/debug/atermon python3 -u tests/integration.py
       - name: integration (alacritty)
@@ -33,3 +34,7 @@ jobs:
         run: ATERMON_BIN=target/debug/atermon python3 -u tests/agent.py
       - name: agent interface (alacritty)
         run: ATERMON_ENGINE=alacritty ATERMON_BIN=target/debug/atermon python3 -u tests/agent.py
+      - name: application operations (ghostty)
+        run: ATERMON_BIN=target/debug/atermon python3 -u tests/apps.py
+      - name: application operations (alacritty)
+        run: ATERMON_ENGINE=alacritty ATERMON_BIN=target/debug/atermon python3 -u tests/apps.py
