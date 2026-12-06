@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use crate::engine::{MouseButton, MouseSpec};
-use crate::session::{Call, Guard, Payload, Session, err, signal_number};
+use crate::session::{Call, Guard, Payload, Session, err, kill_pid, signal_number};
 use atermon_protocol::{self as p, ErrorBody, Event, Request, Scope, ServerMessage, code};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
@@ -13,7 +13,6 @@ use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::net::UnixListener;
 use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinHandle;
 
@@ -56,6 +55,9 @@ pub struct Daemon {
     next_share: AtomicU64,
     /// Full-access bearer token for network clients. Only ever handed out over the local socket.
     pub token: String,
+    /// Windows only: proves "the user themselves" on the loopback listener (see [`listen_local`]). Never sent to
+    /// any client; written only to the per-user endpoint file.
+    pub local_token: String,
     pub shares: Mutex<Vec<Share>>,
     pub web: Mutex<Option<WebConfig>>,
     pub limits: Limits,
@@ -81,6 +83,7 @@ impl Daemon {
             next_client: AtomicU64::new(1),
             next_share: AtomicU64::new(1),
             token: random_token(),
+            local_token: random_token(),
             shares: Mutex::new(Vec::new()),
             web: Mutex::new(None),
             limits: Limits::from_env(),
@@ -140,13 +143,13 @@ impl Daemon {
         if !s.status.borrow().exited
             && let Some(pid) = s.pid
         {
-            // SIGHUP like a closed terminal, then SIGKILL if it is still around.
-            unsafe { libc::kill(pid as i32, libc::SIGHUP) };
+            // SIGHUP like a closed terminal, then SIGKILL if it is still around. (Windows: terminate at once.)
+            let _ = kill_pid(pid, signal_number(Some("HUP")).unwrap_or(0));
             let s = s.clone();
             tokio::spawn(async move {
                 tokio::time::sleep(Duration::from_secs(2)).await;
                 if !s.status.borrow().exited {
-                    unsafe { libc::kill(pid as i32, libc::SIGKILL) };
+                    let _ = kill_pid(pid, signal_number(Some("KILL")).unwrap_or(0));
                 }
             });
         }
@@ -220,9 +223,13 @@ impl Daemon {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Trust {
     /// Local socket (peer uid verified) or the SSH bridge: the user themselves.
+    #[cfg_attr(not(unix), allow(dead_code))]
     Local,
     /// Network: must present a token in `hello`.
     Network,
+    /// Windows loopback listener: must present the daemon's local token in `hello`, then it is the user.
+    #[cfg_attr(unix, allow(dead_code))]
+    LocalToken,
 }
 
 fn parse<T: DeserializeOwned>(v: Value) -> Result<T, ErrorBody> {
@@ -426,6 +433,16 @@ impl Conn {
         let h: p::Hello = parse(params)?;
         match self.trust {
             Trust::Local => self.scope = Scope { session: None, write: true, admin: true },
+            Trust::LocalToken => {
+                let ok = h
+                    .token
+                    .as_deref()
+                    .is_some_and(|t| constant_time_eq(t.as_bytes(), self.daemon.local_token.as_bytes()));
+                if !ok {
+                    return Err(err(code::UNAUTHORIZED, "invalid or missing local token"));
+                }
+                self.scope = Scope { session: None, write: true, admin: true };
+            }
             Trust::Network => {
                 let (scope, revoked) = h
                     .token
@@ -796,7 +813,7 @@ pub async fn read_lines<R: tokio::io::AsyncRead + Unpin>(r: R, max: usize, tx: m
 }
 
 /// Serve one JSON-lines stream (the local socket, or stdio for `atermon bridge`).
-pub async fn serve_lines<R, W>(daemon: Arc<Daemon>, r: R, mut w: W)
+pub async fn serve_lines<R, W>(daemon: Arc<Daemon>, trust: Trust, r: R, mut w: W)
 where
     R: tokio::io::AsyncRead + Unpin + Send + 'static,
     W: tokio::io::AsyncWrite + Unpin + Send + 'static,
@@ -812,12 +829,13 @@ where
             }
         }
     });
-    serve(daemon, Trust::Local, in_rx, out_tx).await;
+    serve(daemon, trust, in_rx, out_tx).await;
     let _ = writer.await;
 }
 
 /// Bind the local socket: per-user 0700 directory, 0600 socket, peer uid checked on every connection.
-pub async fn listen_unix(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result<()> {
+#[cfg(unix)]
+pub async fn listen_local(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
     let dir = path.parent().unwrap_or(Path::new("/"));
     std::fs::create_dir_all(dir)?;
@@ -831,7 +849,7 @@ pub async fn listen_unix(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result<
         }
         std::fs::remove_file(&path)?;
     }
-    let listener = UnixListener::bind(&path)?;
+    let listener = tokio::net::UnixListener::bind(&path)?;
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
     // SAFETY: getuid cannot fail.
     let me = unsafe { libc::getuid() };
@@ -841,6 +859,34 @@ pub async fn listen_unix(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result<
             continue; // other users never get a session
         }
         let (r, w) = stream.into_split();
-        tokio::spawn(serve_lines(daemon.clone(), r, w));
+        tokio::spawn(serve_lines(daemon.clone(), Trust::Local, r, w));
+    }
+}
+
+/// Windows: no Unix socket with peer credentials, so listen on loopback TCP and require the local token, which is
+/// written to `path` (in the user's profile, readable only by the user and administrators). The first line is the
+/// address, the second the token.
+#[cfg(not(unix))]
+pub async fn listen_local(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    if atermon_protocol::client::Client::connect(&path, "atermon-probe").is_ok() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::AddrInUse,
+            format!("a daemon is already listening (see {})", path.display()),
+        ));
+    }
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+    // ponytail: the file inherits the profile directory's ACL; an explicit owner-only DACL if ATERMON_SOCKET
+    // ever needs to point at a shared directory.
+    let tmp = path.with_extension("tmp");
+    std::fs::write(&tmp, format!("{}\n{}\n", listener.local_addr()?, daemon.local_token))?;
+    std::fs::rename(&tmp, &path)?;
+    loop {
+        let (stream, _) = listener.accept().await?;
+        let _ = stream.set_nodelay(true);
+        let (r, w) = stream.into_split();
+        tokio::spawn(serve_lines(daemon.clone(), Trust::LocalToken, r, w));
     }
 }

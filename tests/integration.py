@@ -5,7 +5,7 @@ clients (CLI, Python SDK, WebSocket) through the same protocol.
 
 usage: ATERMON_BIN=target/debug/atermon python3 tests/integration.py   (Linux; uses a private socket in a temp dir)
 """
-import base64, http.client, json, os, re, subprocess, sys, tempfile, time
+import base64, http.client, json, os, re, shutil, subprocess, sys, tempfile, time
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "sdk", "python"))
 import atermon  # noqa: E402
@@ -113,7 +113,7 @@ def t_guarded_input():
 
 def t_reconnect_snapshot():
     c = atermon.connect()
-    s = c.create(["vim.basic", "-u", "NONE", "-N", os.path.join(TMP, "f.txt")], env={"HOME": TMP})
+    s = c.create([shutil.which("vim.basic") or "vim", "-u", "NONE", "-N", os.path.join(TMP, "f.txt")], env={"HOME": TMP})
     c.wait(s, text="f.txt", timeout=10)
     c.input(s, text="ihello from a\x1b")
     c.wait(s, text="hello from a")
@@ -156,7 +156,9 @@ def t_resize_and_wait():
     c.input(s, text="clear\r")
     c.wait(s, gone="done-sleeping")
     info = c.call("inspect", session=s)
-    assert info["foreground_command"] == "bash" and info["echo"] is not None, info
+    # foreground_command comes from /proc: Linux only (null elsewhere, as documented)
+    assert info["foreground_command"] in ("bash", None if sys.platform != "linux" else "bash"), info
+    assert info["echo"] is not None, info
     c.remove(s)
 
 

@@ -44,6 +44,8 @@ class AtermonError(Exception):
 def default_socket():
     if os.environ.get("ATERMON_SOCKET"):
         return os.environ["ATERMON_SOCKET"]
+    if os.name == "nt" and os.environ.get("LOCALAPPDATA"):
+        return os.path.join(os.environ["LOCALAPPDATA"], "atermon", "endpoint")
     if os.environ.get("XDG_RUNTIME_DIR"):
         return os.path.join(os.environ["XDG_RUNTIME_DIR"], "atermon", "atermon.sock")
     import tempfile
@@ -93,9 +95,23 @@ class _Lines:
         self._close()
 
 
-def _unix(path):
-    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    sock.connect(path)
+def _local(path):
+    """The local daemon: its Unix socket, or on Windows the loopback address and token in the endpoint file."""
+    token = None
+    if os.name == "nt":
+        with open(path, encoding="utf-8") as f:
+            addr, token = f.read().split()[:2]
+        host, port = addr.rsplit(":", 1)
+        if host != "127.0.0.1":
+            raise AtermonError("bad_request", f"endpoint file {path} does not name a loopback address")
+        sock = socket.create_connection((host, int(port)))
+    else:
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.connect(path)
+    return _sock_lines(sock), token
+
+
+def _sock_lines(sock):
     f = sock.makefile("rb")
 
     def close():
@@ -481,7 +497,8 @@ def connect(path=None, ssh=None, url=None, command=None, name="python"):
         return Client(_command(ssh_command(ssh)), name)
     if command:
         return Client(_command(list(command)), name)
-    return Client(_unix(path or default_socket()), name)
+    t, token = _local(path or default_socket())
+    return Client(t, name, token)
 
 
 def session_from_url(url):
