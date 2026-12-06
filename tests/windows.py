@@ -98,7 +98,11 @@ def t_control_and_takeover():
 
 
 def t_web():
-    atermon.connect(name="owner").create(CMD, name="cmd2")
+    owner = atermon.connect(name="owner")
+    owner.create(CMD, name="cmd2")  # kill_rm uses it too
+    if "share" not in owner.capabilities:
+        print("     (web feature not built: skipped)")
+        return
     r = cli("web", "--addr", "127.0.0.1:0")
     assert r.returncode == 0, r.stderr
     url = r.stdout.strip().split()[-1]

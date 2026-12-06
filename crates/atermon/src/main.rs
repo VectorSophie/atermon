@@ -479,6 +479,11 @@ fn pump(r: &mut impl std::io::Read, w: &mut impl std::io::Write) -> std::io::Res
 fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
     match cmd {
         Cmd::Daemon { .. } | Cmd::Bridge | Cmd::Profile(_) => unreachable!(),
+        Cmd::App(argv)
+            if !cfg!(feature = "web") && ["web", "share", "shares", "unshare"].contains(&argv[0].as_str()) =>
+        {
+            Err(format!("`atermon {}` needs a build with the web feature (cargo build --features web)", argv[0]).into())
+        }
         Cmd::App(argv) => cli_apps::app(&mut c, argv),
         Cmd::Learn { session, stop, app, op, param, description, effect } => {
             cli_apps::learn(&mut c, session, stop, app, op, param, description, effect)

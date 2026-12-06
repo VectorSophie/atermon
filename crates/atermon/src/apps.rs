@@ -798,6 +798,10 @@ pub struct DemoEvent {
     /// Screen revision when it was sent (recording only: the next input waits for the app to react to it).
     #[serde(skip)]
     pub rev: u64,
+    /// Whether rows that were stable without input changed after this input, within the bound. Timing
+    /// evidence, not proof of cause. None until the next input (or record.stop) looks.
+    #[serde(skip)]
+    pub attributed: Option<bool>,
 }
 
 /// A recording kept for later generalisation: the steps, the states around each, and the lines that
@@ -1061,12 +1065,16 @@ steps = [
                     before: vec!["> ".into()],
                     focus: vec![],
                     rev: 0,
+                    attributed: None,
+                    attributed: None,
                 },
                 DemoEvent {
                     step: Step { keys: Some(vec!["enter".into()]), ..Default::default() },
                     before: vec![format!("> {t}")],
                     focus: vec![],
                     rev: 0,
+                    attributed: None,
+                    attributed: None,
                 },
             ]
         };
@@ -1092,6 +1100,7 @@ steps = [
             before: vec!["list".into()],
             focus: vec![f.into()],
             rev: 0,
+            attributed: None,
         };
         let ev = [key("down", "alpha"), key("down", "bravo"), key("enter", "charlie")];
         let p: BTreeMap<_, _> = [("item".to_string(), "charlie".to_string())].into();

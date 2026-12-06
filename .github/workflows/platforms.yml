@@ -53,6 +53,8 @@ jobs:
       - run: cargo build --no-default-features --features atermon/alacritty,atermon/web
       - name: windows host (alacritty engine)
         run: ATERMON_BIN=target/debug/atermon.exe python -u tests/windows.py
+      - name: application operations on Windows (profiles, select, learning)
+        run: ATERMON_BIN=target/debug/atermon.exe python -u tests/apps.py
       # libghostty-vt on Windows is unverified: report, don't block, until it has passed once.
       - name: ghostty engine builds on Windows?
         continue-on-error: true

@@ -753,8 +753,9 @@ impl Conn {
                 self.admin("record.start")?;
                 let r: p::SessionRef = parse(params)?;
                 let s = self.session(&r.session, Need::Read)?;
-                *s.recording.lock().unwrap() = Some(Vec::new());
-                Ok(json!({ "recording": s.id }))
+                self.record_start(&s).await?;
+                let volatile = s.volatile_rows.lock().unwrap().clone();
+                Ok(json!({ "recording": s.id, "volatile_rows": volatile }))
             }
             "record.stop" => {
                 self.admin("record.stop")?;

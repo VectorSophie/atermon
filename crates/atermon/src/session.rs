@@ -115,6 +115,9 @@ pub struct Session {
     pub cwd: Option<std::path::PathBuf>,
     /// `record.start`: every client's input, with the screen it was sent on.
     pub recording: std::sync::Mutex<Option<Vec<crate::apps::DemoEvent>>>,
+    /// Rows seen changing with no input when recording started (clocks, counters): a change there is not
+    /// attributed to an input.
+    pub volatile_rows: std::sync::Mutex<Vec<usize>>,
     /// Background of the highlight seen moving with navigation keys (`select`): which highlight is the
     /// app's focus, learned by interaction. Other highlights (labels, headers) are decoration.
     pub focus_bg: std::sync::Mutex<Option<String>>,
@@ -214,6 +217,7 @@ impl Session {
             tx,
             cwd,
             recording: std::sync::Mutex::new(None),
+            volatile_rows: std::sync::Mutex::new(Vec::new()),
             focus_bg: std::sync::Mutex::new(None),
         })
     }

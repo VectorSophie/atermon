@@ -109,8 +109,8 @@ event     {"event": "output", "session": "s1", ...}
 | `app.describe` | `app`, `session?`, `candidate` (false) | Profile description with JSON Schemas and availability (section 4b) |
 | `app.run` | `session`, `app`, `op`, `args{}`, `confirm` (false), `candidate` (false) | OpResult (section 4b) |
 | `app.save` | `app`, `toml`, `merge` (false) | `saved`, `trusted` (false), `ops[]`, `changed[]`, `note` (owner only) |
-| `record.start` | `session` | `{}` (owner only) |
-| `record.stop` | `session`, `app?`, `op?`, `params{}`, `description?`, `effect?` | `steps[]`; with `app` and `op`: `op_toml`, `demonstrations`, `notes[]`, `saved` (owner only) |
+| `record.start` | `session` | `recording`, `volatile_rows[]` (owner only) |
+| `record.stop` | `session`, `app?`, `op?`, `params{}`, `description?`, `effect?` | `steps[]`, `inputs[]`; with `app` and `op`: `op_toml`, `demonstrations`, `notes[]`, `inputs[]`, `saved` (owner only) |
 | `share.create` | `session`, `write` (false), `ttl_s?` | Share (owner only: `scope.admin`). `share.*` and `web.start` exist only in builds with the `web` feature (capability `share`) |
 | `share.list` | none | `shares[]` (owner only) |
 | `share.revoke` | `id?` or `session?` | `revoked` (count) (owner only) |
@@ -307,8 +307,12 @@ focus; its style is remembered for the session. It reverses on overshoot (at mos
 target, `derived` when it was already there), `observed[]` (facts such as `down: focus moves down`),
 `error?`, `revision`.
 
-**Recording**: `record.start` records every client's input to the session together with the states before
-it; `record.stop` returns the steps and, given `app` and `op`, compiles them (with earlier demonstrations of
+**Recording**: `record.start` first watches the screen for 300 ms with no input; rows that change then
+(clocks, counters) are `volatile_rows`. It then records every client's input with the screen it was sent on.
+Before keeping the next input, the host waits (at most 500 ms) for a non-volatile row to change, comparing
+whole frames only (30 ms quiet), then for 60 ms of quiet. Each entry of `inputs[]` says `changed stable rows
+after this input` or `no change in stable rows within 500 ms`: timing evidence, not proof that the input
+caused the change. `record.stop` returns the steps and, given `app` and `op`, compiles them (with earlier demonstrations of
 the same operation) into a candidate. Text that differs between demonstrations, or that equals a value
 named in `params`, becomes a parameter; navigation that ended on a named value becomes `select`. A
 parameter no step uses is an error (the operation would ignore it).

@@ -697,6 +697,11 @@ fn decode(bytes: &[u8]) -> Vec<Step> {
     out
 }
 
+/// Row indices whose text differs (rows present in only one screen count as changed).
+fn changed_rows(a: &[String], b: &[String]) -> Vec<usize> {
+    (0..a.len().max(b.len())).filter(|&i| a.get(i) != b.get(i)).collect()
+}
+
 impl Conn {
     /// While `record.start` is on, keep each input with the screen it was sent on.
     pub(super) async fn record(&self, s: &Session, payload: &crate::session::Payload) {
@@ -705,15 +710,10 @@ impl Conn {
             return;
         }
         // the screen this input is sent on is the one after the previous input took effect: agents send
-        // back to back, so wait for the app to react, then settle (only while recording). Quiet alone passes
-        // at once when the screen was already quiet before the previous input (R4's lesson).
-        let prev = s.recording.lock().unwrap().as_ref().and_then(|r| r.last().map(|e| e.rev));
-        if let Some(rev) = prev {
-            let moved = p::Condition { revision_gt: Some(rev), ..Default::default() };
-            self.wait_any(s, vec![moved], 500).await; // ponytail: input with no visible effect costs 500 ms
-        }
-        let quiet = p::Condition { quiet_ms: Some(60), ..Default::default() };
-        self.wait_any(s, vec![quiet], 500).await;
+        // back to back, so wait for the app to react, then settle (only while recording). Neither "quiet"
+        // nor "a new revision" is enough on its own: quiet passes at once if the screen was quiet before the
+        // previous input, and a clock moves the revision with no input at all.
+        self.settle_previous(s).await;
         let Ok(o) = self.screen(s, None).await else { return };
         let rev = o.revision;
         let learned = s.focus_bg.lock().unwrap().clone();
@@ -728,14 +728,94 @@ impl Conn {
         if let Some(r) = s.recording.lock().unwrap().as_mut() {
             for step in steps {
                 if r.len() < 1000 {
-                    r.push(apps::DemoEvent { step, before: before.clone(), focus: focus.clone(), rev });
+                    r.push(apps::DemoEvent {
+                        step,
+                        before: before.clone(),
+                        focus: focus.clone(),
+                        rev,
+                        attributed: None,
+                    });
                 }
             }
         }
     }
 
+    /// Bounded waits, while recording: until rows that were stable without input change after the last
+    /// input (500 ms at most; an input may have no visible effect), then until the screen is quiet (60 ms,
+    /// 500 ms at most). Marks the last event `attributed` accordingly.
+    async fn settle_previous(&self, s: &Session) {
+        let prev = s.recording.lock().unwrap().as_ref().and_then(|r| r.last().map(|e| (e.rev, e.before.clone())));
+        if let Some((mut seen, before)) = prev {
+            let volatile = s.volatile_rows.lock().unwrap().clone();
+            let end = Instant::now() + Duration::from_millis(500);
+            let mut hit = false;
+            while let Some(left) = end.checked_duration_since(Instant::now()).filter(|d| !d.is_zero()) {
+                let moved = p::Condition { revision_gt: Some(seen), ..Default::default() };
+                if !self.wait_any(s, vec![moved], left.as_millis().max(1) as u64).await {
+                    break;
+                }
+                // whole frames only: an app that clears and redraws (or ConPTY passing it on in pieces)
+                // shows every row changed mid-frame
+                self.wait_any(s, vec![p::Condition { quiet_ms: Some(30), ..Default::default() }], 100).await;
+                let Ok(o) = self.screen(s, None).await else { break };
+                seen = o.revision;
+                if !changed_rows(&before, &o.text.unwrap_or_default()).iter().all(|r| volatile.contains(r)) {
+                    hit = true;
+                    break;
+                }
+            }
+            if let Some(e) = s.recording.lock().unwrap().as_mut().and_then(|r| r.last_mut()) {
+                e.attributed = Some(hit);
+            }
+        }
+        let quiet = p::Condition { quiet_ms: Some(60), ..Default::default() };
+        self.wait_any(s, vec![quiet], 500).await;
+    }
+
+    /// `record.start`: watch the screen briefly with no input, to learn which rows change by themselves.
+    pub(super) async fn record_start(&self, s: &Session) -> Result<(), ErrorBody> {
+        let first = self.screen(s, None).await?;
+        let base = first.text.unwrap_or_default();
+        let (mut seen, mut rows) = (first.revision, Vec::new());
+        let end = Instant::now() + Duration::from_millis(300);
+        while let Some(left) = end.checked_duration_since(Instant::now()).filter(|d| !d.is_zero()) {
+            let moved = p::Condition { revision_gt: Some(seen), ..Default::default() };
+            if !self.wait_any(s, vec![moved], left.as_millis().max(1) as u64).await {
+                break;
+            }
+            // whole frames only: an app that clears and redraws (or ConPTY passing it on in pieces)
+            // shows every row changed mid-frame
+            self.wait_any(s, vec![p::Condition { quiet_ms: Some(30), ..Default::default() }], 100).await;
+            let o = self.screen(s, None).await?;
+            seen = o.revision;
+            rows.extend(changed_rows(&base, &o.text.unwrap_or_default()));
+        }
+        rows.sort_unstable();
+        rows.dedup();
+        *s.volatile_rows.lock().unwrap() = rows;
+        *s.recording.lock().unwrap() = Some(Vec::new());
+        Ok(())
+    }
+
     pub(super) async fn record_stop(&mut self, s: &Session, r: p::RecordStopParams) -> Result<Value, ErrorBody> {
+        if s.recording.lock().unwrap().is_none() {
+            return Err(err(code::BAD_REQUEST, "not recording"));
+        }
+        self.settle_previous(s).await;
         let events = s.recording.lock().unwrap().take().ok_or_else(|| err(code::BAD_REQUEST, "not recording"))?;
+        let inputs: Vec<Value> = events
+            .iter()
+            .map(|e| {
+                let what = serde_json::to_value(&e.step).unwrap_or_default();
+                let effect = match e.attributed {
+                    Some(true) => "changed stable rows after this input",
+                    Some(false) => "no change in stable rows within 500 ms",
+                    None => "not observed",
+                };
+                json!({ "input": what, "effect": effect })
+            })
+            .collect();
+        let unattributed = events.iter().filter(|e| e.attributed == Some(false)).count();
         // let the last input's effect settle before taking the final screen
         let quiet = p::Condition { quiet_ms: Some(300), ..Default::default() };
         self.wait_any(s, vec![quiet], 3000).await;
@@ -745,7 +825,7 @@ impl Conn {
         let last = lo.text.unwrap_or_default();
         let (Some(app), Some(op)) = (r.app.as_deref(), r.op.as_deref()) else {
             let demo = apps::demo_from_events(&events, &last, &last_focus, None, &r.params);
-            return Ok(json!({ "steps": demo.steps }));
+            return Ok(json!({ "steps": demo.steps, "inputs": inputs }));
         };
         let bad = |e: String| err(code::BAD_REQUEST, e);
         if !apps::valid_name(app) || !apps::valid_name(op) {
@@ -780,7 +860,13 @@ impl Conn {
         demos.retain(|d: &apps::Demo| d.params.keys().eq(demo.params.keys()));
         demos.insert(0, demo);
         demos.truncate(8);
-        let (opdef, notes) = apps::compile(&demos, r.description.as_deref().unwrap_or(op), effect).map_err(bad)?;
+        let (opdef, mut notes) = apps::compile(&demos, r.description.as_deref().unwrap_or(op), effect).map_err(bad)?;
+        if unattributed > 0 {
+            notes.push(format!(
+                "{unattributed} input(s) showed no change in stable rows within 500 ms (see `inputs`): they may do \
+                 nothing, or act later; review those steps"
+            ));
+        }
         prof.ops.insert(op.to_string(), opdef.clone());
         let line = format!("{op}: compiled from {} demonstration(s)", demos.len());
         prof.app.provenance.retain(|l| !l.starts_with(&format!("{op}: ")));
@@ -795,6 +881,7 @@ impl Conn {
             "demonstrations": demos.len(),
             "op_toml": toml::to_string_pretty(&wrap).unwrap_or_default(),
             "notes": notes,
+            "inputs": inputs,
         }))
     }
 

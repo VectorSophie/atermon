@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Application operations (R6): profiles, trust, availability, guarded execution, select, demonstrations.
 
-usage: ATERMON_BIN=target/debug/atermon python3 tests/apps.py   (Linux, macOS; private socket and profile dir)
+usage: ATERMON_BIN=target/debug/atermon python3 tests/apps.py   (Linux, macOS, Windows; private endpoint and profile dir)
 """
 import json, os, shutil, subprocess, sys, tempfile, time
 
@@ -209,21 +209,44 @@ def t_learn_from_demonstration():
 
 def t_learn_parameterises_typed_text():
     with atermon.connect() as c:
-        s = c.create(["bash", "--norc", "--noprofile"], name="sh1", cwd=TMP, env={"PS1": "$ "})
-        c.wait(s, text="$")
+        # a REPL on every platform (bash may be WSL's launcher on Windows)
+        s = c.create([sys.executable, "-q", "-i"], name="sh1", cwd=TMP, env={"PYTHON_BASIC_REPL": "1"})
+        c.wait(s, text=">>>")
         r = None
         for word in ["first", "second"]:
             c.record_start(s)
-            c.input(s, text=f"echo said-{word}")
+            c.input(s, text=f"print('said-' + '{word}')")
             c.input(s, keys=["enter"])
             c.wait(s, text=f"\nsaid-{word}")
             r = c.record_stop(s, app="shell", op="say", effect="input")
         assert r["demonstrations"] == 2, r
         prof = cli("profile", "show", "shell", "--candidate")
         assert "{value1}" in prof and "said-" not in prof.split("[ops.say]")[1].split("steps")[0], prof
-        r = c.run_op(s, "shell", "say", {"value1": "echo hello-third"}, candidate=True)
-        assert r["ok"] and "hello-third" in c.text(s), r
+        r = c.run_op(s, "shell", "say", {"value1": "print('said-' + 'third')"}, candidate=True)
+        assert r["ok"] and "said-third" in c.text(s), r
         c.remove(s)
+
+
+def t_record_slow_and_live_apps():
+    """Recording must read each screen after the app reacted to the previous input: a slow app, rapid
+    back-to-back inputs, and a counter redrawn every 100 ms (whose changes are not the input's)."""
+    with atermon.connect() as c:
+        for extra in (["--delay", "200"], ["--delay", "200", "--tick"]):
+            s = menu(c, *extra)
+            st = c.record_start(s)
+            if "--tick" in extra:
+                assert st["volatile_rows"], f"the tick row changes with no input: {st}"
+            for k in ("j", "j", "x"):  # rapid, one input per call; x is a key the app ignores
+                c.input(s, keys=[k])
+            c.input(s, keys=["enter"])
+            r = c.record_stop(s, params={"item": "charlie"})
+            assert any(step.get("select") == "{item}" for step in r["steps"]), (extra, r)
+            eff = [i["effect"] for i in r["inputs"]]
+            assert eff[0].startswith("changed") and eff[1].startswith("changed"), (extra, eff)
+            assert eff[2].startswith("no change"), f"ignored key, ticking screen: not attributed {extra} {eff}"
+            assert eff[3].startswith("changed"), (extra, eff)
+            assert "chose charlie" in c.text(s)
+            c.remove(s)
 
 
 def t_save_candidate_from_agent():
@@ -256,6 +279,7 @@ if __name__ == "__main__":
         ("learn: a demonstration becomes a candidate op", t_learn_from_demonstration),
         ("learn: two demonstrations turn changing text into a parameter", t_learn_parameterises_typed_text),
         ("agent-authored candidates; terminal output never becomes a profile", t_save_candidate_from_agent),
+        ("learn: slow app, rapid inputs, live counter: changes attributed to inputs", t_record_slow_and_live_apps),
     ]:
         if sys.argv[1:] and not any(a in fn.__name__ for a in sys.argv[1:]):
             continue
