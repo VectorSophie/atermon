@@ -1,0 +1,2 @@
+{"label":"r5-ghostty","flags":"","build_s":null,"binary_bytes":11489336,"deps":98,"cold_start_ms":36,"warm_call_ms":5,"daemon_rss_kb":6848,"rss_one_session_kb":9344,"tcp_listeners":0}
+{"label":"r5-alacritty","flags":"--no-default-features --features alacritty","build_s":null,"binary_bytes":9186768,"deps":109,"cold_start_ms":35,"warm_call_ms":4,"daemon_rss_kb":6740,"rss_one_session_kb":8044,"tcp_listeners":0}

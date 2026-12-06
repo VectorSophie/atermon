@@ -2,6 +2,13 @@
 //! the local socket, the SSH/stdio bridge and the WebSocket transport.
 // SPDX-License-Identifier: AGPL-3.0-only
 
+// ponytail: the share/network items are used only by the optional `web` feature; CI lints with it on
+#![cfg_attr(not(feature = "web"), allow(dead_code))]
+
+#[path = "ops.rs"]
+mod ops;
+use ops::{AppSave, app_save};
+
 use crate::engine::{MouseButton, MouseSpec};
 use crate::session::{Call, Guard, Payload, Session, err, kill_pid, signal_number};
 use atermon_protocol::{self as p, ErrorBody, Event, Request, Scope, ServerMessage, code};
@@ -163,10 +170,12 @@ impl Daemon {
         }
     }
 
+    #[cfg_attr(not(feature = "web"), allow(dead_code))]
     pub fn share_url(&self, session: &str, token: &str) -> Option<String> {
         self.web.lock().unwrap().as_ref().map(|w| format!("{}/?s={session}#token={token}", w.base))
     }
 
+    #[cfg_attr(not(feature = "web"), allow(dead_code))]
     fn share(self: &Arc<Self>, s: &Session, write: bool, ttl: Option<Duration>) -> p::ShareInfo {
         let id = format!("h{}", self.next_share.fetch_add(1, Ordering::Relaxed));
         let token = random_token();
@@ -191,6 +200,7 @@ impl Daemon {
     }
 
     /// Remove matching shares and disconnect everyone using them. Returns how many were revoked.
+    #[cfg_attr(not(feature = "web"), allow(dead_code))]
     pub fn revoke(&self, pred: impl Fn(&p::ShareInfo) -> bool) -> usize {
         let mut shares = self.shares.lock().unwrap();
         let before = shares.len();
@@ -466,7 +476,6 @@ impl Conn {
             "control",
             "wait",
             "attach",
-            "share",
             "experimental.inspect",
             "observe",
             "find",
@@ -476,6 +485,9 @@ impl Conn {
         .into_iter()
         .map(String::from)
         .collect();
+        if cfg!(feature = "web") {
+            caps.push("share".into());
+        }
         caps.extend(crate::engine::available().into_iter().map(|e| format!("engine.{e}")));
         to_value(p::HelloResult {
             protocol: p::PROTOCOL.into(),
@@ -591,6 +603,7 @@ impl Conn {
                 let expect_revision = i.expect_revision;
                 let s = self.session(&i.session, Need::Write)?;
                 let target = self.target(&s.id, i.target)?;
+                self.record(&s, &payload).await;
                 to_value(s.call(|reply| Call::Input { client, payload, expect_revision, target, reply }).await?)
             }
             "observe" => {
@@ -694,17 +707,20 @@ impl Conn {
                 let r: p::SessionRef = parse(params)?;
                 to_value(self.session(&r.session, Need::Read)?.call(Call::Inspect).await?)
             }
+            #[cfg(feature = "web")]
             "share.create" => {
                 self.admin("share.create")?;
                 let sp: p::ShareParams = parse(params)?;
                 let s = self.session(&sp.session, Need::Owner)?;
                 to_value(self.daemon.share(&s, sp.write, sp.ttl_s.map(Duration::from_secs)))
             }
+            #[cfg(feature = "web")]
             "share.list" => {
                 self.admin("share.list")?;
                 let shares: Vec<_> = self.daemon.shares.lock().unwrap().iter().map(|s| s.info.clone()).collect();
                 to_value(json!({ "shares": shares }))
             }
+            #[cfg(feature = "web")]
             "share.revoke" => {
                 self.admin("share.revoke")?;
                 let r: p::RevokeParams = parse(params)?;
@@ -718,10 +734,33 @@ impl Conn {
                 let n = self.daemon.revoke(|sh| r.id.as_ref() == Some(&sh.id) || session.as_ref() == Some(&sh.session));
                 Ok(json!({ "revoked": n }))
             }
+            #[cfg(feature = "web")]
             "web.start" => {
                 self.admin("web.start")?;
                 let w: p::WebParams = parse(params)?;
                 to_value(crate::web::start(self.daemon.clone(), w).await?)
+            }
+            "app.list" => self.app_list(parse(params)?),
+            "app.describe" => self.app_describe(parse(params)?).await,
+            "app.run" => self.app_run(params).await,
+            "app.save" => {
+                self.admin("app.save")?;
+                let a: AppSave = parse(params)?;
+                app_save(a)
+            }
+            "select" => self.select(params).await,
+            "record.start" => {
+                self.admin("record.start")?;
+                let r: p::SessionRef = parse(params)?;
+                let s = self.session(&r.session, Need::Read)?;
+                *s.recording.lock().unwrap() = Some(Vec::new());
+                Ok(json!({ "recording": s.id }))
+            }
+            "record.stop" => {
+                self.admin("record.stop")?;
+                let r: p::RecordStopParams = parse(params)?;
+                let s = self.session(&r.session, Need::Read)?;
+                self.record_stop(&s, r).await
             }
             "daemon.shutdown" => {
                 self.admin("daemon.shutdown")?;

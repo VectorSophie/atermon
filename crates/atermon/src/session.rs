@@ -111,6 +111,13 @@ pub struct Session {
     pub clients: AtomicUsize,
     pub status: watch::Receiver<Status>,
     tx: mpsc::Sender<Msg>,
+    /// Working directory the app was started in (`exec` steps of operations run there).
+    pub cwd: Option<std::path::PathBuf>,
+    /// `record.start`: every client's input, with the screen it was sent on.
+    pub recording: std::sync::Mutex<Option<Vec<crate::apps::DemoEvent>>>,
+    /// Background of the highlight seen moving with navigation keys (`select`): which highlight is the
+    /// app's focus, learned by interaction. Other highlights (labels, headers) are decoration.
+    pub focus_bg: std::sync::Mutex<Option<String>>,
 }
 
 impl Session {
@@ -133,8 +140,8 @@ impl Session {
         }
         // set PWD too: shells and file managers (nnn, ranger) trust it over getcwd()
         let cwd = params.cwd.clone().map(std::path::PathBuf::from).or_else(|| std::env::current_dir().ok());
-        if let Some(c) = cwd {
-            cmd.env("PWD", &c);
+        if let Some(c) = &cwd {
+            cmd.env("PWD", c);
             cmd.cwd(c);
         }
         let mut child =
@@ -196,7 +203,19 @@ impl Session {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_millis() as u64)
             .unwrap_or(0);
-        Ok(Session { id, name, argv, pid, created_unix_ms, clients: AtomicUsize::new(0), status: status_rx, tx })
+        Ok(Session {
+            id,
+            name,
+            argv,
+            pid,
+            created_unix_ms,
+            clients: AtomicUsize::new(0),
+            status: status_rx,
+            tx,
+            cwd,
+            recording: std::sync::Mutex::new(None),
+            focus_bg: std::sync::Mutex::new(None),
+        })
     }
 
     pub fn info(&self) -> p::SessionInfo {

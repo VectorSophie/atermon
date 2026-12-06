@@ -644,6 +644,143 @@ pub struct Inspect {
     pub quiet_ms: u64,
 }
 
+// ---- R6: application operations (`app.*`), navigation (`select`), demonstrations (`record.*`) ----
+
+/// `app.list`. With `session`, `matches` says which profiles identify that session's program.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct AppListParams {
+    #[serde(default)]
+    pub session: Option<String>,
+}
+
+/// `app.describe`: a profile's operations, with availability in the session's current state.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct AppDescribeParams {
+    pub app: String,
+    #[serde(default)]
+    pub session: Option<String>,
+    /// Use the untrusted candidate profile (taught or imported, not yet trusted by the user).
+    #[serde(default)]
+    pub candidate: bool,
+}
+
+/// `app.run`: execute one operation of a profile against a session.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct AppRunParams {
+    pub session: String,
+    pub app: String,
+    pub op: String,
+    #[serde(default)]
+    pub args: serde_json::Map<String, Value>,
+    /// Required for operations whose effect is `destructive` or `authorize`: the caller's explicit approval of
+    /// this one call. Never inferred.
+    #[serde(default)]
+    pub confirm: bool,
+    #[serde(default)]
+    pub candidate: bool,
+}
+
+/// What happened, step by step. A failed operation is a result with `ok: false`, not a protocol error, so
+/// the caller always learns how far it got.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct OpResult {
+    pub app: String,
+    pub op: String,
+    pub ok: bool,
+    /// Strongest evidence obtained: `none` (nothing sent), `delivered` (input reached the app), `observed` (an
+    /// expected change followed the input), `state` (the declared end state was checked), `external` (an
+    /// independent check outside the terminal passed).
+    pub verification: String,
+    pub steps: Vec<StepReport>,
+    #[serde(default, skip_serializing_if = "serde_json::Map::is_empty")]
+    pub returns: serde_json::Map<String, Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<OpError>,
+    /// Profile states that hold at the end.
+    pub states: Vec<String>,
+    pub revision: u64,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct StepReport {
+    pub step: usize,
+    pub action: String,
+    pub detail: String,
+    pub ok: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub skipped: bool,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct OpError {
+    /// Index into `steps` of the failing step; absent for a precondition failure.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<usize>,
+    /// precondition | bad_args | timeout | expectation | not_found | ambiguous | no_progress | refused | ...
+    pub code: String,
+    pub message: String,
+    /// Input already reached the application before the failure: the outcome is uncertain, and repeating the
+    /// operation may repeat its effect. Atermon never retries on its own.
+    pub delivered: bool,
+}
+
+/// `select`: move the application's own highlight onto a visible item with its navigation keys, observing
+/// each step. Never confirms (no Enter).
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SelectParams {
+    pub session: String,
+    /// Text of the item to reach.
+    pub target: String,
+    #[serde(default)]
+    pub nth: Option<usize>,
+    /// Keys that move forward and back (default `down`/`up`; `right`/`left` when the target is on the
+    /// highlight's row).
+    #[serde(default)]
+    pub next: Option<String>,
+    #[serde(default)]
+    pub prev: Option<String>,
+    /// Upper bound on keys sent (default 40, at most 200).
+    #[serde(default)]
+    pub max_keys: Option<u32>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct SelectResult {
+    pub ok: bool,
+    pub keys_sent: u32,
+    /// The highlight on the target, when reached.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<Element>,
+    /// `observed` when the highlight was seen moving in response to the keys sent; otherwise the
+    /// highlight's own evidence level.
+    pub evidence: String,
+    /// What was learned about the keys: e.g. `down: highlight moves down`.
+    pub observed: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<OpError>,
+    pub revision: u64,
+}
+
+/// `record.start`: record every client's input to a session (with the screens it was sent on) until
+/// `record.stop`. Local user only. Recordings live in the daemon's memory.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct RecordStopParams {
+    pub session: String,
+    /// Compile the demonstration into this candidate operation (with earlier demonstrations of it).
+    #[serde(default)]
+    pub app: Option<String>,
+    #[serde(default)]
+    pub op: Option<String>,
+    /// Parameter values used in this demonstration, e.g. `{"text": "hello"}`: where they occur in typed
+    /// text they become `{text}`.
+    #[serde(default)]
+    pub params: BTreeMap<String, String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub effect: Option<String>,
+}
+
 pub fn b64(data: &[u8]) -> String {
     use base64::Engine;
     base64::engine::general_purpose::STANDARD.encode(data)

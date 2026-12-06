@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: Apache-2.0
+# Profile for the deterministic fixture tests/menu_app.py (hand-authored; used by tests/apps.py).
+[app]
+name = "menu"
+description = "Menu demo fixture: a boxed list, checkboxes and a delete confirmation"
+programs = ["menu_app.py"]
+tools = ["touch", "ls"]
+tested_with = ["tests/menu_app.py, 80x24, both engines"]
+provenance = ["authored by hand for the test suite"]
+
+[states.list]
+description = "The item list, no dialog open"
+all = ["Menu demo"]
+none = ["(y/n)"]
+
+[states.confirm]
+description = "The delete confirmation"
+all = [{ regex = 'Delete .*\? \(y/n\)' }]
+
+[ops.choose]
+description = "Choose an item (select it, press Enter)"
+effect = "change"
+params.item = { description = "The item's label" }
+requires = ["list"]
+steps = [
+  { select = "{item}" },
+  { keys = ["enter"] },
+  { wait = { text = "chose {item}" } },
+]
+verify = { text = "status: chose {item}" }
+
+[ops.delete]
+description = "Delete an item after confirming"
+effect = "destructive"
+params.item = { description = "The item's label" }
+requires = ["list"]
+steps = [
+  { select = "{item}" },
+  { keys = ["d"] },
+  { wait = { state = "confirm" }, timeout_ms = 3000 },
+  { keys = ["y"] },
+  { wait = { text = "deleted {item}" } },
+]
+
+[ops.cancel]
+description = "Close the confirmation without deleting"
+effect = "navigate"
+requires = ["confirm"]
+steps = [{ keys = ["n"] }, { wait = { state = "list" } }]
+
+[ops.status]
+description = "Read the status line"
+effect = "read"
+steps = [{ read = { after = 'verbose', before = '^F1' } }]
+
+[ops.toggle]
+description = "Toggle 'verbose' and read the new value"
+effect = "change"
+requires = ["list"]
+steps = [
+  { keys = ["space"] },
+  { wait = { change = true, quiet_ms = 100 } },
+  { read = { after = 'Items', before = 'status', inclusive = false }, into = "screen" },
+]
+
+[ops.touch]
+description = "Create a file next to the app with its own command (not the interface)"
+effect = "change"
+via = "command"
+params.name = { pattern = '[a-z0-9._-]+' }
+steps = [
+  { exec = ["touch", "{name}"] },
+  { check = { exec = ["ls", "{name}"] } },
+]

@@ -487,6 +487,91 @@ class Client:
         return self.call("share.revoke", **p)["revoked"]
 
 
+    # application operations (R6)
+    def apps(self, session=None):
+        """Installed (and, for the local user, candidate) application profiles."""
+        p = {"session": session} if session else {}
+        return self.call("app.list", **p)["apps"]
+
+    def describe(self, app, session=None, candidate=False):
+        """A profile's operations, with JSON Schemas and availability in the session's current state."""
+        p = {"app": app, "candidate": candidate}
+        if session:
+            p["session"] = session
+        return self.call("app.describe", **p)
+
+    def run_op(self, session, app, op, args=None, confirm=False, candidate=False):
+        """Run one operation. Returns the result dict: `ok`, `verification`, `steps`, `returns`, `error`.
+        A failure is a result, not an exception; `error.delivered` means input already reached the app."""
+        return self.call("app.run", session=session, app=app, op=op, args=args or {}, confirm=confirm,
+                         candidate=candidate)
+
+    def app(self, name, session=None, candidate=False):
+        """`claude = c.app("claude"); claude.prompt(text="...")`: operations as methods."""
+        return App(self, name, session, candidate)
+
+    def select(self, session, target, nth=None, next=None, prev=None, max_keys=40):
+        """Move the app's own highlight onto visible text with its navigation keys (never presses Enter)."""
+        p = {k: v for k, v in (("nth", nth), ("next", next), ("prev", prev)) if v is not None}
+        return self.call("select", session=session, target=target, max_keys=max_keys, **p)
+
+    def record_start(self, session):
+        return self.call("record.start", session=session)
+
+    def record_stop(self, session, app=None, op=None, params=None, description=None, effect=None):
+        """Stop recording; with app and op, compile the demonstration into a candidate operation."""
+        p = {k: v for k, v in (("app", app), ("op", op), ("description", description), ("effect", effect)) if v}
+        return self.call("record.stop", session=session, params=params or {}, **p)
+
+    def app_save(self, app, toml, merge=True):
+        """Save an agent- or human-authored profile (TOML) as an untrusted candidate."""
+        return self.call("app.save", app=app, toml=toml, merge=merge)
+
+
+class OperationFailed(AtermonError):
+    def __init__(self, result):
+        e = result.get("error") or {}
+        super().__init__(e.get("code", "failed"), e.get("message", ""), result)
+        self.result = result
+
+
+class App:
+    """An application's operations as methods. Each call returns the operation's `returns` (or the single
+    returned value), and raises OperationFailed (with `.result`) when the operation fails."""
+
+    def __init__(self, client, name, session=None, candidate=False):
+        self.client, self.name, self.candidate = client, name, candidate
+        self.session = session or self._find_session()
+
+    def _find_session(self):
+        d = self.client.describe(self.name, candidate=self.candidate)
+        live = [s for s in self.client.list() if not s["exited"]]
+        named = [s for s in live if s["name"] == self.name]
+        progs = set(d["programs"])
+        running = named or [s for s in live if s["argv"] and os.path.basename(s["argv"][0]).removesuffix(".exe") in progs]
+        if len(running) != 1:
+            raise AtermonError("not_found", f"{len(running)} sessions run {self.name}; pass session=")
+        return running[0]["id"]
+
+    def ops(self):
+        return self.client.describe(self.name, self.session, self.candidate)["ops"]
+
+    def state(self):
+        return self.client.describe(self.name, self.session, self.candidate)["states_now"]
+
+    def run(self, op, confirm=False, **args):
+        r = self.client.run_op(self.session, self.name, op, args, confirm=confirm, candidate=self.candidate)
+        if not r["ok"]:
+            raise OperationFailed(r)
+        out = r.get("returns") or {}
+        return next(iter(out.values())) if len(out) == 1 else (out or r)
+
+    def __getattr__(self, op):
+        if op.startswith("_"):
+            raise AttributeError(op)
+        return lambda confirm=False, **args: self.run(op, confirm=confirm, **args)
+
+
 def connect(path=None, ssh=None, url=None, command=None, name="python"):
     """Connect to a daemon: local socket (default), `ssh` host, web/share `url`, or a raw `command`."""
     if url:

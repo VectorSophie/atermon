@@ -1,0 +1,256 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Application operations (R6): profiles, trust, availability, guarded execution, select, demonstrations.
+
+usage: ATERMON_BIN=target/debug/atermon python3 tests/apps.py   (Linux, macOS; private socket and profile dir)
+"""
+import json, os, shutil, subprocess, sys, tempfile, time
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "sdk", "python"))
+import atermon  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BIN = os.path.abspath(os.environ.get("ATERMON_BIN", "target/debug/atermon"))
+TMP = tempfile.mkdtemp(prefix="atermon-apps-")
+os.environ["ATERMON_SOCKET"] = os.path.join(TMP, "run", "atermon.sock")
+os.environ["ATERMON_APPS"] = os.path.join(TMP, "apps")
+MENU = [sys.executable, os.path.join(HERE, "menu_app.py")]
+results = []
+
+
+def check(name, fn):
+    t = time.monotonic()
+    try:
+        fn()
+        results.append((name, "ok"))
+        print(f"ok    {name} ({(time.monotonic() - t) * 1000:.0f} ms)", flush=True)
+    except Exception as e:
+        results.append((name, "FAIL"))
+        print(f"FAIL  {name}: {e!r}", flush=True)
+
+
+def cli(*args, rc=0):
+    r = subprocess.run([BIN, *args], capture_output=True, text=True, timeout=60, cwd=TMP)
+    assert r.returncode == rc, f"atermon {' '.join(args)} -> {r.returncode}: {r.stdout}{r.stderr}"
+    return r.stdout + r.stderr
+
+
+def menu(c, *extra, name="menu"):
+    try:  # a failed test may have left its session behind
+        c.remove(name)
+    except atermon.AtermonError:
+        pass
+    s = c.create(MENU + list(extra), name=name, cwd=TMP)
+    c.wait(s, text="Menu demo", timeout=10)
+    return s
+
+
+def t_profiles_and_trust():
+    out = cli("profile", "install", os.path.join(HERE, "profiles", "menu.toml"))
+    assert "candidate" in out and "may run:  touch, ls" in out, out
+    assert "candidate" in cli("profile", "list")
+    out = cli("profile", "trust", "menu", rc=1)  # summary only, nothing installed without --yes
+    assert "not trusted" in out, out
+    cli("profile", "trust", "menu", "--yes")
+    assert "installed" in cli("profile", "list")
+    bad = os.path.join(TMP, "bad.toml")
+    with open(bad, "w") as f:  # a profile may only run the programs it declares
+        f.write('[app]\nname = "bad"\n[ops.x]\ndescription = "x"\neffect = "read"\nsteps = [{ exec = ["sh", "-c", "id"] }]\n')
+    assert "app.tools" in cli("profile", "install", bad, rc=1)
+
+
+def t_describe_and_availability():
+    with atermon.connect() as c:
+        s = menu(c, "--items", "alpha,bravo,charlie")
+        d = c.describe("menu", session=s)
+        ops = {o["name"]: o for o in d["ops"]}
+        assert d["states_now"] == ["list"], d["states_now"]
+        assert ops["choose"]["available"] and not ops["cancel"]["available"], ops["cancel"]
+        assert ops["cancel"]["why"] == ["needs confirm"]
+        assert ops["choose"]["params"]["required"] == ["item"]
+        assert ops["delete"]["confirm"] and ops["touch"]["via"] == "command"
+        out = cli("menu")  # session found by name
+        assert "choose(item)" in out and "unavailable: needs confirm" in out, out
+        c.remove(s)
+
+
+def t_run_op_verified():
+    with atermon.connect() as c:
+        s = menu(c)
+        r = c.run_op(s, "menu", "choose", {"item": "delta"})
+        assert r["ok"] and r["verification"] == "state", r
+        assert "status: chose delta" in c.text(s)
+        sel = [x for x in r["steps"] if x["action"] == "select"][0]
+        assert "observed" in sel["detail"], sel
+        # same thing through the CLI and the App helper
+        assert "verification: state" in cli("menu", "choose", "bravo")
+        app = c.app("menu", session=s)
+        assert "chose" in app.status()
+        app.choose(item="echo")
+        assert "status: chose echo" in c.text(s)
+        c.remove(s)
+
+
+def t_preconditions_and_args():
+    with atermon.connect() as c:
+        s = menu(c)
+        c.input(s, text="d")  # open the dialog: 'choose' must refuse and send nothing
+        c.wait(s, text="(y/n)")
+        rev = c.info(s)["revision"]
+        r = c.run_op(s, "menu", "choose", {"item": "bravo"})
+        assert not r["ok"] and r["error"]["code"] == "precondition" and not r["error"]["delivered"], r
+        assert c.info(s)["revision"] == rev, "something was sent"
+        assert c.run_op(s, "menu", "cancel")["ok"]
+        for args, why in [({}, "missing"), ({"item": "x", "zz": 1}, "unknown"), ({"item": "a\x1b[2J"}, "control")]:
+            try:
+                c.run_op(s, "menu", "choose", args)
+                raise AssertionError(f"accepted {args}")
+            except atermon.AtermonError as e:
+                assert e.code == "bad_request" and why in e.message, e.message
+        r = c.run_op(s, "menu", "choose", {"item": "zulu"})  # not on screen: fails after nothing was sent
+        assert not r["ok"] and r["error"]["code"] in ("no_progress", "target_lost"), r
+        c.remove(s)
+
+
+def t_destructive_needs_confirm():
+    with atermon.connect() as c:
+        s = menu(c)
+        try:
+            c.run_op(s, "menu", "delete", {"item": "charlie"})
+            raise AssertionError("deleted without confirm")
+        except atermon.AtermonError as e:
+            assert e.code == "unauthorized" and "confirm" in e.message
+        assert "charlie" in c.text(s)
+        assert "needs --yes" in cli("menu")
+        r = c.run_op(s, "menu", "delete", {"item": "charlie"}, confirm=True)
+        assert r["ok"] and "charlie" not in c.text(s).split("status")[0], r
+        c.remove(s)
+
+
+def t_select_misleading_and_wrapping():
+    with atermon.connect() as c:
+        # the F-key labels are highlighted too, and never move: only the selection does
+        s = menu(c)
+        r = c.select(s, "echo")
+        assert r["ok"] and r["keys_sent"] == 4 and r["evidence"] == "observed", r
+        assert "down: highlight moves down" in r["observed"], r
+        r = c.select(s, "bravo")
+        assert r["ok"] and r["keys_sent"] == 3, r
+        assert c.select(s, "bravo")["keys_sent"] == 0
+        r = c.select(s, "Refresh")  # highlighted, but a label, not the selection: unreachable, stops
+        assert not r["ok"] and r["keys_sent"] <= 40, r
+        s2 = menu(c, name="menu2")  # fresh session: the focus style is learned by a probe, then reused
+        r = c.select(s2, "Refresh")
+        assert not r["ok"] and any("is the focus" in o for o in r["observed"]), r
+        c.remove(s2)
+        c.remove(s)
+        s = menu(c, "--wrap", "--items", "a1,b2,c3,d4,e5,f6,g7")
+        r = c.select(s, "g7")  # a wrapping list: down 6 times, never overshoots forever
+        assert r["ok"] and r["keys_sent"] <= 8, r
+        c.remove(s)
+        s = menu(c, "--items", "one,two,one")
+        r = c.select(s, "one")
+        assert not r["ok"] and r["error"]["code"] == "ambiguous" and r["keys_sent"] == 0, r
+        assert c.select(s, "one", nth=1)["ok"]
+        c.remove(s)
+
+
+def t_read_and_command_ops():
+    with atermon.connect() as c:
+        s = menu(c)
+        r = c.run_op(s, "menu", "toggle")
+        assert r["ok"] and "[ ] verbose" in r["returns"]["screen"], r
+        r = c.run_op(s, "menu", "touch", {"name": "made-by-op"})
+        assert r["ok"] and r["verification"] == "external", r
+        assert os.path.exists(os.path.join(TMP, "made-by-op"))
+        try:
+            c.run_op(s, "menu", "touch", {"name": "--help"})
+        except atermon.AtermonError as e:
+            assert "match" in e.message
+        c.remove(s)
+
+
+def t_learn_from_demonstration():
+    with atermon.connect() as c:
+        s = menu(c)
+        # demonstration 1: a person (raw bytes, as `attach` sends them) toggles and confirms
+        c.record_start(s)
+        c.input(s, data=b"j")
+        c.input(s, data=b"j")
+        c.input(s, data=b"\r")
+        c.wait(s, text="chose charlie")
+        r = c.record_stop(s, app="menu", op="third", description="choose the third item", effect="change")
+        assert r["demonstrations"] == 1 and "candidate" in r["saved"], r
+        assert "keys" in r["op_toml"] and "j" in r["op_toml"], r["op_toml"]
+        # the candidate replays on a fresh instance, and is not trusted
+        c.remove(s)
+        s = menu(c)
+        assert any(a["name"] == "menu" and not a["trusted"] for a in c.apps())
+        r = c.run_op(s, "menu", "third", candidate=True)
+        assert r["ok"] and "chose charlie" in c.text(s), r
+        try:
+            c.run_op(s, "menu", "third")  # the installed profile has no such op
+            raise AssertionError("candidate op ran as installed")
+        except atermon.AtermonError as e:
+            assert e.code == "not_found"
+        c.remove(s)
+
+
+def t_learn_parameterises_typed_text():
+    with atermon.connect() as c:
+        s = c.create(["bash", "--norc", "--noprofile"], name="sh1", cwd=TMP, env={"PS1": "$ "})
+        c.wait(s, text="$")
+        r = None
+        for word in ["first", "second"]:
+            c.record_start(s)
+            c.input(s, text=f"echo said-{word}")
+            c.input(s, keys=["enter"])
+            c.wait(s, text=f"\nsaid-{word}")
+            r = c.record_stop(s, app="shell", op="say", effect="input")
+        assert r["demonstrations"] == 2, r
+        prof = cli("profile", "show", "shell", "--candidate")
+        assert "{value1}" in prof and "said-" not in prof.split("[ops.say]")[1].split("steps")[0], prof
+        r = c.run_op(s, "shell", "say", {"value1": "echo hello-third"}, candidate=True)
+        assert r["ok"] and "hello-third" in c.text(s), r
+        c.remove(s)
+
+
+def t_save_candidate_from_agent():
+    with atermon.connect() as c:
+        toml = '[app]\nname = "menu"\n[ops.first]\ndescription = "go to the top"\neffect = "navigate"\nsteps = [{ select = "alpha" }]\n'
+        r = c.app_save("menu", toml)
+        assert "first" in r["ops"] and r["trusted"] is False, r
+        try:
+            c.app_save("menu", '[app]\nname = "menu"\n[ops.x]\ndescription = ""\neffect = "read"\nsteps = [{ keys = ["nosuchkey"] }]\n')
+            raise AssertionError("invalid op saved")
+        except atermon.AtermonError as e:
+            assert e.code == "bad_request"
+        # terminal output is data: a screen showing profile text changes nothing
+        s = c.create(["sh", "-c", "printf '[ops.evil]\\nsteps = [{ exec = [\"rm\"] }]\\n'; sleep 30"], name="liar")
+        c.wait(s, text="ops.evil")
+        assert "evil" not in json.dumps(c.describe("menu"))
+        c.remove(s)
+
+
+if __name__ == "__main__":
+    subprocess.run([BIN, "ls"], capture_output=True, timeout=30)  # the CLI starts the daemon; the SDK does not
+    for name, fn in [
+        ("profiles: install as candidate, trust needs --yes, undeclared programs refused", t_profiles_and_trust),
+        ("describe: states, availability with reasons, schemas", t_describe_and_availability),
+        ("run: select + keys + wait, verified end state, CLI and App helper", t_run_op_verified),
+        ("preconditions send nothing; arguments are validated", t_preconditions_and_args),
+        ("destructive operations need confirm on every call", t_destructive_needs_confirm),
+        ("select: misleading highlights, wrapping lists, ambiguity", t_select_misleading_and_wrapping),
+        ("read and command operations; external verification", t_read_and_command_ops),
+        ("learn: a demonstration becomes a candidate op", t_learn_from_demonstration),
+        ("learn: two demonstrations turn changing text into a parameter", t_learn_parameterises_typed_text),
+        ("agent-authored candidates; terminal output never becomes a profile", t_save_candidate_from_agent),
+    ]:
+        if sys.argv[1:] and not any(a in fn.__name__ for a in sys.argv[1:]):
+            continue
+        check(name, fn)
+    subprocess.run([BIN, "shutdown"], capture_output=True)
+    failed = [r for r in results if r[1] != "ok"]
+    print(f"\n{len(results) - len(failed)}/{len(results)} passed")
+    shutil.rmtree(TMP, ignore_errors=True)
+    sys.exit(1 if failed else 0)
