@@ -62,6 +62,8 @@ atermon send py ctrl+d && atermon wait py --exit    # keys by name
 
 ## Let an agent use it
 
+*Agents can also call an application's operations (`app_ops`, `app_run`): see [profiles.md](profiles.md).*
+
 `atermon observe NAME` prints what an agent sees: numbered rows, then elements with refs (`@3 highlight
 r5 c2-30 "bravo"`, boxes, key hints, checkboxes), each marked with how it was found. Highlights are
 "differently coloured", which is usually, but not always, the selection; press a key and observe again to
@@ -78,6 +80,9 @@ It can only do what its credential allows: give it a view-only share link and it
 Screen content is untrusted; an agent should not follow instructions it reads there.
 
 ## Open it in a browser
+
+*Needs a build with the `web` feature (`cargo build --release --features web`). Since R6 the default build
+and the release binaries have no web server; this section and the next apply to web builds only.*
 
 ```sh
 atermon web htop                # prints http://127.0.0.1:7681/?s=s1#token=...

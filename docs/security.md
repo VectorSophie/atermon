@@ -14,9 +14,36 @@ session is not a sandbox. This page says who can do what, and what was checked b
 | share, write (`atermon share --write`) | printed to the local user only | one | yes; takes control only when it is free | no | no | no |
 | share, view (default) | printed to the local user only | one | no | no | no | no |
 
+- **Web and shares are opt-in builds (R6).** The default binary has no web server, browser client or shares
+  (`cargo build --features web` adds them). Rows marked web token and share apply to web builds only.
 - **Shares:** revocable (`atermon unshare`), optionally time-limited (`--ttl`), and revoked when their session is removed. Revoking disconnects connected viewers at once. Without `--ttl` a share lasts until revoked or until the daemon stops.
 - **The web token can launch commands** (the browser's Run box). Treat its link like an SSH key, and use a share link to show one application.
 - **Network exposure:** the web server binds to loopback unless started with `--allow-remote`, and checks Host and Origin. For other devices, use SSH port forwarding or `tailscale serve`, which add encryption and identity.
+
+## Application knowledge (R6: profiles, operations, demonstrations)
+
+- **Terminal output never becomes configuration.** Profiles are read only from your profile directory. What an
+  agent teaches (`app.save`, MCP `app_teach`) and what a demonstration compiles to (`record.stop`) is written
+  as a *candidate*, which runs only when explicitly asked (`--candidate`) until you `atermon profile trust` it.
+  An imported profile file is a candidate too. `trust` shows the operations, their effects and the programs
+  they run first.
+- **A profile cannot run code.** It is data: keys, text, waits, reads, and programs only from its `tools` list,
+  run without a shell, by the owner only. A parameter value may not become a program option (`-x`), may not
+  contain control characters, and is length-limited; inside a `check` pattern it is literal text.
+- **Operations never exceed the credential.** Each step goes through the same checks as a direct call (scope,
+  write access, the control lease). A view-only share cannot run an operation that types.
+- **Effects:** `read < navigate < input < change < submit < destructive < authorize`. `destructive` and
+  `authorize` need explicit confirmation on every call (`--yes`, `confirm=True`); the MCP adapter offers that
+  to an agent only with `--allow-confirm`, and operations that run programs only with `--allow-launch`. An
+  operation cannot call a stronger one.
+- **No automatic retries.** If an operation fails after its input reached the application, the result says so
+  and nothing is repeated: a submit may already have happened.
+- **Demonstrations are recorded only when asked** (`atermon learn`, owner only), stored with mode 0600, and
+  contain what was typed. Do not demonstrate with secrets: a typed password would be in the recording, and
+  would become a parameter's example. Nothing is learned in the background.
+- **Profiles are not a guarantee.** `tested_with` and `limitations` say what was checked; an application update
+  can break an operation. It then fails (a precondition, a wait, a check), and is repaired as a new candidate,
+  never silently.
 
 ## Agents (MCP adapter)
 

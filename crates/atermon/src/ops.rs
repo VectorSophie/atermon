@@ -705,10 +705,17 @@ impl Conn {
             return;
         }
         // the screen this input is sent on is the one after the previous input took effect: agents send
-        // back to back, so let it settle (only while recording)
+        // back to back, so wait for the app to react, then settle (only while recording). Quiet alone passes
+        // at once when the screen was already quiet before the previous input (R4's lesson).
+        let prev = s.recording.lock().unwrap().as_ref().and_then(|r| r.last().map(|e| e.rev));
+        if let Some(rev) = prev {
+            let moved = p::Condition { revision_gt: Some(rev), ..Default::default() };
+            self.wait_any(s, vec![moved], 500).await; // ponytail: input with no visible effect costs 500 ms
+        }
         let quiet = p::Condition { quiet_ms: Some(60), ..Default::default() };
         self.wait_any(s, vec![quiet], 500).await;
         let Ok(o) = self.screen(s, None).await else { return };
+        let rev = o.revision;
         let learned = s.focus_bg.lock().unwrap().clone();
         let focus: Vec<String> = highlights(&o, learned.as_deref()).into_iter().map(|h| h.text).collect();
         let before = o.text.unwrap_or_default();
@@ -721,7 +728,7 @@ impl Conn {
         if let Some(r) = s.recording.lock().unwrap().as_mut() {
             for step in steps {
                 if r.len() < 1000 {
-                    r.push(apps::DemoEvent { step, before: before.clone(), focus: focus.clone() });
+                    r.push(apps::DemoEvent { step, before: before.clone(), focus: focus.clone(), rev });
                 }
             }
         }

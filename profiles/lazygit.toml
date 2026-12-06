@@ -7,7 +7,7 @@ description = "lazygit, the git terminal UI"
 command = ["lazygit"]
 programs = ["lazygit"]
 tools = ["git"]
-tested_with = ["lazygit 0.5x on Ubuntu 24.04 (atermon-dev:r2), 100x30"]
+tested_with = ["lazygit 0.44.1 on Ubuntu 24.04 (atermon-dev:r2), 100x30"]
 provenance = ["authored by hand from the R6 experiments"]
 limitations = [
   "file names are matched as visible text in the Files panel: a name cut off by a narrow panel is not found",

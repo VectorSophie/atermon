@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased (R6, branch `r6/interfaces`)
+
+Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` gains methods; no meaning changed.
+
+**Operations and profiles**
+- Application profiles (TOML, `docs/profiles.md`): states, and operations with parameters (JSON Schema),
+  preconditions, effect classes, verification levels and provenance. Run from the CLI (`atermon APP OP ...`),
+  Python (`atermon.app("claude").chat(text=...)`) and MCP (`app_ops`, `app_run`).
+- Protocol: `app.list`, `app.describe`, `app.run`, `app.save`, `select`, `record.start`, `record.stop`.
+- `atermon select`: reach visible text with the application's own keys, deciding from what moves; `--within`
+  limits it to one panel.
+- Learning: `atermon learn` records a demonstration and compiles it into a candidate operation; agents can
+  propose operations with `atermon-mcp --teach`. Both stay candidates until `atermon profile trust`.
+- `atermon profile list|show|install|trust|remove|dir`.
+- Example profiles: Claude Code, lazygit, vim (`profiles/`).
+- Safety: destructive and authorize operations need confirmation on every call; no automatic retries; a
+  parameter can never become a program option; an operation that would ignore a declared parameter is refused.
+
+**Smaller by default**
+- The browser client, web server and share links are now the optional `web` cargo feature. Default builds and
+  release binaries contain no web server. Dependencies: 98 -> 65.
+
+**MCP adapter**
+- `terminal_select`, `app_ops`, `app_run`, `app_teach`, `app_record`; `--command` transport; `--teach` and
+  `--allow-confirm`; an agent's wait timeouts are capped at 120 s.
+
+
 ## 0.1.0-rc.1 (unreleased)
 
 First public release candidate. Protocol `atermon/0` (draft: may still change).

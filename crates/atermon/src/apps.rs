@@ -795,6 +795,9 @@ pub struct DemoEvent {
     /// Text of the focus candidates (highlights, pointer rows) on that screen.
     #[serde(default)]
     pub focus: Vec<String>,
+    /// Screen revision when it was sent (recording only: the next input waits for the app to react to it).
+    #[serde(skip)]
+    pub rev: u64,
 }
 
 /// A recording kept for later generalisation: the steps, the states around each, and the lines that
@@ -1057,11 +1060,13 @@ steps = [
                     step: Step { text: Some(t.into()), ..Default::default() },
                     before: vec!["> ".into()],
                     focus: vec![],
+                    rev: 0,
                 },
                 DemoEvent {
                     step: Step { keys: Some(vec!["enter".into()]), ..Default::default() },
                     before: vec![format!("> {t}")],
                     focus: vec![],
+                    rev: 0,
                 },
             ]
         };
@@ -1086,6 +1091,7 @@ steps = [
             step: Step { keys: Some(vec![k.into()]), ..Default::default() },
             before: vec!["list".into()],
             focus: vec![f.into()],
+            rev: 0,
         };
         let ev = [key("down", "alpha"), key("down", "bravo"), key("enter", "charlie")];
         let p: BTreeMap<_, _> = [("item".to_string(), "charlie".to_string())].into();
