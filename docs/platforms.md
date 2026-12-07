@@ -11,7 +11,7 @@ its result recorded in the PR; **compiles** = built for that target, not run; **
 | Linux aarch64 | static binary builds (cross, `rust-lld`) | libghostty-vt | release workflow; not run |
 | any static Linux userland | tested: musl binary runs sessions in bare Alpine 3.22 | libghostty-vt | checked once, by hand |
 | macOS (aarch64, x86_64) | CI (`macos-15`): unit, integration on both engines, agent interface, operations | libghostty-vt, alacritty | integration 13/13 on each engine, agent 8/8, operations 11/11 (2026-12-07); not run on a physical Mac |
-| Windows 10/11 x86_64 | tested on Windows 11 (debug and release builds); CI | alacritty | `tests/windows.py` 9/9 and `tests/apps.py` (operations, learning, verification) natively and in CI; real Vim 9.1 `add_line` verified on disk; the `examples/demo.py` demos; `install.ps1` against a local mirror |
+| Windows 10/11 x86_64 | tested on Windows 11 (debug and release builds); CI | alacritty | `tests/windows.py` 15/15 (including Ctrl+C) and `tests/apps.py` (operations, learning, verification) natively and in CI; `tests/app_tasks.py` 17 tasks completed and 1 refused as expected in 18 real applications; real Vim 9.1 `add_line` verified on disk; the `examples/demo.py` demos; `install.ps1` against a local mirror |
 
 Clients (browser, Python SDK, Rust `atermon-protocol`, `--remote` over SSH) work on all three.
 
