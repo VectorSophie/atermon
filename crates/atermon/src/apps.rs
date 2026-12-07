@@ -1120,6 +1120,12 @@ pub fn demo_from_events(
     d
 }
 
+/// A cursor position, line count or clock in a status line ("1:12", "3,7", "6/6", "12:30"): it changes with
+/// the values typed and the time, so a line holding one is not a wait. simplification: a stable line that
+/// happens to hold "N:N" or "N/N" is skipped too; the wait then falls back to "changed, then quiet".
+static POSITION: std::sync::LazyLock<Regex> =
+    std::sync::LazyLock::new(|| Regex::new(r"\b\d+\s*[:,/]\s*\d+\b").expect("valid"));
+
 /// Compile demonstrations of one operation into a candidate. With one demonstration, values and constants
 /// cannot be told apart, so waits fall back to "the screen changed, then went quiet"; text that appeared
 /// after the same step in every demonstration becomes the wait instead. Returns the op and notes for the
@@ -1141,6 +1147,18 @@ pub fn compile(demos: &[Demo], description: &str, effect: Effect) -> Result<(OpD
             same
         })
         .collect();
+    // Demonstrations that typed the same values cannot show which text depends on them (a cursor column, a
+    // length, a file name), so they count once: text common to them is not evidence of a stable result.
+    let distinct = usable
+        .iter()
+        .map(|d| (&d.params, d.steps.iter().map(|s| s.text.as_ref().or(s.paste.as_ref())).collect::<Vec<_>>()))
+        .collect::<BTreeSet<_>>()
+        .len();
+    if usable.len() > 1 && distinct < 2 {
+        notes.push(
+            "the demonstrations typed the same values, so they count as one: teach it again with other values".into(),
+        );
+    }
     let mut params: Vec<(String, ParamDef)> =
         first.params.keys().map(|k| (k.clone(), ParamDef { max_len: Some(4096), ..Default::default() })).collect();
     let mut steps = Vec::new();
@@ -1174,10 +1192,11 @@ pub fn compile(demos: &[Demo], description: &str, effect: Effect) -> Result<(OpD
         let new_state = first.states_after[i]
             .iter()
             .find(|st| !first.states_before[i].contains(st) && usable.iter().all(|d| d.states_after[i].contains(st)));
-        let common: Option<String> = if usable.len() > 1 {
+        let common: Option<String> = if distinct > 1 {
             first.appeared[i]
                 .iter()
                 .filter(|l| l.chars().filter(|c| c.is_alphabetic()).count() >= 4 && l.len() <= 60)
+                .filter(|l| !POSITION.is_match(l))
                 .filter(|l| usable.iter().all(|d| d.appeared[i].contains(l)))
                 .min_by_key(|l| l.len())
                 .cloned()
@@ -1199,7 +1218,7 @@ pub fn compile(demos: &[Demo], description: &str, effect: Effect) -> Result<(OpD
         .into_iter()
         .filter(|st| usable.iter().all(|d| d.states_before.first().is_some_and(|b| b.contains(st))))
         .collect();
-    if usable.len() < 2 {
+    if distinct < 2 {
         notes.push("one demonstration: waits are 'screen changed, then quiet'. Teach it again with other values to find stable text, or edit the waits".into());
     }
     let op = OpDef {
@@ -1320,6 +1339,50 @@ steps = [
         let p: BTreeMap<_, _> = [("msg".to_string(), "hello".to_string())].into();
         let d = demo_from_events(&ev("hello"), &["Saved.".into()], &[], None, &p);
         assert_eq!(compile(&[d], "save", Effect::Change).unwrap().0.steps[0].text.as_deref(), Some("{msg}"));
+    }
+
+    #[test]
+    fn compile_ignores_incidental_status_text() {
+        // an editor: typing then saving; the status line holds the cursor column and the file name
+        let ev = |t: &str| {
+            vec![
+                DemoEvent {
+                    step: Step { text: Some(t.into()), ..Default::default() },
+                    before: vec!["".into(), "[UTF-8] 1:1 [demo.txt]".into()],
+                    focus: vec![],
+                    rev: 0,
+                    attributed: None,
+                },
+                DemoEvent {
+                    step: Step { keys: Some(vec!["ctrl+s".into()]), ..Default::default() },
+                    before: vec![t.into(), format!("[UTF-8] 1:{} * [demo.txt]", t.len() + 1)],
+                    focus: vec![],
+                    rev: 0,
+                    attributed: None,
+                },
+            ]
+        };
+        let end = |t: &str, extra: &[&str]| {
+            let mut v = vec![t.to_string(), format!("[UTF-8] 1:{} [demo.txt]", t.len() + 1)];
+            v.extend(extra.iter().map(|s| s.to_string()));
+            v
+        };
+        let waits = |op: &OpDef| op.steps.iter().filter_map(|s| s.wait.clone()).collect::<Vec<_>>();
+        // the same value twice: two demonstrations count as one, so no status text becomes a wait
+        let a = demo_from_events(&ev("first value"), &end("first value", &[]), &[], None, &BTreeMap::new());
+        let (op, notes) = compile(&[a.clone(), a], "write", Effect::Change).unwrap();
+        assert!(waits(&op).iter().all(|w| w.change && w.text.is_none()), "{op:?}");
+        assert!(notes.iter().any(|n| n.contains("same values")), "{notes:?}");
+        // other values of the same length: the status line still matches in both, but it is a cursor position
+        let a = demo_from_events(&ev("abcd"), &end("abcd", &[]), &[], None, &BTreeMap::new());
+        let b = demo_from_events(&ev("wxyz"), &end("wxyz", &[]), &[], None, &BTreeMap::new());
+        let (op, _) = compile(&[a, b], "write", Effect::Change).unwrap();
+        assert!(waits(&op).iter().all(|w| w.text.is_none()), "{op:?}");
+        // a message the app shows every time is still used: verification is not weakened
+        let a = demo_from_events(&ev("abcd"), &end("abcd", &["Saved demo file"]), &[], None, &BTreeMap::new());
+        let b = demo_from_events(&ev("wxyz"), &end("wxyz", &["Saved demo file"]), &[], None, &BTreeMap::new());
+        let (op, _) = compile(&[a, b], "write", Effect::Change).unwrap();
+        assert_eq!(waits(&op).last().unwrap().text.as_deref(), Some("Saved demo file"), "{op:?}");
     }
 
     #[test]

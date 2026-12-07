@@ -31,7 +31,10 @@ react before reading the screen, ignores rows that change by themselves (clocks,
 `learn` start), and counts a moved highlight as a change. `--stop` lists inputs that showed no change, so
 you can review those steps.
 
-One demonstration gives weak waits (the notes say so); a second one with other values fixes them. If the
+One demonstration gives weak waits (the notes say so); a second one with other values fixes them. It must use
+other values: demonstrations that typed the same values count as one, because they cannot show which text
+depends on the value. A line holding a cursor position, count or clock (`1:12`, `6/6`, `12:30`) never becomes
+a wait; a status bar such as `1:12 * [notes.txt]` changes with the value and the file. If the
 demonstration does not show how a named value is chosen (it was already selected), compiling fails rather
 than producing an operation that ignores its argument. A working example: [`examples/teach.sh`](../examples/teach.sh).
 
