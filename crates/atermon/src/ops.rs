@@ -1218,32 +1218,30 @@ impl Conn {
             }
             None => None,
         };
-        let ops: Vec<Value> = prof
-            .ops
-            .iter()
-            .map(|(name, op)| {
-                let why: Vec<String> = now
-                    .iter()
-                    .flat_map(|now| {
-                        op.requires
-                            .iter()
-                            .filter(|x| !now.contains(x))
-                            .map(|x| format!("needs {x}"))
-                            .chain(op.forbids.iter().filter(|x| now.contains(x)).map(|x| format!("not while {x}")))
+        let ops: Vec<Value> =
+            prof.ops
+                .iter()
+                .map(|(name, op)| {
+                    let why: Vec<String> =
+                        now.iter()
+                            .flat_map(|now| {
+                                op.requires.iter().filter(|x| !now.contains(x)).map(|x| format!("needs {x}")).chain(
+                                    op.forbids.iter().filter(|x| now.contains(x)).map(|x| format!("not while {x}")),
+                                )
+                            })
+                            .chain(compat.get(name).cloned())
+                            .collect();
+                    json!({
+                        "name": name, "description": op.description, "effect": op.effect.name(), "via": apps::via(op),
+                        "params": apps::schema(op), "positional": op.params.iter().map(|(k, _)| k).collect::<Vec<_>>(),
+                        "requires": op.requires, "forbids": op.forbids,
+                        "available": now.as_ref().map(|_| why.is_empty()), "why": why,
+                        "confirm": op.effect.needs_confirm(), "status": op.status, "evidence": op.evidence,
+                        "verifies": apps::verifies(&prof, op), "variants": op.variants,
+                        "commands": apps::commands(&prof, op),
                     })
-                    .chain(compat.get(name).cloned())
-                    .collect();
-                json!({
-                    "name": name, "description": op.description, "effect": op.effect.name(), "via": apps::via(op),
-                    "params": apps::schema(op), "positional": op.params.iter().map(|(k, _)| k).collect::<Vec<_>>(),
-                    "requires": op.requires, "forbids": op.forbids,
-                    "available": now.as_ref().map(|_| why.is_empty()), "why": why,
-                    "confirm": op.effect.needs_confirm(), "status": op.status, "evidence": op.evidence,
-                    "verifies": apps::verifies(&prof, op), "variants": op.variants,
-                    "commands": op.steps.iter().filter_map(|s| s.exec.as_ref().or(s.check.as_ref().map(|c| &c.exec))).filter(|a| !a.is_empty()).collect::<Vec<_>>(),
                 })
-            })
-            .collect();
+                .collect();
         Ok(json!({
             "app": prof.app.name, "description": prof.app.description, "trusted": !r.candidate,
             "programs": prof.programs(), "tools": prof.app.tools, "tested_with": prof.app.tested_with,
