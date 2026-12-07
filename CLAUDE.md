@@ -48,7 +48,7 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 - `tests/browser.mjs`: Playwright + Chromium, desktop and iPhone profiles; screenshots with an output dir argument.
 - `tests/soak.py`: latency and daemon RSS over time. `dev/full-suite.sh OUT`: fmt, clippy, unit, integration, compat, browser, flood on both engines.
 - Packaging: `.github/workflows/{ci,release}.yml` (release = draft, never auto-published), `install.sh` (SHA-256 checked), `about.toml` + `dev/licenses/` (THIRD_PARTY_LICENSES), `sdk/python/pyproject.toml`.
-- Docs for users: `docs/guide.md`. Platform status: `research/notes/platforms.md`.
+- Docs for users: `docs/README.md` (index; task-oriented pages). Platform status: `docs/platforms.md`. Links: `python3 dev/check-links.py`.
 - `dev/Dockerfile.r2` → image `atermon-dev:r2` (Playwright 1.57.0 Chromium, musl targets, screen/w3m/ncdu). `dev/b.sh` is the lab wrapper (copy it to `~/atermon-lab/r1/b.sh`).
 - Actions minutes come from the owner's quota (repo is private; macOS = 10x). CI is Linux-only; only a `v*` tag runs macOS. Don't push tags without asking.
 
@@ -199,3 +199,11 @@ Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Car
 - A text condition hides focus shown only by colour. Most text-condition failures are this, not reasoning.
 - SSH sessions to the lab drop (exit 255) on long runs; `docker run` containers keep going. Check `docker ps` before re-running anything.
 - `integration.py` puts the repo's `sdk/python` first on `sys.path`; to test another SDK copy, run from a copied tree.
+
+## Layout since the restructure (product/restructure)
+
+- User docs in `docs/` by task (index `docs/README.md`); decisions in `docs/design/` (`README.md` table + `decisions/`); results by question in `docs/evaluation/README.md`.
+- Research archive: `research/reports/` (R0, R6 reports), `research/notes/` (former `docs/research/`), `research/experiments/`, `research/results/`.
+- Public surfaces (code comments, SDK, profiles, spec, user docs) carry no phase or experiment codes; cite the experiment directory or the evaluation instead.
+- `atermon profile check FILE`; `atermon actions APP`; `observe --detail outline`.
+- The browser screenshots moved to `research/reports/img/`; `dev/screenshots.mjs` still produces them.
