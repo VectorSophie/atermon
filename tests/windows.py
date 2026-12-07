@@ -255,6 +255,41 @@ def t_ctrl_c_through_attach():
     c.remove("target")
 
 
+def t_installer_leaves_caller_scope_alone():
+    """install.ps1 as documented (`irm URL | iex`) runs in the caller's session: it must install, refuse a bad
+    checksum, and leave neither $ErrorActionPreference = 'Stop' nor its variables behind. Loopback mirror."""
+    import functools, hashlib, http.server, shutil, threading, zipfile
+    mirror = tempfile.mkdtemp(prefix="atermon-mirror-")
+    zp = os.path.join(mirror, "atermon-x86_64-pc-windows-msvc.zip")
+    with zipfile.ZipFile(zp, "w") as f:
+        f.write(BIN, "atermon.exe")
+    good = hashlib.sha256(open(zp, "rb").read()).hexdigest()
+    shutil.copy(os.path.join(ROOT, "install.ps1"), mirror)
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=mirror))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+    try:
+        for digest, installs in ((good, True), ("0" * 64, False)):
+            open(os.path.join(mirror, "SHA256SUMS"), "w").write(f"{digest}  atermon-x86_64-pc-windows-msvc.zip\n")
+            bindir = os.path.join(mirror, f"bin-{installs}")
+            ps = (f"$env:ATERMON_BASE_URL = '{base}'; $env:ATERMON_BIN_DIR = '{bindir}'\n"
+                  "$before = @(Get-Variable | ForEach-Object Name)\n"
+                  f"try {{ irm '{base}/install.ps1' | iex }} catch {{ \"ERROR=$_\" }}\n"
+                  "$new = @(Get-Variable | ForEach-Object Name | Where-Object { $before -notcontains $_ })\n"
+                  "\"EAP=$ErrorActionPreference\"\n"
+                  "\"LEAKED=$(($new | Where-Object { $_ -notin 'before', 'LASTEXITCODE', '_', 'PSItem' }) -join ',')\"\n")
+            out = subprocess.run(["powershell.exe", "-NoLogo", "-NoProfile", "-Command", ps],
+                                 capture_output=True, text=True, timeout=120).stdout
+            assert "EAP=Continue" in out and "LEAKED=\n" in out + "\n", out
+            assert os.path.exists(os.path.join(bindir, "atermon.exe")) == installs, out
+            assert ("checksum mismatch" in out) == (not installs), out
+    finally:
+        srv.shutdown()
+
+
 def t_kill_rm():
     assert "does not exist on Windows" in cli("kill", "cmd2", "--signal", "INT").stderr
     assert cli("kill", "cmd2").returncode == 0
