@@ -10,7 +10,7 @@ import json, os, subprocess, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from integration import ENV, SHELL, atermon, check, cli, expect_error, results, shell, web_base  # noqa: E402
 
-MCP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "integrations", "mcp", "atermon_mcp.py")
+MCP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sdk", "python", "atermon_mcp.py")
 APP = ["python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "menu_app.py")]
 
 

@@ -1,5 +1,6 @@
-# Prebuilt binaries: static Linux (musl) and macOS, both engines' default (libghostty-vt).
-# Tag v* -> draft GitHub release with tarballs + SHA256SUMS (a maintainer publishes it).
+# Prebuilt binaries: static Linux (musl), macOS (libghostty-vt engine) and Windows (alacritty engine: libghostty-vt
+# on Windows is not verified yet), plus the Python wheel (SDK + `atermon-mcp`).
+# Tag v* -> draft GitHub release with archives + SHA256SUMS (a maintainer publishes it).
 # workflow_dispatch -> same build, artifacts only.
 name: release
 on:
@@ -21,7 +22,13 @@ jobs:
             targets: x86_64-unknown-linux-musl aarch64-unknown-linux-musl
           - os: macos-15
             targets: aarch64-apple-darwin x86_64-apple-darwin
+          - os: windows-2025
+            targets: x86_64-pc-windows-msvc
+            cargo_flags: --no-default-features --features alacritty
     runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v5
       - uses: mlugg/setup-zig@v2
@@ -38,13 +45,14 @@ jobs:
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
         run: |
           export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=. --remap-path-prefix=$HOME/.cargo=/cargo"
+          ext=""; [ "$RUNNER_OS" = Windows ] && ext=.exe
           mkdir -p dist
           for t in ${{ matrix.targets }}; do
-            cargo build --release --locked --target "$t"
-            cp "target/$t/release/atermon" "dist/atermon-$t"
+            cargo build --release --locked --target "$t" ${{ matrix.cargo_flags }}
+            cp "target/$t/release/atermon$ext" "dist/atermon-$t$ext"
           done
           file dist/* || true
-          ./dist/atermon-$(echo ${{ matrix.targets }} | cut -d' ' -f1) --version
+          ./dist/atermon-$(echo ${{ matrix.targets }} | cut -d' ' -f1)$ext --version
       - uses: actions/upload-artifact@v4
         with:
           name: bin-${{ matrix.os }}
@@ -64,19 +72,27 @@ jobs:
       - name: third-party licences
         run: |
           cargo install --locked cargo-about@0.8.4
-          cargo about generate --workspace --features ghostty -o THIRD_PARTY_LICENSES.txt dev/licenses/about.hbs
+          cargo about generate --workspace --features ghostty,alacritty -o THIRD_PARTY_LICENSES.txt dev/licenses/about.hbs
           cat dev/licenses/NON_RUST_COMPONENTS.txt >> THIRD_PARTY_LICENSES.txt
-      - name: tarballs
+      - name: archives
         run: |
           mkdir -p out
           for f in bins/atermon-*; do
             t=${f#bins/atermon-}
             d=$(mktemp -d)
-            install -m 755 "$f" "$d/atermon"
             cp LICENSE LICENSE-APACHE THIRD_PARTY_LICENSES.txt README.md "$d/"
-            tar --sort=name --owner=0 --group=0 --mtime=@0 -czf "out/atermon-$t.tar.gz" -C "$d" .
+            case "$t" in
+              *.exe)
+                t=${t%.exe}
+                install -m 755 "$f" "$d/atermon.exe"
+                (cd "$d" && TZ=UTC touch -d @0 ./* && zip -X -q "$OLDPWD/out/atermon-$t.zip" ./*) ;;
+              *)
+                install -m 755 "$f" "$d/atermon"
+                tar --sort=name --owner=0 --group=0 --mtime=@0 -czf "out/atermon-$t.tar.gz" -C "$d" . ;;
+            esac
           done
-          cp sdk/python/atermon.py install.sh out/
+          python3 -m pip wheel --no-deps -q -w out sdk/python
+          cp sdk/python/atermon.py install.sh install.ps1 out/
           (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
@@ -86,4 +102,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --draft --generate-notes out/*
+        # v1.2.3-rc.1 and the like are pre-releases (`releases/latest` skips them, so installers need ATERMON_VERSION)
+        run: |
+          pre=""; case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; esac
+          gh release create "$GITHUB_REF_NAME" --draft $pre --generate-notes out/*

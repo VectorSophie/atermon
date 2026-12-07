@@ -38,9 +38,15 @@ impl From<std::io::Error> for ClientError {
 pub type Result<T> = std::result::Result<T, ClientError>;
 
 /// `$ATERMON_SOCKET`, else `$XDG_RUNTIME_DIR/atermon/atermon.sock`, else `<tmp>/atermon-$UID/atermon.sock`.
+/// On Windows: `%LOCALAPPDATA%/atermon/endpoint`, a file holding the daemon's loopback address and local token
+/// (see [`read_endpoint`]).
 pub fn default_socket_path() -> PathBuf {
     if let Some(p) = std::env::var_os("ATERMON_SOCKET") {
         return PathBuf::from(p);
+    }
+    #[cfg(windows)]
+    if let Some(d) = std::env::var_os("LOCALAPPDATA") {
+        return PathBuf::from(d).join("atermon").join("endpoint");
     }
     let dir = match std::env::var_os("XDG_RUNTIME_DIR") {
         Some(d) if !d.is_empty() => PathBuf::from(d).join("atermon"),
@@ -57,6 +63,17 @@ fn uid() -> u32 {
 #[cfg(not(unix))]
 fn uid() -> String {
     std::env::var("USERNAME").unwrap_or_else(|_| "user".into())
+}
+
+/// Windows endpoint file: `127.0.0.1:PORT` on the first line, the local token on the second. Only the user (and
+/// administrators) can read it, because it lives in the user's profile; the token is what grants access.
+pub fn read_endpoint(path: &std::path::Path) -> std::io::Result<(String, String)> {
+    let s = std::fs::read_to_string(path)?;
+    let mut l = s.lines();
+    match (l.next(), l.next()) {
+        (Some(a), Some(t)) if a.starts_with("127.0.0.1:") && !t.is_empty() => Ok((a.into(), t.into())),
+        _ => Err(std::io::Error::new(std::io::ErrorKind::InvalidData, format!("bad endpoint file {}", path.display()))),
+    }
 }
 
 /// `ssh://[user@]host[:port]` (or `ssh:host`, or plain `host`) to an ssh command line running
@@ -127,6 +144,15 @@ impl Client {
     pub fn connect(path: impl AsRef<std::path::Path>, name: &str) -> Result<Self> {
         let s = std::os::unix::net::UnixStream::connect(path)?;
         Self::over(s.try_clone()?, s, None, name, None)
+    }
+
+    /// Local daemon on Windows: its loopback address and local token, read from the endpoint file.
+    #[cfg(not(unix))]
+    pub fn connect(path: impl AsRef<std::path::Path>, name: &str) -> Result<Self> {
+        let (addr, token) = read_endpoint(path.as_ref())?;
+        let s = std::net::TcpStream::connect(addr)?;
+        s.set_nodelay(true)?;
+        Self::over(s.try_clone()?, s, None, name, Some(token))
     }
 
     /// A daemon reached through a command speaking the protocol on stdio (e.g. [`ssh_bridge_argv`]).

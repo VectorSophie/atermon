@@ -14,6 +14,7 @@ use std::time::Duration;
 
 const DETACH: u8 = 0x1d; // Ctrl-]
 
+#[cfg(unix)]
 pub fn terminal_size() -> Option<(u16, u16)> {
     let mut ws: libc::winsize = unsafe { std::mem::zeroed() };
     // SAFETY: TIOCGWINSZ fills a winsize struct we own.
@@ -21,7 +22,20 @@ pub fn terminal_size() -> Option<(u16, u16)> {
         .then_some((ws.ws_col, ws.ws_row))
 }
 
+#[cfg(windows)]
+pub fn terminal_size() -> Option<(u16, u16)> {
+    use windows_sys::Win32::System::Console::*;
+    // SAFETY: fills a struct we own.
+    unsafe {
+        let mut i: CONSOLE_SCREEN_BUFFER_INFO = std::mem::zeroed();
+        (GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &mut i) != 0)
+            .then(|| ((i.srWindow.Right - i.srWindow.Left + 1) as u16, (i.srWindow.Bottom - i.srWindow.Top + 1) as u16))
+    }
+}
+
+#[cfg(unix)]
 struct RawMode(libc::termios);
+#[cfg(unix)]
 impl RawMode {
     fn enter() -> std::io::Result<Self> {
         let mut t: libc::termios = unsafe { std::mem::zeroed() };
@@ -36,7 +50,41 @@ impl RawMode {
         }
         Ok(RawMode(saved))
     }
+    fn restore(&self) {
+        // SAFETY: restores the attributes we saved.
+        unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, &self.0) };
+    }
 }
+
+/// Windows console: VT sequences in both directions, no line editing, echo or Ctrl-C processing.
+#[cfg(windows)]
+struct RawMode(u32, u32);
+#[cfg(windows)]
+impl RawMode {
+    fn enter() -> std::io::Result<Self> {
+        use windows_sys::Win32::System::Console::*;
+        // SAFETY: console mode calls on our own standard handles.
+        unsafe {
+            let (i, o) = (GetStdHandle(STD_INPUT_HANDLE), GetStdHandle(STD_OUTPUT_HANDLE));
+            let (mut im, mut om) = (0, 0);
+            if GetConsoleMode(i, &mut im) == 0 || GetConsoleMode(o, &mut om) == 0 {
+                return Err(std::io::Error::other("attach needs a console (stdin or stdout is redirected)"));
+            }
+            SetConsoleMode(i, ENABLE_VIRTUAL_TERMINAL_INPUT);
+            SetConsoleMode(o, om | ENABLE_VIRTUAL_TERMINAL_PROCESSING | DISABLE_NEWLINE_AUTO_RETURN);
+            Ok(RawMode(im, om))
+        }
+    }
+    fn restore(&self) {
+        use windows_sys::Win32::System::Console::*;
+        // SAFETY: restores the modes we saved.
+        unsafe {
+            SetConsoleMode(GetStdHandle(STD_INPUT_HANDLE), self.0);
+            SetConsoleMode(GetStdHandle(STD_OUTPUT_HANDLE), self.1);
+        }
+    }
+}
+
 impl Drop for RawMode {
     fn drop(&mut self) {
         // undo modes the application may have left on in *our* terminal
@@ -44,7 +92,7 @@ impl Drop for RawMode {
             b"\x1b[0m\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?2004l\x1b[?1004l\x1b[?1l\x1b[?25h\x1b[?1049l\x1b[<u",
         );
         let _ = std::io::stdout().flush();
-        unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, &self.0) };
+        self.restore();
     }
 }
 

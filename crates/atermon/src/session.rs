@@ -115,16 +115,13 @@ pub struct Session {
 
 impl Session {
     pub fn spawn(id: String, name: String, params: &p::CreateParams) -> Result<Session, ErrorBody> {
-        let (cols, rows) = (params.cols.unwrap_or(80).max(2), params.rows.unwrap_or(24).max(2));
+        // same bounds as resize: a huge grid is a memory exhaustion lever for anyone allowed to launch
+        let (cols, rows) = (params.cols.unwrap_or(80).clamp(2, 1000), params.rows.unwrap_or(24).clamp(2, 1000));
         let pty = native_pty_system();
         let pair = pty
             .openpty(PtySize { rows, cols, pixel_width: 0, pixel_height: 0 })
             .map_err(|e| err(code::INTERNAL, format!("openpty: {e}")))?;
-        let argv = if params.argv.is_empty() {
-            vec![std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".into())]
-        } else {
-            params.argv.clone()
-        };
+        let argv = if params.argv.is_empty() { vec![default_shell()] } else { params.argv.clone() };
         let mut cmd = CommandBuilder::new(&argv[0]);
         cmd.args(&argv[1..]);
         cmd.env("TERM", "xterm-256color");
@@ -626,11 +623,9 @@ impl Actor {
             }
             Call::Signal(sig, reply) => {
                 let res = match self.pid {
-                    // SAFETY: plain kill(2) on the child we spawned.
-                    Some(pid) if !self.status.borrow().exited => match unsafe { libc::kill(pid as i32, sig) } {
-                        0 => Ok(()),
-                        _ => Err(err(code::INTERNAL, std::io::Error::last_os_error().to_string())),
-                    },
+                    Some(pid) if !self.status.borrow().exited => {
+                        kill_pid(pid, sig).map_err(|e| err(code::INTERNAL, e.to_string()))
+                    }
                     _ => Err(err(code::EXITED, "the application has exited")),
                 };
                 let _ = reply.send(res);
@@ -717,6 +712,7 @@ impl Actor {
 
     /// Experimental: kernel hints only (R0 E3). Never treat as certainty.
     fn inspect(&self) -> p::Inspect {
+        #[cfg_attr(not(unix), allow(unused_mut))]
         let mut out = p::Inspect { quiet_ms: self.last_output.elapsed().as_millis() as u64, ..Default::default() };
         #[cfg(unix)]
         if let Some(fd) = self.master.as_raw_fd() {
@@ -737,6 +733,43 @@ impl Actor {
     }
 }
 
+/// Send `sig` to the child we spawned.
+#[cfg(unix)]
+pub fn kill_pid(pid: u32, sig: i32) -> std::io::Result<()> {
+    // SAFETY: plain kill(2).
+    match unsafe { libc::kill(pid as i32, sig) } {
+        0 => Ok(()),
+        _ => Err(std::io::Error::last_os_error()),
+    }
+}
+
+/// Windows has no signals: every accepted signal terminates the process.
+#[cfg(windows)]
+pub fn kill_pid(pid: u32, _sig: i32) -> std::io::Result<()> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_TERMINATE, TerminateProcess};
+    // SAFETY: the handle is checked, used once and closed.
+    unsafe {
+        let h = OpenProcess(PROCESS_TERMINATE, 0, pid);
+        if h.is_null() {
+            return Err(std::io::Error::last_os_error());
+        }
+        let ok = TerminateProcess(h, 1);
+        CloseHandle(h);
+        if ok == 0 { Err(std::io::Error::last_os_error()) } else { Ok(()) }
+    }
+}
+
+/// Windows: only TERM and KILL, both meaning "terminate".
+#[cfg(windows)]
+pub fn signal_number(name: Option<&str>) -> Result<i32, ErrorBody> {
+    match name.unwrap_or("TERM").trim_start_matches("SIG").to_ascii_uppercase().as_str() {
+        "TERM" | "KILL" | "HUP" => Ok(15),
+        other => Err(err(code::UNSUPPORTED, format!("signal {other} does not exist on Windows; use TERM or KILL"))),
+    }
+}
+
+#[cfg(unix)]
 pub fn signal_number(name: Option<&str>) -> Result<i32, ErrorBody> {
     Ok(match name.unwrap_or("TERM").trim_start_matches("SIG").to_ascii_uppercase().as_str() {
         "TERM" => libc::SIGTERM,
@@ -751,4 +784,11 @@ pub fn signal_number(name: Option<&str>) -> Result<i32, ErrorBody> {
         "WINCH" => libc::SIGWINCH,
         other => return Err(err(code::BAD_REQUEST, format!("unknown signal {other}"))),
     })
+}
+
+fn default_shell() -> String {
+    #[cfg(windows)]
+    return std::env::var("COMSPEC").unwrap_or_else(|_| "cmd.exe".into());
+    #[cfg(not(windows))]
+    std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".into())
 }

@@ -1,0 +1,48 @@
+
+== 1. One unmodified app, reachable from a terminal, a browser and a phone at the same time.
+[   you] vim runs in session s1. Full-access browser link (loopback only): http://127.0.0.1:35011/#token=...
+[   you] view-only link for one session, e.g. for a phone: http://127.0.0.1:35011/?s=s1#token=...
+[   you] from any terminal: `atermon attach notes`; from another machine: `atermon --remote ssh://you@this-host attach notes`
+[ phone] sees revision 7 (laptop: 7); same text: True
+[ phone] typing refused, the link is view-only: unauthorized
+[ phone] other sessions are invisible to this link: ['notes']
+         | shopping list
+         | - milk
+         | - eggs
+         | ~
+
+== 2. A person and an agent in the same app; each sees what the other did.
+[ agent] observe since_last shows only what changed:
+         | -- 2 rows changed since rev 5 (rows not listed are unchanged) --
+         |  2|- record the demos
+         | 11|
+[ agent] act: delivered 4/4 steps
+[ human] sees the agent's line on screen and in the file: True
+         | release plan
+         | - write the README
+         | - record the demos
+         | - check the links (added by the agent)
+         | ~
+
+== 3. Compact observations, locating visible text, and an input guarded by what is on screen.
+[ agent] view size in characters: brief 183, normal 219, full 891, full detail of rows 1-2 only 109
+[ agent] find 'timeout = 30': row 1, ref @1, ambiguous: False
+[ agent] guarded edit: delivered 3/3
+[ agent] same guard again, now that the text is gone: refused (not_found); anything sent: nothing
+         | [server]
+         | timeout = 10
+         | retries = 3
+         | # TODO: lower the timeout
+
+== 4. A person takes over from an agent mid-task, without restarting or modifying the app.
+[ agent] wrote steps 1 and 2
+[ human] takes control (in the browser this is the Take control button)
+[ agent] step 3 refused: not_controller; sent: nothing. It waits instead of forcing.
+[ human] releases control
+[ agent] resumes: delivered 4/4
+[   you] same process throughout: pid 54 -> 54; file now:
+         | work log
+         | agent: step 1
+         | agent: step 2
+         | >> human: fixed step 2 by hand
+         | agent: step 3

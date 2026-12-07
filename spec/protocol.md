@@ -29,6 +29,7 @@ Licensing:
 |---|---|---|
 | Local socket (Unix domain stream) | one JSON object per `\n`-terminated line | peer uid must equal the host's uid (`SO_PEERCRED`); socket 0600 in a 0700 directory |
 | WebSocket (`/ws`) | one JSON object per text frame | `token` in `hello`; `Host` loopback or allow-listed; `Origin` same as `Host` |
+| Local loopback (Windows) | as the local socket, over TCP to `127.0.0.1` | `token` in `hello` must be the host's local token, read from the endpoint file |
 | stdio (`atermon bridge`) | as the local socket | relays to the local socket: whoever can run it (e.g. over SSH) is the user |
 
 `atermon bridge` makes any byte pipe a transport. `atermon --remote ssh://host …` and the SDKs run
@@ -36,6 +37,11 @@ Licensing:
 
 The default local socket path is `$ATERMON_SOCKET`, else `$XDG_RUNTIME_DIR/atermon/atermon.sock`,
 else `/tmp/atermon-$UID/atermon.sock`.
+
+Windows has no Unix socket with peer credentials. There the same path setting names an **endpoint file**
+(default `%LOCALAPPDATA%\atermon\endpoint`): the first line is `127.0.0.1:PORT`, the second the local token.
+The file is readable only by the user, through the profile directory's ACL. The local token is separate from the
+web token: it is accepted only on the loopback listener, and the web token is not accepted there.
 
 Network tokens are created over the local socket (`web.start`, `share.create`) and given to browsers in
 the URL **fragment**, which browsers do not send to servers or put in `Referer`.
@@ -105,7 +111,7 @@ event     {"event": "output", "session": "s1", ...}
 | `daemon.shutdown` | none | `{}` (owner only) |
 
 **Scope** (in `hello`): `session` (null = all sessions), `write`, `admin`.
-- local socket and bridge: `{session: null, write: true, admin: true}` (the owner);
+- local socket, Windows loopback with the local token, and bridge: `{session: null, write: true, admin: true}` (the owner);
 - the full-access web token: `{session: null, write: true, admin: false}`;
 - a share token: `{session: "s1", write: <as shared>, admin: false}`.
 

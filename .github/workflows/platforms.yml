@@ -1,0 +1,57 @@
+# macOS and Windows hosts. Costly on a private repo (macOS minutes count 10x, Windows 2x), so it runs on main and
+# on pull requests carrying the `platforms` label.
+name: platforms
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+env:
+  RUST_VERSION: "1.100.1"
+  ZIG_VERSION: "0.17.1"
+jobs:
+  macos:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'platforms')
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+      - run: cargo test --workspace --features atermon/alacritty
+      - run: cargo build --features atermon/alacritty
+      - name: integration (ghostty)
+        run: ATERMON_BIN=target/debug/atermon python3 -u tests/integration.py
+      - name: integration (alacritty)
+        run: ATERMON_ENGINE=alacritty ATERMON_BIN=target/debug/atermon python3 -u tests/integration.py
+      - name: agent interface (ghostty)
+        run: ATERMON_BIN=target/debug/atermon python3 -u tests/agent.py
+
+  windows:
+    if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'platforms')
+    runs-on: windows-2025
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal -c clippy
+          rustup default "$RUST_VERSION"
+      - run: cargo clippy --workspace --no-default-features --features atermon/alacritty -- -D warnings
+      - run: cargo test --workspace --no-default-features --features atermon/alacritty
+      - run: cargo build --no-default-features --features atermon/alacritty
+      - name: windows host (alacritty engine)
+        run: ATERMON_BIN=target/debug/atermon.exe python -u tests/windows.py
+      # libghostty-vt on Windows is unverified: report, don't block, until it has passed once.
+      - name: ghostty engine builds on Windows?
+        continue-on-error: true
+        run: cargo build && ATERMON_BIN=target/debug/atermon.exe python -u tests/windows.py

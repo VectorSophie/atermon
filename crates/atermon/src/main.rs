@@ -263,13 +263,18 @@ fn run_daemon(socket: PathBuf, web: Option<p::WebParams>) -> Res {
             let r = web::start(daemon.clone(), w).await.map_err(|e| e.message)?;
             eprintln!("atermon: browser client at {}", r.url);
         }
-        let listener = tokio::spawn(server::listen_unix(daemon.clone(), socket.clone()));
+        let listener = tokio::spawn(server::listen_local(daemon.clone(), socket.clone()));
+        #[cfg(unix)]
         let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
+        #[cfg(unix)]
+        let term = term.recv();
+        #[cfg(not(unix))]
+        let term = std::future::pending::<Option<()>>();
         tokio::select! {
             r = listener => { r??; }
             _ = daemon.shutdown.notified() => {}
             _ = tokio::signal::ctrl_c() => {}
-            _ = term.recv() => {}
+            _ = term => {}
         }
         daemon.kill_all();
         let _ = std::fs::remove_file(&socket);
@@ -279,12 +284,18 @@ fn run_daemon(socket: PathBuf, web: Option<p::WebParams>) -> Res {
     std::process::exit(0); // don't wait for blocked PTY reader threads
 }
 
+fn daemon_alive(socket: &Path) -> std::io::Result<()> {
+    #[cfg(unix)]
+    return std::os::unix::net::UnixStream::connect(socket).map(drop);
+    #[cfg(not(unix))]
+    Client::connect(socket, "atermon-probe").map(drop).map_err(std::io::Error::other)
+}
+
 /// Start the local daemon in the background unless one is listening.
 fn ensure_daemon(socket: &Path) -> Result<(), Box<dyn std::error::Error>> {
-    if std::os::unix::net::UnixStream::connect(socket).is_ok() {
+    if daemon_alive(socket).is_ok() {
         return Ok(());
     }
-    use std::os::unix::process::CommandExt;
     let mut cmd = std::process::Command::new(std::env::current_exe()?);
     cmd.arg("--socket")
         .arg(socket)
@@ -298,17 +309,37 @@ fn ensure_daemon(socket: &Path) -> Result<(), Box<dyn std::error::Error>> {
             cmd.stderr(f);
         }
     }
-    // SAFETY: setsid in the child before exec: the daemon must not die with this terminal.
+    // The daemon must not die with this terminal: its own session (Unix), or detached from the console (Windows).
+    #[cfg(unix)]
+    // SAFETY: setsid in the child before exec.
     unsafe {
+        use std::os::unix::process::CommandExt;
         cmd.pre_exec(|| {
             libc::setsid();
             Ok(())
         });
     }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const DETACHED_PROCESS: u32 = 0x8;
+        const CREATE_NEW_PROCESS_GROUP: u32 = 0x200;
+        cmd.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP);
+        // Windows children inherit every inheritable handle, including the pipes our caller gave us: a script
+        // reading `atermon ls` output would wait for the daemon to exit. Stop passing ours on.
+        use windows_sys::Win32::Foundation::{HANDLE_FLAG_INHERIT, SetHandleInformation};
+        use windows_sys::Win32::System::Console::{
+            GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE,
+        };
+        for h in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+            // SAFETY: only clears a flag on our own standard handle.
+            unsafe { SetHandleInformation(GetStdHandle(h), HANDLE_FLAG_INHERIT, 0) };
+        }
+    }
     cmd.spawn()?;
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
-        match std::os::unix::net::UnixStream::connect(socket) {
+        match daemon_alive(socket) {
             Ok(_) => return Ok(()),
             Err(e) if Instant::now() > deadline => return Err(format!("daemon did not start: {e}").into()),
             Err(_) => std::thread::sleep(Duration::from_millis(30)),
@@ -331,6 +362,7 @@ fn connect(socket: &Path, remote: Option<&str>, name: &str) -> Result<Client, Bo
 }
 
 /// stdin/stdout <-> the local daemon socket. SSH authenticated the user, so this is local trust.
+#[cfg(unix)]
 fn bridge(socket: &Path) -> Res {
     ensure_daemon(socket)?;
     let s = std::os::unix::net::UnixStream::connect(socket)?;
@@ -346,6 +378,37 @@ fn bridge(socket: &Path) -> Res {
 
 /// Plain read/write loop. Not `std::io::copy`: on Linux it switches to splice(), which can block inside a
 /// socket read while holding the stdout pipe's lock, wedging the reader on the other end (seen with Python).
+/// Windows: the same over the loopback listener. SSH authenticated the peer, so the bridge adds the local token
+/// to its `hello`, which makes it the user, as on Unix.
+#[cfg(not(unix))]
+fn bridge(socket: &Path) -> Res {
+    use std::io::{BufRead, Write};
+    ensure_daemon(socket)?;
+    let (addr, token) = atermon_protocol::client::read_endpoint(socket)?;
+    let s = std::net::TcpStream::connect(addr)?;
+    let mut to_daemon = s.try_clone()?;
+    let mut from_daemon = s;
+    std::thread::spawn(move || {
+        let mut stdin = std::io::BufReader::new(std::io::stdin());
+        let mut first = String::new();
+        if stdin.read_line(&mut first).is_ok() {
+            let line = match serde_json::from_str::<serde_json::Value>(&first) {
+                Ok(mut v) if v["method"] == "hello" => {
+                    v["params"]["token"] = token.into();
+                    format!("{v}\n")
+                }
+                _ => first,
+            };
+            if to_daemon.write_all(line.as_bytes()).is_ok() {
+                let _ = pump(&mut stdin, &mut to_daemon);
+            }
+        }
+        let _ = to_daemon.shutdown(std::net::Shutdown::Write);
+    });
+    pump(&mut from_daemon, &mut std::io::stdout())?;
+    Ok(ExitCode::SUCCESS)
+}
+
 fn pump(r: &mut impl std::io::Read, w: &mut impl std::io::Write) -> std::io::Result<()> {
     let mut buf = vec![0u8; 64 * 1024];
     loop {
@@ -378,8 +441,7 @@ fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
                 rows: Some(rows.unwrap_or(tr)),
             })?;
             // scripts and pipes: nothing to attach to, so behave like --detach
-            // SAFETY: isatty only inspects the descriptor.
-            if detach || unsafe { libc::isatty(libc::STDIN_FILENO) } == 0 {
+            if detach || !std::io::IsTerminal::is_terminal(&std::io::stdin()) {
                 println!("{}", info.name);
                 return Ok(ExitCode::SUCCESS);
             }
