@@ -137,7 +137,7 @@ fn summary(p: &apps::Profile) {
             "  {n:<12} {:<11} {} steps, verifies: {}{}  {}",
             op.effect.name(),
             op.steps.len(),
-            apps::verifies(op),
+            apps::verifies(p, op),
             if cmds.is_empty() { String::new() } else { format!(", runs: {}", cmds.join("; ")) },
             op.description
         );
