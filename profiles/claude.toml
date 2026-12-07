@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Example profile: Claude Code. Taught by an agent (E10 run 3: Qwen4-35B-A3B through the MCP app tools, see
+# Example profile: Claude Code. Taught by an agent (Qwen4-35B-A3B through the MCP app tools, see
 # research/results/r6/teach/), then reviewed: two repairs, recorded under provenance. Nothing here was inferred
 # silently: the states are text the teaching agent saw on screen.
 [app]
@@ -7,14 +7,14 @@ name = "claude"
 description = "Claude Code, the AI coding assistant (terminal UI)"
 command = ["claude"]
 programs = ["claude"]
-tested_with = ["Claude Code v2.1.336, 110x34, local model backend (E10)"]
+tested_with = ["Claude Code v2.1.336, 110x34, local model backend"]
 provenance = [
-  "agent-authored: Qwen4-35B-A3B, E10 teaching run 3 (states, prompt, read, status, cancel, commands)",
+  "agent-authored: Qwen4-35B-A3B, teaching run 3 (states, prompt, read, status, cancel, commands)",
   "repaired by review: prompt waits for the input box to redraw before Enter (a long prompt was not submitted)",
   "repaired by review: status reads the footer row (the taught version returned nothing)",
   "added by review: ask, through Claude Code's own print mode (no screen involved)",
-  "added after E10 reuse runs: chat = prompt then read (agents that ran prompt skipped read and invented answers)",
-  "changed after E10: prompt requires an empty input box instead of ctrl+u (which cleared one line of another client's text)",
+  "added after reuse runs: chat = prompt then read (agents that ran prompt skipped read and invented answers)",
+  "changed after reuse runs: prompt requires an empty input box instead of ctrl+u (which cleared one line of another client's text)",
 ]
 limitations = [
   "read sees the screen only (alternate screen, no scrollback): an answer taller than the screen is not found; use ask",

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""End-to-end checks for the R1 success criterion: one unmodified app, launched once, driven by several
+"""End-to-end checks for the core promise: one unmodified app, launched once, driven by several
 clients (CLI, Python SDK, WebSocket) through the same protocol.
 
 usage: ATERMON_BIN=target/debug/atermon python3 tests/integration.py   (Linux; uses a private socket in a temp dir)

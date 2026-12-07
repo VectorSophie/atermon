@@ -620,7 +620,7 @@ impl Profile {
                     used.insert(r);
                 }
             }
-            // an argument no step uses would be accepted and silently ignored (E10: a demonstration in which the
+            // an argument no step uses would be accepted and silently ignored (operations experiments: a demonstration in which the
             // item was already selected compiled to "press Enter", whatever item was asked for)
             for t in op.steps.iter().flat_map(Step::templates) {
                 used.extend(template_refs(t).unwrap_or_default());

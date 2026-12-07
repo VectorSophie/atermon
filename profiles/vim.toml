@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Example profile: Vim (vim.basic and nvim show the same mode line). Hand-authored (R6), checked by
+# Example profile: Vim (not Neovim: see limitations). Hand-authored, checked by
 # research/experiments/e10-operations/profiles_check.py.
 [app]
 name = "vim"
@@ -7,7 +7,7 @@ description = "Vim text editor"
 command = ["vim"]
 programs = ["vim", "vim.basic", "vi"]
 tested_with = ["vim.basic 9.1 on Ubuntu 24.04 (atermon-dev:r2), 100x30"]
-provenance = ["authored by hand from the R6 experiments"]
+provenance = ["authored by hand, checked against vim.basic and Vim 9.1 on Windows"]
 limitations = [
   "mode is read from the mode line: with 'noshowmode' set, insert mode is invisible and the states are wrong",
   "read returns screen rows, not the buffer: long files show only the visible part",

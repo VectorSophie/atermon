@@ -160,7 +160,7 @@ Revoking a share, its expiry, or removing its session closes the connections tha
 with respect to output processing. If the screen changed, nothing is written and the result is
 `stale`. Use it to avoid acting on a screen that changed after you read it.
 
-R0 E5 measured the effect:
+Measured (research/experiments/e5-revision-input):
 - naive input was right in 5 of 20 trials and guarded input in 20 of 20, with 0 accepted-but-wrong;
 - under continuous redraw, guarded input can starve.
 
@@ -182,9 +182,9 @@ The wait completes with the index of the first condition that holds. It fails wi
 exits and no `exit` condition was given, and with `timeout` when `timeout_ms` expires.
 
 Screen conditions observe rendered state, which includes echoed input. Prefer markers that cannot
-appear in the echoed command line (R0 E7).
+appear in the echoed command line (research/experiments/e7-competitors).
 
-## 4a. Observation, refs and targets (R3)
+## 4a. Observation, refs and targets
 
 Capabilities: `observe`, `find`, `input.target`, `mouse.click`.
 
@@ -204,7 +204,7 @@ every client gets the same answer. **Observation**:
   `bold`, `dim`, `italic`, `underline` (single, double, curly, dotted, dashed), `strike`, `overline`,
   `inverse`, `invisible`, `blink`, `link` (OSC 8 URI). Fields an engine cannot report are absent;
 - `history?` (`history: N`): up to N scrollback lines above the screen, oldest first;
-- `view?` (`render: true`): the observation as compact text for language models. Added in R4, both
+- `view?` (`render: true`): the observation as compact text for language models. Both
   optional and affecting only `view`:
   - `detail`: `brief` (rows only; a full screen without row numbers; no elements), `normal`
     (rows plus elements), `full` (normal plus each row's styled runs), `outline` (panels nested by
@@ -260,7 +260,7 @@ target constrains only its own cells, so it works while other parts of the scree
 clock, htop's meters). `mouse` without `row`/`col` uses the target's first cell; `action: click`
 sends press and release in one write.
 
-## 4b. Application operations (R6)
+## 4b. Application operations
 
 An application **profile** (TOML; format in `docs/profiles.md`) names an app's **states** (text or regex
 conditions on the screen) and **operations**: parameterised steps (`keys`, `text`, `paste`, `click`, `select`,
@@ -361,7 +361,7 @@ Events are sent only for sessions the connection is attached to.
 - A slow client never slows the application or other clients.
 
 Reconnecting is a new `session.attach`: state comes from the snapshot, not from replaying a byte tail,
-which R0 E6 showed is wrong in 15 of 18 cases at 1 KiB.
+which the reconnect experiment (research/results/e4-e6) showed is wrong in 15 of 18 cases at 1 KiB.
 
 ## 6. Security properties (v0)
 
@@ -393,7 +393,7 @@ Capability `experimental.inspect`. It returns kernel hints:
 - `echo` and `canonical` (termios);
 - `quiet_ms`.
 
-They are **hints, not readiness**. R0 E3 found the best kernel heuristic correct in 19 of 21 cases.
+They are **hints, not readiness**. The readiness experiment (research/experiments/e3-input-wait) found the best kernel heuristic correct in 19 of 21 cases.
 Certainty needs application cooperation (OSC 133) and is out of scope for v0.
 
 ## 8. Versioning

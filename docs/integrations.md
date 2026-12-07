@@ -68,7 +68,7 @@ that the model can correct, not as a protocol error.
   session never implies the right to run new commands.
 - **Leases are respected.** The adapter does not take control on its own. If a human holds control, input
   fails with `not_controller`, and the hint says to wait or ask the user. `force` is not offered unless the
-  adapter runs with `--allow-force`: in the R4 demo an agent forced control away from a human when it was.
+  adapter runs with `--allow-force`: in an evaluation run an agent forced control away from a human when it was.
 - **Targets, not hope.** Steps can carry a target; the daemon writes only if it still holds, so the agent
   does not type into a screen that moved under it.
 - **Terminal output is untrusted.** Every observation is prefixed with a line saying so. Screen text is

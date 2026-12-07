@@ -1,0 +1,68 @@
+# examples/teach.sh on Linux (lab, atermon-dev image), 2026-12-07. Real output; temp paths as printed.
+
+$ atermon run -d -n pick -- fzf
+pick
+
+$ atermon observe pick --detail outline
+session s1 · 80x24
+  >
+  6/6 ─────────────────────────────────────────────────────────────────────────
+  > alpha.txt  ← highlighted (likely the selection: not confirmed)
+  bravo.md
+  charlie.py
+  delta.log
+  echo.json
+  foxtrot.csv
+operations: no installed profile for this program (`atermon profile list`)
+
+$ atermon learn pick
+recording input to pick (from every client). Do the task once, then:
+  atermon learn pick --stop --app NAME --op NAME [--param name=value-you-used]
+
+$ atermon send pick down down up down down
+4
+5
+
+$ atermon learn pick --stop --app fzf --op pick --param item=delta.log --description pick a file
+[ops.pick]
+description = "pick a file"
+effect = "change"
+evidence = ["compiled from 1 demonstration(s)"]
+status = "candidate"
+
+[ops.pick.params.item]
+max_len = 4096
+type = "string"
+
+[[ops.pick.steps]]
+select = "{item}"
+
+[[ops.pick.steps]]
+keys = ["enter"]
+note: one demonstration: waits are 'screen changed, then quiet'. Teach it again with other values to find stable text, or edit the waits
+saved to /tmp/tmp.liOzy8rnJv/apps/candidates/fzf.toml (candidate; test with `atermon fzf pick --candidate ...`)
+
+$ atermon profile trust fzf --yes
+fzf: 
+  source:   pick: compiled from 1 demonstration(s)
+  pick         change      2 steps  pick a file
+
+installed /tmp/tmp.liOzy8rnJv/apps/fzf.toml
+
+$ atermon run -d -n again -- fzf
+again
+
+$ atermon fzf pick bravo.md --session again
+ok · pick · 2 steps · verification: delivered
+  matched: program name `fzf` (version not identified)
+
+$ atermon show again
+bravo.md
+
+$ atermon run -d -n third -- fzf
+third
+
+$ atermon fzf pick zulu.txt --session third
+failed · pick · no_progress: 'down' changed nothing; "zulu.txt" was not reached
+input already reached fzf: the outcome is uncertain, and nothing was retried
+next: input already reached the app: look at it (`atermon observe SESSION`) before running anything again; repeating may repeat the effect

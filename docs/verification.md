@@ -1,0 +1,60 @@
+# Verification
+
+Every operation result says how much is known about what happened, and from which source. Nothing is
+promoted to a stronger claim than its evidence, and nothing is retried.
+
+## Levels
+
+| level | meaning | example |
+|---|---|---|
+| `none` | nothing was sent or checked (a `read` op) | `vim read` |
+| `delivered` | the input reached the application | `fzf pick` (it exits; nothing left to look at) |
+| `observed` | the screen changed as expected | `vim save`: the "written" message appeared |
+| `state` | a recognised screen state holds afterwards | `vim insert` ends in normal mode |
+| `external` | something outside the screen confirmed it: a file, or a program such as `git` | `vim add_line` (the file contains the line), `lazygit stage` (`git diff --cached`) |
+
+`atermon actions APP` (or `atermon APP`) shows the strongest level each operation can reach. Ask for a
+minimum with `--require LEVEL` (`require=` in Python, `require` in MCP): a run that ends with weaker
+evidence fails as `unverified`. The screen alone can lie: `tests/fake_vim.py` shows Vim's "written" message
+without writing, so `save` reports `observed` and `add_line` fails its file check.
+
+## Before anything is sent
+
+1. **Compatibility.** The session must run one of the profile's `programs`. With `[app.identify]`, the
+   program's own `--version` output must match a variant the operation was written for (Vim and Neovim look
+   alike on screen; the vim profile refuses Neovim). Otherwise `incompatible`. `--assume-compatible`
+   overrides, and the result says so.
+2. **Arguments** validate against the operation's schema.
+3. **Preconditions** (`requires`, `forbids`) hold on the current screen.
+4. **Confirmation.** `destructive` and `authorize` operations need `--yes` (`confirm=True`) on every call.
+
+A failure at any of these says `nothing was sent`.
+
+## Checks
+
+A step `check` reads real state after the interaction:
+
+```toml
+{ check = { file = "{file}", contains = "{text}" } }          # read-only; inside the session's directory, ≤ 1 MiB
+{ check = { exec = ["git", "diff", "--cached", "--name-only"], contains = "{file}" } }   # a program, no shell
+```
+
+Checks poll until they hold or time out (default 3 s): background work lands late. File checks accept only
+relative paths without `..`. Programs must be listed in the profile's `tools` and need the owner's
+credential; agents get them only with `--allow-launch`.
+
+## When it fails
+
+The result names the failing step, whether input had already reached the app (`delivered`), and a `next`
+hint: a safe step for a person or agent to take, never taken automatically. When input was delivered, the
+outcome is uncertain: look at the app before running anything again, because repeating may repeat the effect.
+
+| code | means |
+|---|---|
+| `incompatible` | another program, or a version the operation was not written for |
+| `precondition` | the screen is not in a state the operation starts from |
+| `ambiguous` | the target text is visible more than once: pass `nth` or `within` |
+| `no_progress` | navigation keys changed nothing (a popup may have the keys) |
+| `check_failed` | the interaction ran, the check did not hold |
+| `unverified` | it ran, but weaker evidence than `require` asked for |
+| `timeout` / `exited` | the app did not reach the expected state, or exited |

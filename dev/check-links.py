@@ -5,7 +5,7 @@ usage: python3 dev/check-links.py   (exit 1 and a list on failure)"""
 import os, re, subprocess, sys
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-files = subprocess.run(["git", "-C", root, "ls-files", "*.md"], capture_output=True, text=True).stdout.split()
+files = subprocess.run(["git", "-C", root, "ls-files", "--cached", "--others", "--exclude-standard", "*.md"], capture_output=True, text=True).stdout.split()
 bad = []
 for f in files:
     if f.startswith("research/results/"):

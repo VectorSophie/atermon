@@ -1,6 +1,6 @@
 //! Terminal queries an application sends, which the host's engine already answers. Stripped from the
-//! output streamed to renderer clients so their terminals don't answer a second time (R0: "the host must
-//! not forward a client's answers"). Patterns come from the R0 E1 query census.
+//! output streamed to renderer clients so their terminals don't answer a second time (research: "the host must
+//! not forward a client's answers"). Patterns come from the terminal query census (research/experiments/e1-traces).
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use regex::bytes::Regex;

@@ -369,7 +369,7 @@ class Client:
         self.mouse(session, row, col, "press", button)
         return self.mouse(session, row, col, "release", button)
 
-    # observation (R3)
+    # observation
     def observe(self, session, since_last=False, spans=False, history=None, render=False, detail=None, rows=None):
         """Screen text, elements with refs (@N), cursor and modes. since_last: only rows changed since this
         client's previous observe. render: also `view`, the compact text form for language models.
@@ -403,11 +403,11 @@ class Client:
                     continue
                 extra = set(st) - {"keys", "text", "paste", "target", "expect_revision", "click", "button", "wait",
                                    "timeout"}
-                if extra:  # never drop what the caller asked for (E9: "count": 5 sent one key)
+                if extra:  # never drop what the caller asked for (an agent's "count": 5 once sent one key)
                     raise AtermonError("bad_request", f"unknown field(s) {sorted(extra)} in step {st!r}; to repeat "
                                        "a key, list it again: {'keys': ['down', 'down', 'down']}")
                 # one step may combine click, input and wait: done in that order, none dropped
-                # (E9 round 2: {"keys": [...], "wait": ...} waited, sent nothing and reported "delivered")
+                # (an earlier version: {"keys": [...], "wait": ...} waited, sent nothing and reported "delivered")
                 kw = {k: st[k] for k in ("text", "keys", "paste", "target", "expect_revision") if k in st}
                 sends = any(k in kw for k in ("text", "keys", "paste"))
                 if kw and not sends:
@@ -415,7 +415,7 @@ class Client:
                 if not (sends or "click" in st or "wait" in st):
                     raise AtermonError("bad_request", f"unknown step {st!r}")
                 w = st.get("wait")
-                if w is not None:  # checked before anything is sent; 'timeout' may sit inside the wait (E9)
+                if w is not None:  # checked before anything is sent; 'timeout' may sit inside the wait (models put it there)
                     allowed = {"text", "regex", "gone", "quiet_ms", "revision_gt", "exit", "timeout"}
                     if not isinstance(w, dict) or set(w) - allowed or not set(w) - {"timeout"}:
                         raise AtermonError("bad_request", f"wait takes text, regex, gone, quiet_ms or exit: {st!r}")
@@ -423,7 +423,7 @@ class Client:
                     w.setdefault("timeout", st.get("timeout", timeout))
                 if "click" in st:
                     # ponytail: clicks closer than ncurses' mouseinterval (166 ms) fuse into a double click:
-                    # E9 dialog checklist, 3 clicks in one act toggled 1 item. Fixed spacing; other clients
+                    # dialog checklist: 3 clicks in one act toggled 1 item. Fixed spacing; other clients
                     # sending raw mouse input are not spaced (daemon-side spacing if that ever matters).
                     time.sleep(max(0.0, CLICK_GAP - (time.monotonic() - last_click)))
                     last_click = time.monotonic()
@@ -440,7 +440,7 @@ class Client:
                 if w is not None:
                     if "quiet_ms" in w and rev is not None:
                         # quiet must start after the app reacted: a screen already quiet before the input
-                        # satisfied it at once (E9: act said "no visible change", the change came next)
+                        # satisfied it at once (seen: act said "no visible change", the change came next)
                         try:
                             self.wait(session, revision_gt=rev, timeout=1.0)
                         except AtermonError:
@@ -487,7 +487,7 @@ class Client:
         return self.call("share.revoke", **p)["revoked"]
 
 
-    # application operations (R6)
+    # application operations
     def apps(self, session=None):
         """Installed (and, for the local user, candidate) application profiles."""
         p = {"session": session} if session else {}

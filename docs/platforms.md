@@ -1,4 +1,4 @@
-# Platforms: what works where (R5)
+# Platforms: what works where
 
 Labels: **tested** = ran here; **CI** = a GitHub-hosted runner job exists (`.github/workflows/platforms.yml`), with
 its result recorded in the PR; **compiles** = built for that target, not run; **expected** = reasoning from source.
@@ -9,13 +9,13 @@ its result recorded in the PR; **compiles** = built for that target, not run; **
 |---|---|---|---|
 | Linux x86_64 | tested | libghostty-vt (default), alacritty | `dev/full-suite.sh` on both engines: unit, integration, agent, 44 real-app interactions, reconnect fidelity, Chromium desktop and phone, flood |
 | Linux aarch64 | static binary builds (cross, `rust-lld`) | libghostty-vt | release workflow; not run |
-| any static Linux userland | tested: musl binary runs sessions in bare Alpine 3.22 | libghostty-vt | R2 |
-| macOS (aarch64, x86_64) | CI: unit, integration on both engines, agent | libghostty-vt, alacritty | not yet run on a Mac here |
-| Windows 10/11 x86_64 | tested on Windows 11 (debug and release builds); CI | alacritty | `tests/windows.py` 9/9; the `examples/demo.py` demos; `install.ps1` against a local mirror |
+| any static Linux userland | tested: musl binary runs sessions in bare Alpine 3.22 | libghostty-vt | checked once, by hand |
+| macOS (aarch64, x86_64) | CI (`macos-15`): unit, integration on both engines, agent interface, operations | libghostty-vt, alacritty | integration 13/13 on each engine, agent 8/8, operations 11/11 (2026-12-07); not run on a physical Mac |
+| Windows 10/11 x86_64 | tested on Windows 11 (debug and release builds); CI | alacritty | `tests/windows.py` 9/9 and `tests/apps.py` (operations, learning, verification) natively and in CI; real Vim 9.1 `add_line` verified on disk; the `examples/demo.py` demos; `install.ps1` against a local mirror |
 
 Clients (browser, Python SDK, Rust `atermon-protocol`, `--remote` over SSH) work on all three.
 
-## Windows host (R5)
+## Windows host
 
 Only these places differ. The protocol, engines, WebSocket server and browser client are shared.
 
@@ -45,5 +45,6 @@ or mouse encoders, so input relies on legacy encodings.
 
 Everything the host uses is POSIX: PTYs, `setsid`, Unix sockets with peer credentials (`getpeereid`), termios.
 `inspect` reads `/proc` for the foreground command, so that field is null on macOS. `integration.py` allows
-for that and uses `vim` where Debian has `vim.basic`. The `platforms` workflow runs the unit, integration and agent
-suites on `macos-15`.
+for that and uses `vim` where Debian has `vim.basic`. The `platforms` workflow runs the unit, integration, agent and
+operations suites on `macos-15`. macOS bash prints a notice about zsh above the first prompt; the tests set
+`BASH_SILENCE_DEPRECATION_WARNING=1`.

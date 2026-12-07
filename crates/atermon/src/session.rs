@@ -736,7 +736,7 @@ impl Actor {
         }
     }
 
-    /// Experimental: kernel hints only (R0 E3). Never treat as certainty.
+    /// Experimental: kernel hints only (research/experiments/e3-input-wait). Never treat as certainty.
     fn inspect(&self) -> p::Inspect {
         #[cfg_attr(not(unix), allow(unused_mut))]
         let mut out = p::Inspect { quiet_ms: self.last_output.elapsed().as_millis() as u64, ..Default::default() };

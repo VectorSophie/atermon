@@ -1,8 +1,24 @@
 # Changelog
 
-## Unreleased (R6, branch `r6/interfaces`)
+## Unreleased
 
 Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` gains methods; no meaning changed.
+
+**Reliability of operations**
+- Compatibility: a profile runs only against its own programs; `[app.identify]` matches the program's
+  `--version` output to named variants, and operations can be limited to variants. Otherwise `incompatible`,
+  nothing sent. The Vim profile no longer claims Neovim.
+- `require`: a run ending with weaker evidence than asked fails as `unverified`. `describe` shows the
+  strongest level each operation can reach.
+- File checks (`check = { file, contains | regex }`), read-only and inside the session's directory.
+  `vim add_line` is verified on disk.
+- Failed operations carry a `hint`: a safe next step, never taken automatically.
+- Recording: inputs are attributed to the screen changes they caused (slow apps, back-to-back input,
+  screens that update by themselves, colour-only selection moves).
+
+**Perception**
+- `observe` `detail: outline`: panels, the focus labelled by how it is known, visible key hints, and the
+  operations available now. `atermon actions APP`.
 
 **Operations and profiles**
 - Application profiles (TOML, `docs/profiles.md`): states, and operations with parameters (JSON Schema),
@@ -56,7 +72,7 @@ cover one session; they are view-only by default, can expire, and can be revoked
 - With the full toolset, two local models needed about 0.6× the turns of plain text and keys on successful runs of the same task.
 - Higher success rates and lower token or time costs were not established.
 
-**Security:** [docs/security.md](docs/security.md). Since R4:
+**Security:** [docs/security.md](docs/security.md). Since the agent evaluation:
 - MCP transcripts are created owner-only.
 - Share links can be passed to the MCP server in `$ATERMON_URL`, so they stay off command lines.
 - Session sizes are bounded at creation, as they already were on resize.

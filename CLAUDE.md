@@ -76,7 +76,7 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 - Windows host: loopback TCP plus a local token in `%LOCALAPPDATA%\atermon\endpoint` (`Trust::LocalToken`, `server::listen_local`); `kill_pid` and `signal_number` in `session.rs`; console raw mode in `attach.rs`. Windows builds use `--no-default-features --features alacritty`.
 - `tests/windows.py`: run on Windows (`ATERMON_BIN=target\release\atermon.exe python tests\windows.py`). The local toolchain here is Rust 1.99 (`cargo +1.99`).
 - CI: `.github/workflows/platforms.yml` (macOS and Windows) runs on `main` and on PRs labelled `platforms`. Adding the label costs Actions minutes: ask first.
-- The MCP adapter lives in `sdk/python/atermon_mcp.py` (console script `atermon-mcp`); `sdk/python/atermon_mcp.py` is a shim.
+- The MCP adapter lives in `sdk/python/atermon_mcp.py` (console script `atermon-mcp`); the old `integrations/mcp` shim is gone.
 - Release: Windows zip, Python wheel and `install.ps1`; `-rc` tags become pre-release drafts. `examples/demo.py` holds the four demonstrations; `dev/screenshots.mjs` produces the README images (lab, Playwright).
 - User-facing security model: `docs/security.md`. Changelog: `CHANGELOG.md`.
 

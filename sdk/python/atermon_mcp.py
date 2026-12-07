@@ -207,7 +207,7 @@ class Adapter:
             o = r.get("observation")
             if o and o.get("changes") == [] and not o.get("elements") and not o.get("removed"):
                 cur = (o["cursor"]["row"], o["cursor"]["col"])
-                if self.cursor.get(o["session"], cur) != cur:  # E9 w3m: the cursor is the selection there
+                if self.cursor.get(o["session"], cur) != cur:  # w3m: the cursor is the selection there
                     head += f"\nno text changed; the cursor moved to r{cur[0]} c{cur[1]}"
                 else:
                     head += "\nno visible change on screen"
@@ -215,7 +215,7 @@ class Adapter:
             return (text, True) if r["error"] else text
         if name == "terminal_control":
             if a.get("force") and not self.args.allow_force:
-                # E9: an agent told "only when the user asked" forced anyway; human takeover must hold
+                # seen in evaluation: an agent told "only when the user asked" forced anyway; human takeover must hold
                 raise atermon.AtermonError("unauthorized", "force is disabled in this adapter: someone (often the "
                                            "human) holds control on purpose; wait, or ask the user to release it")
             fn = c.acquire if a["action"] == "acquire" else c.release

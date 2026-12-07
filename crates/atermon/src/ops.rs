@@ -746,7 +746,7 @@ pub(super) fn app_save(a: AppSave) -> Result<Value, ErrorBody> {
     } else {
         new
     };
-    // say what actually changed: a model re-saved an identical definition 31 times while "fixing" it (E10)
+    // say what actually changed: a model re-saved an identical definition 31 times while "fixing" it (operations experiments)
     let old = apps::load(&a.app, true).ok();
     let mut changed: Vec<String> = Vec::new();
     for (k, v) in &prof.ops {
