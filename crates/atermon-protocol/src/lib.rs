@@ -557,6 +557,13 @@ pub struct ObserveParams {
     /// Also return the observation as compact text (`view`), the form meant for language models.
     #[serde(default)]
     pub render: bool,
+    /// How much `view` shows: `brief` (rows only), `normal` (rows and elements) or `full` (also every
+    /// styled run). Default: `brief` for a plain command line with no elements, else `normal`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+    /// Limit `view` to rows `[top, bottom]` (inclusive) and the elements that touch them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rows: Option<[u16; 2]>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -582,6 +589,10 @@ pub struct Observation {
     /// Kernel: the PTY has echo off in canonical mode (typical of a password prompt). Absent: unknown.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hidden_input: Option<bool>,
+    /// The non-blank run of cells under a visible cursor, for apps whose selection is the cursor (w3m,
+    /// less, editors). Physical: the cells, not a claim about what they mean.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor_word: Option<String>,
     /// Every row (absent in a `since_last` reply that has a base).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<Vec<String>>,

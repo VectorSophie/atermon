@@ -92,7 +92,7 @@ event     {"event": "output", "session": "s1", ...}
 | `session.detach` | `session` | `{}` |
 | `input` | `session`, exactly one of `text`, `keys[]`, `paste`, `bytes` (base64); `expect_revision?`, `target?` | `revision`, `written` |
 | `mouse` | `session`, `action` (`press`, `release`, `move`, `click`), `button`, `row` and `col` or `target`, `mods[]`, `expect_revision?` | `revision`, `written` |
-| `observe` | `session`, `since_last` (false), `spans` (false), `history?`, `render` (false) | Observation (section 4a) |
+| `observe` | `session`, `since_last` (false), `spans` (false), `history?`, `render` (false), `detail?`, `rows?` | Observation (section 4a) |
 | `find` | `session`, exactly one of `text`, `regex`, `highlighted: true` | `revision`, `matches[]` (Elements with refs), `ambiguous` |
 | `control.acquire` | `session`, `force` | `controller` |
 | `control.release` | `session`, `force` | `controller` |
@@ -179,6 +179,8 @@ Capabilities: `observe`, `find`, `input.target`, `mouse.click`.
 every client gets the same answer. **Observation**:
 - `session`, `revision`, `cols`, `rows`, `cursor`, `cursor_style?` (block, bar, underline,
   block_hollow), `modes`, `title`, `exited`, `engine`;
+- `cursor_word?`: the run of non-blank cells under a visible cursor (`physical`: cell contents only,
+  no claim that the app treats it as a word or a selection);
 - `hidden_input?`: the PTY has echo off in canonical mode, which is typical of a password prompt
   (kernel termios; absent when unknown);
 - `text[]`: every row, as in a Snapshot;
@@ -189,7 +191,14 @@ every client gets the same answer. **Observation**:
   `bold`, `dim`, `italic`, `underline` (single, double, curly, dotted, dashed), `strike`, `overline`,
   `inverse`, `invisible`, `blink`, `link` (OSC 8 URI). Fields an engine cannot report are absent;
 - `history?` (`history: N`): up to N scrollback lines above the screen, oldest first;
-- `view?` (`render: true`): the observation as compact text for language models;
+- `view?` (`render: true`): the observation as compact text for language models. Added in R4, both
+  optional and affecting only `view`:
+  - `detail`: `brief` (rows only; a full screen without row numbers; no elements), `normal`
+    (rows plus elements), `full` (normal plus each row's styled runs). Absent: `brief` for a
+    normal-screen session with no elements, otherwise `normal`. Any other value is `bad_request`.
+  - `rows: [top, bottom]` (inclusive, zero-based): the view shows only those rows and the elements in
+    them, and says so. The structured fields are unaffected.
+  - With `since_last`, the view's header states that rows it does not list are unchanged;
 - `since_last: true`: compared with this connection's previous `observe` of the session, `text` is
   replaced by `base_revision` and `changes[]` (`row`, `text`), and `elements` lists only new ones. If
   the size changed, or there is no previous observation, the reply is complete.

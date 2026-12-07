@@ -1,0 +1,24 @@
+{"dir": "e9-qwen4", "model": "Qwen4-35B-A3B", "task": "dialog-checklist", "cond": "full", "rep": 0, "heldout": false, "success": true, "defects": ["fused_clicks"]}
+{"dir": "e9-qwen4", "model": "Qwen4-35B-A3B", "task": "w3m-link", "cond": "full", "rep": 0, "heldout": false, "success": false, "defects": ["quiet_race_possible"]}
+{"dir": "e9-qwen4", "model": "Qwen4-35B-A3B", "task": "dialog-checklist", "cond": "full", "rep": 1, "heldout": false, "success": true, "defects": ["fused_clicks"]}
+{"dir": "e9-qwen4", "model": "Qwen4-35B-A3B", "task": "mc-copy", "cond": "full", "rep": 1, "heldout": false, "success": true, "defects": ["quiet_race_possible"]}
+{"dir": "e9-qwen4", "model": "Qwen4-35B-A3B", "task": "w3m-link", "cond": "full", "rep": 1, "heldout": false, "success": false, "defects": ["quiet_race_possible"]}
+{"dir": "e9-qwen4", "model": "Qwen4-35B-A3B", "task": "dialog-checklist", "cond": "full", "rep": 2, "heldout": false, "success": true, "defects": ["fused_clicks"]}
+{"dir": "e9-coder", "model": "Qwen3-Coder-30B-A3B", "task": "vim-edit", "cond": "full", "rep": 2, "heldout": false, "success": false, "defects": ["adapter_crash"]}
+{"dir": "e9-r2-qwen4", "model": "Qwen4-35B-A3B", "task": "dialog-checklist", "cond": "full", "rep": 0, "heldout": false, "success": true, "defects": ["fused_clicks"]}
+{"dir": "e9-r2-qwen4", "model": "Qwen4-35B-A3B", "task": "vim-edit", "cond": "full", "rep": 0, "heldout": false, "success": true, "defects": ["quiet_race_possible"]}
+{"dir": "e9-r2-qwen4", "model": "Qwen4-35B-A3B", "task": "w3m-link", "cond": "full", "rep": 0, "heldout": false, "success": true, "defects": ["quiet_race_possible"]}
+{"dir": "e9-r2-qwen4", "model": "Qwen4-35B-A3B", "task": "ncdu-largest", "cond": "full", "rep": 0, "heldout": true, "success": false, "defects": ["dropped_input"]}
+{"dir": "e9-r2-qwen4", "model": "Qwen4-35B-A3B", "task": "dialog-checklist", "cond": "full", "rep": 1, "heldout": false, "success": true, "defects": ["fused_clicks"]}
+{"dir": "e9-r2-qwen4", "model": "Qwen4-35B-A3B", "task": "ncdu-largest", "cond": "full", "rep": 1, "heldout": true, "success": false, "defects": ["dropped_input"]}
+{"dir": "e9-r2-qwen4", "model": "Qwen4-35B-A3B", "task": "tig-history", "cond": "full", "rep": 2, "heldout": true, "success": true, "defects": ["quiet_race_possible"]}
+{"dir": "e9-r2-qwen4", "model": "Qwen4-35B-A3B", "task": "less-search", "cond": "full", "rep": 2, "heldout": true, "success": true, "defects": ["quiet_race_possible"]}
+{"dir": "e9-r2-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "dialog-checklist", "cond": "full", "rep": 0, "heldout": false, "success": false, "defects": ["fused_clicks"]}
+{"dir": "e9-r2-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "fzf-pick", "cond": "full", "rep": 0, "heldout": false, "success": true, "defects": ["quiet_race_possible"]}
+{"dir": "e9-r2-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "whiptail-radio", "cond": "full", "rep": 0, "heldout": true, "success": true, "defects": ["quiet_race_possible"]}
+{"dir": "e9-r2-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "lazygit-stage", "cond": "full", "rep": 1, "heldout": false, "success": true, "defects": ["quiet_race_possible"]}
+{"dir": "e9-r2-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "mc-copy", "cond": "full", "rep": 1, "heldout": false, "success": true, "defects": ["quiet_race_possible"]}
+{"dir": "e9-r2-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "nano-append", "cond": "full", "rep": 1, "heldout": true, "success": false, "defects": ["adapter_crash"]}
+{"dir": "e9-r2-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "dialog-checklist", "cond": "full", "rep": 2, "heldout": false, "success": false, "defects": ["quiet_race_possible"]}
+{"dir": "e9-r2-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "mc-copy", "cond": "full", "rep": 2, "heldout": false, "success": false, "defects": ["quiet_race_possible"]}
+{"dir": "e9-r2-ds", "model": "deepseek-v4.1-flash-coder-iq2xxs", "task": "tig-history", "cond": "full", "rep": 2, "heldout": true, "success": true, "defects": ["dropped_input", "quiet_race_possible"]}

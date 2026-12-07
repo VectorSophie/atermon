@@ -6,11 +6,12 @@ atermon daemon. Stdio transport, newline-delimited JSON-RPC, Python stdlib only.
 It adds no observation logic of its own: views, refs, guards and diffs come from the daemon, so the CLI,
 SDK, browser and this adapter agree. It holds one daemon connection, so refs stay valid between calls.
 
-usage: atermon_mcp.py [--socket PATH | --ssh HOST | --url SHARE_OR_WEB_URL] [--allow-launch]
+usage: atermon_mcp.py [--socket PATH | --ssh HOST | --url SHARE_OR_WEB_URL] [--allow-launch] [--allow-force]
+                     [--transcript FILE]
   --url with a share link limits the agent to that session (and to viewing, for a view-only share).
   --allow-launch adds terminal_launch / terminal_stop. Without it the agent cannot start programs.
 """
-import argparse, json, os, sys, traceback
+import argparse, json, os, sys, time, traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "sdk", "python"))
@@ -33,14 +34,28 @@ def tool(name, desc, props, required=(), write=False, launch=False):
 
 
 SESSION = {"type": "string", "description": "session name or id (see terminal_sessions)"}
+HINTS = {  # what an agent should do next; never "retry the same thing"
+    "stale": "the screen changed under that target: observe again and decide again",
+    "ambiguous": "several matches: use a ref from terminal_find, or add nth",
+    "not_found": "not on the screen now: observe again",
+    "not_controller": "someone else (often the human) holds input control: wait or ask the user; do not force",
+    "controlled": "someone else (often the human) holds input control: wait or ask the user to release it",
+    "exited": "the application has exited",
+    "unknown key": "keys are key names (enter, down, ctrl+c, f5, a); type strings with {\"text\": \"...\"}",
+}
 TOOLS = [
     tool("terminal_sessions", "List terminal sessions: name, command, size, who holds input control.", {}),
     tool("terminal_observe",
          "Read a terminal screen: numbered rows of text, then elements with refs (@N) such as highlights "
          "(background differs: often the selected item), boxes, key hints, checkboxes, links and prompts. Each "
          "element says how it was found: derived (exact from cell styles/glyphs), heuristic (text pattern), app "
-         "(the application declared it). since_last=true returns only rows changed since your previous observe.",
+         "(the application declared it). since_last=true returns only rows changed since your previous observe. "
+         "detail: brief (rows only), normal (rows and elements), full (also every styled run: exact colours and "
+         "attributes); default brief for a plain command line, normal for full-screen apps. rows=[top, bottom] "
+         "shows only that region: use it with detail=full to inspect part of a busy screen. Row numbers are screen rows counted from 0, not the application's own line numbers.",
          {"session": SESSION, "since_last": {"type": "boolean"},
+          "detail": {"type": "string", "enum": ["brief", "normal", "full"]},
+          "rows": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
           "history": {"type": "integer", "description": "also include up to N scrollback lines"}}, ["session"]),
     tool("terminal_find",
          "Locate text on the screen. Returns matches with refs usable in terminal_act; says when ambiguous.",
@@ -50,10 +65,10 @@ TOOLS = [
          {"session": SESSION, "steps": {"type": "array", "items": {"type": "object"}},
           "observe": {"type": "boolean", "description": "default true"}}, ["session", "steps"], write=True),
     tool("terminal_control",
-         "Take or give back exclusive input control of a session. Taking it from a human needs force and "
-         "should be done only when the user asked for it.",
-         {"session": SESSION, "action": {"type": "string", "enum": ["acquire", "release"]},
-          "force": {"type": "boolean"}}, ["session", "action"], write=True),
+         "Take or give back exclusive input control of a session (so nobody else types into it while you work). "
+         "If someone else holds control, you cannot take it: wait, or ask the user to release it.",
+         {"session": SESSION, "action": {"type": "string", "enum": ["acquire", "release"]}},
+         ["session", "action"], write=True),
     tool("terminal_launch", "Start a program in a new terminal session.",
          {"argv": {"type": "array", "items": {"type": "string"}}, "name": {"type": "string"},
           "cwd": {"type": "string"}, "cols": {"type": "integer"}, "rows": {"type": "integer"}},
@@ -69,7 +84,7 @@ class NoMethod(Exception):
 
 class Adapter:
     def __init__(self, args):
-        self.args, self.c, self.launched = args, None, set()
+        self.args, self.c, self.launched, self.cursor = args, None, set(), {}
 
     def client(self):
         if self.c is None:
@@ -85,10 +100,16 @@ class Adapter:
                 continue  # view-only credential: no input tools at all
             if t["launch"] and (not self.args.allow_launch or scope.get("session")):
                 continue  # launching is separate from session access
-            out.append({k: t[k] for k in ("name", "description", "inputSchema")})
+            t = {k: t[k] for k in ("name", "description", "inputSchema")}
+            if t["name"] == "terminal_control" and self.args.allow_force:
+                t = json.loads(json.dumps(t))
+                t["inputSchema"]["properties"]["force"] = {
+                    "type": "boolean", "description": "take control from whoever holds it; only when the user asked"}
+            out.append(t)
         return out
 
     def view(self, obs):
+        self.cursor[obs["session"]] = (obs["cursor"]["row"], obs["cursor"]["col"])
         v = obs["view"]
         if obs.get("hidden_input"):
             v += ("NOTE: the terminal is not echoing input (likely a password prompt). Do not type secrets; ask "
@@ -106,7 +127,7 @@ class Adapter:
             return "\n".join(rows) or "no sessions"
         if name == "terminal_observe":
             return self.view(c.observe(s, since_last=a.get("since_last", False), history=a.get("history"),
-                                       render=True))
+                                       render=True, detail=a.get("detail"), rows=a.get("rows")))
         if name == "terminal_find":
             r = c.find(s, text=a.get("text"), regex=a.get("regex"), highlighted=a.get("highlighted", False))
             lines = [f"{m['ref']} r{m['row']} c{m['col']} {m['text']!r}" + (f" bg={m['bg']}" if m.get("bg") else "")
@@ -115,16 +136,37 @@ class Adapter:
             return UNTRUSTED + "\n".join([head] + lines)
         if name == "terminal_act":
             r = c.act(s, a["steps"], observe=a.get("observe", True))
-            head = f"completed {r['completed']}/{r['steps']} steps"
+            # delivery, not success: a held target proves what the screen showed when input was written
+            head = (f"delivered {r['completed']}/{r['steps']} steps to the terminal (targets matched when sent). "
+                    "Whether the app did what you meant is only visible in the screen changes")
             if r["error"]:
                 e = r["error"]
-                head += f"; step {r['completed'] + 1} failed: {e['code']}: {e['message']}"
+                k = r["completed"] + 1
+                part = (f"step {k}'s {' and '.join(e['sent'])} WAS sent, then the step failed"
+                        if e.get("sent") else f"step {k} was NOT sent")
+                head = (f"delivered {r['completed']}/{r['steps']} steps; {part} "
+                        f"and later steps were skipped: {e['code']}: {e['message']}")
                 if e.get("data"):
                     head += f" {json.dumps(e['data'])}"
-            return head + ("\n" + self.view(r["observation"]) if "observation" in r else "")
+                hint = HINTS.get("unknown key" if "unknown key" in e["message"] else e["code"])
+                if hint:
+                    head += f"\nnext: {hint}"
+            o = r.get("observation")
+            if o and o.get("changes") == [] and not o.get("elements") and not o.get("removed"):
+                cur = (o["cursor"]["row"], o["cursor"]["col"])
+                if self.cursor.get(o["session"], cur) != cur:  # E9 w3m: the cursor is the selection there
+                    head += f"\nno text changed; the cursor moved to r{cur[0]} c{cur[1]}"
+                else:
+                    head += "\nno visible change on screen"
+            text = head + ("\n" + self.view(o) if o else "")
+            return (text, True) if r["error"] else text
         if name == "terminal_control":
+            if a.get("force") and not self.args.allow_force:
+                # E9: an agent told "only when the user asked" forced anyway; human takeover must hold
+                raise atermon.AtermonError("unauthorized", "force is disabled in this adapter: someone (often the "
+                                           "human) holds control on purpose; wait, or ask the user to release it")
             fn = c.acquire if a["action"] == "acquire" else c.release
-            got = fn(s, force=a.get("force", False)) if a["action"] == "acquire" else fn(s)
+            got = fn(s, force=bool(a.get("force"))) if a["action"] == "acquire" else fn(s)
             return f"controller is now client {got} (you are client {c.client_id})"
         if name == "terminal_launch":
             sid = c.create(a["argv"], name=a.get("name"), cwd=a.get("cwd"), cols=a.get("cols"), rows=a.get("rows"))
@@ -156,10 +198,21 @@ class Adapter:
         if m == "tools/call":
             try:
                 text, err = self.call(p["name"], p.get("arguments") or {}), False
+                if isinstance(text, tuple):
+                    text, err = text
             except atermon.AtermonError as e:
                 text, err = f"{e.code}: {e.message}" + (f" {json.dumps(e.data)}" if e.data else ""), True
+                if e.code in HINTS:
+                    text += f"\nnext: {HINTS[e.code]}"
             except (ConnectionError, OSError) as e:
                 self.c, text, err = None, f"daemon connection failed: {e}", True
+            except (KeyError, TypeError, ValueError) as e:  # bad arguments are the model's to fix: a tool error
+                traceback.print_exc()
+                text, err = f"bad_arguments: {'missing ' if isinstance(e, KeyError) else ''}{e}; see the tool's schema", True
+            if self.args.transcript:  # opt-in: it contains screen content
+                with open(self.args.transcript, "a", encoding="utf-8") as f:
+                    f.write(json.dumps({"t": round(time.time(), 3), "tool": p["name"], "arguments": p.get("arguments"),
+                                        "isError": err, "result": text}, ensure_ascii=False) + "\n")
             return {"content": [{"type": "text", "text": text}], "isError": err}
         raise NoMethod(m)
 
@@ -170,6 +223,9 @@ def main():
     ap.add_argument("--ssh")
     ap.add_argument("--url")
     ap.add_argument("--allow-launch", action="store_true")
+    ap.add_argument("--allow-force", action="store_true",
+                    help="let the agent take input control from whoever holds it (off: human takeover always wins)")
+    ap.add_argument("--transcript", help="append every tool call and its result (screen content!) to this file")
     ad = Adapter(ap.parse_args())
     for line in sys.stdin:
         if not line.strip():

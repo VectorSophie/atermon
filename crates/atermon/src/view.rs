@@ -67,6 +67,19 @@ impl Row {
     }
 }
 
+/// The non-blank run of cells containing (row, col), if that cell is not blank.
+pub fn word_at(g: &Grid, row: u16, col: u16) -> Option<String> {
+    let cells = &g.rows.get(row as usize)?.cells;
+    let i = cells.iter().position(|c| c.col <= col && col < c.col + c.width.max(1) as u16)?;
+    let blank = |c: &Cell| c.text.trim().is_empty();
+    if blank(&cells[i]) {
+        return None;
+    }
+    let a = cells[..i].iter().rposition(blank).map_or(0, |j| j + 1);
+    let b = cells[i..].iter().position(blank).map_or(cells.len(), |j| i + j);
+    Some(cells[a..b].iter().map(|c| c.text.as_str()).collect())
+}
+
 /// Effective background: what a reader sees behind the text (inverse swaps fg into the background).
 pub fn eff_bg(s: &Style) -> String {
     if s.inverse { format!("inv:{}", s.fg.as_deref().unwrap_or("fg")) } else { s.bg.clone().unwrap_or_default() }
@@ -474,14 +487,57 @@ fn describe(e: &Element) -> String {
 }
 
 /// Compact text for a language model: header, numbered rows, then elements.
-pub fn render(o: &p::Observation) -> String {
+/// Every set attribute of a style, compactly.
+fn style_str(st: &Style) -> String {
+    let mut v: Vec<String> = Vec::new();
+    for (k, c) in [("fg", &st.fg), ("bg", &st.bg), ("underline", &st.underline), ("ul-color", &st.underline_color)] {
+        if let Some(c) = c {
+            v.push(format!("{k}={c}"));
+        }
+    }
+    for (on, n) in [
+        (st.bold, "bold"),
+        (st.dim, "dim"),
+        (st.italic, "italic"),
+        (st.strike, "strike"),
+        (st.overline, "overline"),
+        (st.inverse, "inverse"),
+        (st.invisible, "invisible"),
+        (st.blink, "blink"),
+    ] {
+        if on {
+            v.push(n.into());
+        }
+    }
+    if let Some(l) = &st.link {
+        v.push(format!("link=<{l}>"));
+    }
+    v.join(" ")
+}
+
+/// `detail`: brief | normal | full (None = auto). `region`: only rows `[top, bottom]`.
+pub fn render(o: &p::Observation, detail: Option<&str>, region: Option<[u16; 2]>) -> String {
+    // auto: a plain command line with nothing structured on it stays plain text
+    let detail = detail.unwrap_or(if !o.modes.alt_screen && o.elements.is_empty() && o.removed.is_empty() {
+        "brief"
+    } else {
+        "normal"
+    });
+    let [top, bottom] = region.unwrap_or([0, u16::MAX]);
+    let inside = |r: u16| r >= top && r <= bottom;
     let mut s = format!("session {} rev {} {}x{}", o.session, o.revision, o.cols, o.rows);
+    if region.is_some() {
+        let _ = write!(s, " showing rows {top}-{}", bottom.min(o.rows.saturating_sub(1)));
+    }
     for (on, name) in [(o.modes.alt_screen, "alt-screen"), (o.modes.mouse_tracking, "mouse"), (o.exited, "EXITED")] {
         if on {
             let _ = write!(s, " {name}");
         }
     }
     let _ = write!(s, " cursor r{} c{}{}", o.cursor.row, o.cursor.col, if o.cursor.visible { "" } else { " hidden" });
+    if let Some(w) = &o.cursor_word {
+        let _ = write!(s, " on {:?}", w.chars().take(40).collect::<String>()); // E9: models miscount columns
+    }
     if !o.title.is_empty() {
         let _ = write!(s, " title {:?}", o.title);
     }
@@ -498,7 +554,13 @@ pub fn render(o: &p::Observation) -> String {
     let rows: Vec<(u16, &str)> = match (&o.text, &o.changes) {
         (Some(t), _) => t.iter().enumerate().map(|(i, r)| (i as u16, r.as_str())).collect(),
         (None, Some(c)) => {
-            let _ = writeln!(s, "-- {} rows changed since rev {} --", c.len(), o.base_revision.unwrap_or(0));
+            // say it: models read a missing row as "changed" (E9: "cheese is unchecked" when it was not)
+            let _ = writeln!(
+                s,
+                "-- {} rows changed since rev {} (rows not listed are unchanged) --",
+                c.len(),
+                o.base_revision.unwrap_or(0)
+            );
             c.iter().map(|c| (c.row, c.text.as_str())).collect()
         }
         _ => Vec::new(),
@@ -510,19 +572,38 @@ pub fn render(o: &p::Observation) -> String {
             *blank = 0;
         }
     };
-    for (r, t) in rows {
+    // brief full screens drop row numbers: a command line is read, rarely pointed at
+    let numbers = detail != "brief" || o.text.is_none();
+    for (r, t) in rows.into_iter().filter(|(r, _)| inside(*r)) {
         if t.is_empty() && o.text.is_some() {
             blank += 1;
             continue;
         }
         flush(&mut s, &mut blank);
-        let _ = writeln!(s, "{r:2}|{t}");
+        if numbers {
+            let _ = writeln!(s, "{r:2}|{t}");
+        } else {
+            let _ = writeln!(s, "{t}");
+        }
+        if let (true, Some(sp)) = (detail == "full", &o.spans) {
+            for (col, si, txt) in sp.rows.get(r as usize).into_iter().flatten() {
+                // ponytail: blank runs stay quoted; a "[N blank]" count measured no smaller (E9 verbosity)
+                if *si != 0 {
+                    let _ = writeln!(s, "   ~c{col} {:?} {}", txt, style_str(&sp.styles[*si]));
+                }
+            }
+        }
     }
     flush(&mut s, &mut blank);
-    if !o.elements.is_empty() || !o.removed.is_empty() {
+    if detail == "brief" {
+        return s;
+    }
+    let els: Vec<&Element> =
+        o.elements.iter().filter(|e| e.row <= bottom && e.row + e.height.unwrap_or(1).max(1) > top).collect();
+    if !els.is_empty() || !o.removed.is_empty() {
         s.push_str("-- elements --\n"); // evidence legend: docs and the MCP tool description
     }
-    for e in &o.elements {
+    for e in els {
         s.push_str(&describe(e));
         s.push('\n');
     }
@@ -661,5 +742,47 @@ pub mod tests {
         let sp = spans(&grid(&["ab cd"], &[(0, 3, 5)]));
         assert_eq!(sp.rows[0], vec![(0, 0, "ab ".to_string()), (3, 1, "cd".to_string())]);
         assert!(sp.styles[1].inverse);
+    }
+
+    #[test]
+    fn cursor_word() {
+        let g = grid(&["About | Pricing | x", ""], &[]);
+        assert_eq!(word_at(&g, 0, 10).as_deref(), Some("Pricing"));
+        assert_eq!(word_at(&g, 0, 5), None, "blank cell");
+        assert_eq!(word_at(&g, 1, 0), None);
+        let mut w = grid(&["", ""], &[]);
+        let cell = |col, width, t: &str| Cell { col, width, text: t.into(), ..Default::default() };
+        w.rows[0].cells = vec![cell(0, 1, "a"), cell(1, 2, "漢"), cell(3, 1, "x"), cell(4, 1, " ")];
+        assert_eq!(word_at(&w, 0, 2).as_deref(), Some("a漢x"), "the second column of a wide cell is that cell");
+    }
+
+    #[test]
+    fn detail_levels_and_region() {
+        let g = grid(&["$ ls", "a b", "", "menu", "> one", "  two"], &[(4, 0, 5)]);
+        let el = |els: Vec<Element>| {
+            els.into_iter().map(|mut e| {
+                e.id = "@1".into();
+                e
+            })
+        };
+        let mut o = p::Observation {
+            text: Some(g.rows.iter().map(Row::text).collect()),
+            rows: 6,
+            spans: Some(spans(&g)),
+            ..Default::default()
+        };
+        // a plain command line: auto is brief, no row numbers, no element section
+        let v = render(&o, None, None);
+        assert!(v.contains("\n$ ls\na b\n") && !v.contains("|") && !v.contains("elements"), "{v}");
+        o.elements = el(elements(&g)).collect();
+        o.modes.alt_screen = true;
+        let v = render(&o, None, None);
+        assert!(v.contains(" 4|> one") && v.contains("@1 highlight r4"), "{v}");
+        assert!(!v.contains("~c"), "normal has no style runs");
+        // full + region: only rows 4-5, with their styled runs, and the elements there
+        let v = render(&o, Some("full"), Some([4, 5]));
+        assert!(v.contains("showing rows 4-5") && !v.contains("$ ls") && v.contains("~c0 \"> one\" inverse"), "{v}");
+        assert!(render(&o, Some("normal"), Some([0, 1])).lines().all(|l| !l.contains("highlight")));
+        assert!(!render(&o, Some("brief"), None).contains("elements"));
     }
 }

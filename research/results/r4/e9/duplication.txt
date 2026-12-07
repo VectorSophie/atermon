@@ -1,0 +1,21 @@
+## ghostty
+
+| scenario | view | rows part | elements part | quoted element text |
+|---|---|---|---|---|
+| fzf | 111 | 77 | 31 | 2 |
+| dialog-radiolist | 361 | 201 | 157 | 19 |
+| whiptail-menu | 232 | 161 | 68 | 11 |
+| htop | 1251 | 881 | 367 | 107 |
+| mc | 890 | 890 | 0 | 0 |
+| mc-color | 890 | 890 | 0 | 0 |
+| vim-visual | 153 | 130 | 20 | 2 |
+| nvim-visual | 188 | 144 | 41 | 5 |
+| lazygit | 501 | 501 | 0 | 0 |
+| yazi | 523 | 390 | 130 | 37 |
+| helix | 141 | 95 | 43 | 6 |
+| btop | 926 | 926 | 0 | 0 |
+| w3m | 96 | 68 | 25 | 9 |
+| opencode-palette | 343 | 200 | 140 | 11 |
+| bash-ls | 614 | 614 | 0 | 0 |
+| python-repl | 119 | 119 | 0 | 0 |
+| adversarial-text | 182 | 86 | 93 | 7 |

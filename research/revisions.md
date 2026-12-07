@@ -111,3 +111,6 @@ Reference repositories, shallow clones in `~/atermon-lab/r3/refs` (outside the r
 |---|---|---|
 | tiktoken (token counts in E8) | 0.8.0, encodings o200k_base and cl100k_base | installed outside the repo (`~/atermon-lab/r1/.pylib`); proxies for "a modern LLM tokenizer", not any agent's own |
 | E8 apps (atermon-dev:r2) | fzf 0.44.1, dialog 1.3-20240101, whiptail 0.52.24, htop 3.3.0, mc 4.8.30, vim.basic, nvim 0.9.5, lazygit 0.44.1, yazi 0.4.2, helix 24.07, btop 1.3.0, w3m 0.5.3, opencode 1.19.6, bash 5.2, Python 3.12 | Ubuntu 24.04 packages / image build |
+| E9 models (local, lab GPU) | Qwen3-Coder-30B-A3B-Instruct-FP8, HF snapshot dcaee4d4dfc5ee71ad501f01f530e5652438fde0, served by our `atermon-vllm` (image `vllm/vllm-openai:qwen4`, sha256:63a160daa7b2…, loopback port 8015, tool parser qwen3_coder); Qwen4-35B-A3B from the lab's existing `shared-qwen4` server (same image; another project's container, used read-only) | local models only, by decision; no hosted model was called |
+| E9 apps (atermon-dev:r2) | as E8, plus ncdu 1.19, tig 2.5.8, nano 7.2, less 590, vim 9.1.0016 (vim.basic) | Ubuntu 24.04 packages |
+| E9 MCP clients | Claude Code 2.1.336, opencode 1.19.6, gemini-cli 0.72.0, codex-cli 0.173.0 | `research/experiments/e9-agent-eval/mcp_clients.sh` |
