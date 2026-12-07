@@ -406,6 +406,10 @@ class Client:
                 if extra:  # never drop what the caller asked for (E9: "count": 5 sent one key)
                     raise AtermonError("bad_request", f"unknown field(s) {sorted(extra)} in step {st!r}; to repeat "
                                        "a key, list it again: {'keys': ['down', 'down', 'down']}")
+                if "\n" in str(st.get("text", "")):  # an agent's "\n- item" joined nano's lines (Ctrl+J is Justify)
+                    raise AtermonError("bad_request", "typed text contains a newline, which the app receives as Ctrl+J "
+                                       "(in nano: Justify), not Enter: put {'keys': ['enter']} in its own step, or "
+                                       "use paste")
                 # one step may combine click, input and wait: done in that order, none dropped
                 # (E9 round 2: {"keys": [...], "wait": ...} waited, sent nothing and reported "delivered")
                 kw = {k: st[k] for k in ("text", "keys", "paste", "target", "expect_revision") if k in st}
