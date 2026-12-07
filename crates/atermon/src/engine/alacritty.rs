@@ -83,6 +83,15 @@ fn sgr_color(out: &mut String, c: Color, fg: bool) {
 }
 
 /// Palette index or RGB; terminal defaults (Foreground/Background/...) are `None`.
+/// A colour as a hashable key.
+fn ckey(c: Color) -> u64 {
+    match c {
+        Color::Named(n) => 1 << 32 | n as u64,
+        Color::Indexed(i) => 2 << 32 | i as u64,
+        Color::Spec(c) => 3 << 32 | (c.r as u64) << 16 | (c.g as u64) << 8 | c.b as u64,
+    }
+}
+
 fn acolor(c: Color) -> Option<String> {
     match c {
         Color::Named(n) if (n as usize) < 16 => Some((n as usize).to_string()),
@@ -166,10 +175,20 @@ impl Engine for Alacritty {
         if let Some(t) = self.l.0.lock().unwrap().1.take() {
             self.title = t;
         }
-        // ponytail: hash text+cursor+modes+title instead of alacritty's damage API; O(screen) per batch.
+        // ponytail: hash text+styles+cursor+modes+title instead of alacritty's damage API; O(screen) per batch.
+        // Styles count: a selection that moves by colour alone is a visible change (and must move the revision
+        // that guards input).
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
         (self.text(), self.cursor().row, self.cursor().col, self.t.mode().bits(), &self.title).hash(&mut h);
+        let g = self.t.grid();
+        for l in 0..self.t.screen_lines() {
+            let row = &g[Line(l as i32)];
+            for c in 0..self.t.columns() {
+                let cell = &row[Column(c)];
+                (ckey(cell.fg), ckey(cell.bg), cell.flags.bits()).hash(&mut h);
+            }
+        }
         let v = h.finish();
         std::mem::replace(&mut self.last, v) != v
     }
