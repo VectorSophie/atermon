@@ -1,6 +1,6 @@
 # R2 results (2026-12-04)
 
-Lab: `LAB`, image `atermon-dev:r2` (`dev/Dockerfile.r2`). Command: `dev/b.sh sh dev/full-suite.sh OUT`.
+Lab host, image `atermon-dev:r2` (`dev/Dockerfile.r2`). Command: `dev/b.sh sh dev/full-suite.sh OUT`.
 The binary was built once with both engines (`--features atermon/alacritty`), and `ATERMON_ENGINE` picks
 the engine at runtime. Versions: `research/revisions.md` (R2 section).
 

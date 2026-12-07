@@ -1,6 +1,6 @@
 # R0 findings (experiments)
 
-All experiments ran on `LAB` (x86_64 Linux) inside the `atermon-lab:r0` container (Ubuntu 24.04), as a non-root uid, with disposable working directories.
+All experiments ran on the lab host (x86_64 Linux) inside the `atermon-lab:r0` container (Ubuntu 24.04), as a non-root uid, with disposable working directories.
 
 **Reproduction:**
 - commands: `benchmarks/methodology.md`;

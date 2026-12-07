@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! `atermon attach`: this terminal becomes one more client of the session. Snapshot first, then the
 //! live stream (queries stripped: the host already answered them), raw keystrokes forwarded as input.
 //! Works over any transport the client supports (local socket, `--remote ssh://...`).

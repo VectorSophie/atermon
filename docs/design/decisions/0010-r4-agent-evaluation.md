@@ -16,7 +16,7 @@ The evaluation is E9, in `research/notes/agent-evaluation.md`.
 ## Decisions
 
 1. **Local models only.**
-   - E9 ran on models on the lab GPU: Qwen4-35B-A3B, Qwen3-Coder-30B-A3B, and DeepSeek V4.1 Flash through llama-local's llama.cpp build.
+   - E9 ran on models on the lab GPU: Qwen4-35B-A3B, Qwen3-Coder-30B-A3B, and DeepSeek V4.1 Flash through a separately installed llama.cpp build.
    - The harness refuses non-local endpoints, and no hosted model was called.
 
 2. **Three conditions, one harness.**

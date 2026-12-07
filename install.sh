@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
 # Install atermon from GitHub releases into ~/.local/bin, verifying the SHA-256 checksum.
 #   curl -fsSL https://github.com/VectorSophie/atermon/releases/download/TAG/install.sh | sh
 # env: ATERMON_VERSION (tag; default: the release this script came from, or `latest` from a checkout),

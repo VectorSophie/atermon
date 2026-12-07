@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Application profiles: what Atermon knows about one application, as an inspectable TOML file.
 //!
 //! A profile names the app's interface **states** (recognised from the screen) and its **operations**:

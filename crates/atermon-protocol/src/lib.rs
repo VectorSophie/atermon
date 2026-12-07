@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Atermon protocol v0 (`atermon/0`): message types shared by the host and every client.
 //!
 //! Wire format (see `spec/protocol.md`): one JSON object per line on a local socket,

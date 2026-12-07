@@ -52,7 +52,7 @@ Seven round-2 runs failed from these, three of them only "possible". On the fixe
 ## Method
 
 **Models**
-- All were local, on the lab GPUs: Qwen4-35B-A3B (the lab's `shared-qwen4` server), DeepSeek V4.1 Flash Coder IQ2_XXS (llama-local's llama.cpp build, single GPU), and Qwen3-Coder-30B-A3B (our vLLM, round 1 only).
+- All were local, on the lab GPUs: Qwen4-35B-A3B (the lab's shared server), DeepSeek V4.1 Flash Coder IQ2_XXS (a separately installed llama.cpp build, single GPU), and Qwen3-Coder-30B-A3B (our vLLM, round 1 only).
 - The harness refuses non-local endpoints. No hosted model was called.
 - Settings: temperature 0.6, at most 30 turns, a 600 s limit per run, and max_tokens 4096 (8192 for DeepSeek, whose reasoning tokens count against it).
 - Revisions are in `research/revisions.md`.
@@ -369,7 +369,7 @@ the evidence. They need a fresh held-out set before they can be evaluated.
 On the lab host, from `~/atermon-lab/r1`:
 
 ```sh
-# model servers: shared-qwen4 (8014, existing); DeepSeek: sh research/experiments/e9-agent-eval/ds-server.sh (GPU 0, 8042)
+# model servers: the shared Qwen4 server (8014, existing); DeepSeek: sh research/experiments/e9-agent-eval/ds-server.sh (GPU 0, 8042)
 E9_ROOT=/work/r1/e9-frozen E9_BIN=/work/r1/e9-frozen/atermon \
   sh research/experiments/e9-agent-eval/lab.sh r2-qwen4 --endpoint http://127.0.0.1:8014/v1 --model Qwen4-35B-A3B \
   --reps 3 --out /work/r1/e9-r2-qwen4

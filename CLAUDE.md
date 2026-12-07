@@ -65,7 +65,7 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 ## R4 additions (agent evaluation; ADR 0010, research/notes/agent-evaluation.md)
 
 - E9 (`research/experiments/e9-agent-eval/`): `harness.py` runs tasks × conditions (text, rich, full) × reps against an OpenAI-compatible **local** endpoint (it refuses others). `lab.sh NAME args` runs it on the host network. `summarize.py`, `analyze.py` (dev vs held-out, paired, bootstrap, failure causes) and `affected.py` (runs hit by frozen-code defects) process the results.
-- Local models only, by decision. Models on the lab: our `atermon-vllm` (Qwen3-Coder, GPU 0, port 8015), the lab's `shared-qwen4` (port 8014, use only), and DeepSeek V4.1 Flash on GPU 0 via `research/experiments/e9-agent-eval/ds-server.sh` (llama-local's llama-server, port 8042; llama-local's own config untouched). GPU 0 fits one of vLLM or DeepSeek at a time.
+- Local models only, by decision. Models on the lab: our `atermon-vllm` (Qwen3-Coder, GPU 0, port 8015), the lab's shared Qwen4 server (port 8014, use only), and DeepSeek V4.1 Flash on GPU 0 via `research/experiments/e9-agent-eval/ds-server.sh` (a separately installed llama-server, port 8042; its config untouched). GPU 0 fits one of vLLM or DeepSeek at a time.
 - Held-out tasks (`heldout=True`) are evaluation evidence: never change the adapter, prompts or hints because of them. Bugs they reveal get fixed, then measured in a labelled addendum.
 - Round 2 ran on a frozen copy (`e9-frozen/`, run with `E9_ROOT`/`E9_BIN`); the fixed copy is `e9-fixed/`. Results are in `research/results/r4/`.
 - `observe` `detail` (brief, normal, full) and `rows` (region), and `cursor_word`. The MCP adapter's `--allow-force` (off: an agent cannot take control from a human) and `--transcript FILE`.
@@ -91,7 +91,7 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 - E10 (`research/experiments/e10-operations/`): `agent.py` (local models; teach/reuse/lowlevel), `select_bench.py` (C), `demo_bench.py` (D), `reuse.sh` (E), `dev/footprint.sh` (F), `unseen.py` (G, frozen before running), `profiles_check.py`. Results in `research/results/r6/`; spend in `research/results/r6/resources.md`.
 - Claude Code lab setup: `vllm-internal.sh` (Qwen3-Coder on internal network `atermon-r6-net`, API key file 0600) and `claude-box.sh` (`atermon-r6-claude`, no internet route; binary installed with `docker cp`). Reach it with `docker exec -i atermon-r6-claude atermon bridge` (MCP `--command`).
 
-Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Cargo.toml crates sdk tests | ssh LAB 'tar xf - -C ~/atermon-lab/r1'`):
+Build and test on the lab host (LAB: its name is in the maintainer's local notes, not in the repo), from `~/atermon-lab/r1` (sync with `tar cf - Cargo.toml crates sdk tests | ssh LAB 'tar xf - -C ~/atermon-lab/r1'`):
 - `./b.sh cargo test --workspace --features atermon/alacritty`
 - `./b.sh sh -c 'ATERMON_BIN=target/debug/atermon python3 tests/integration.py'`
 - `./b.sh sh -c 'ATERMON_BIN=target/release/atermon python3 tests/compat.py out.json'`

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Atermon View: other representations of the engine's authoritative screen state, computed in the
 //! host so every client (CLI, SDK, MCP, browser) gets the same answer. No LLM, no vision model, no
 //! per-application parsers. Every element says how it was found (`evidence`, see `p::Element`).

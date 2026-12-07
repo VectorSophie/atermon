@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Running application operations (`app.run`) and feedback-driven navigation (`select`).
 //!
 //! Every step goes through this connection's own request handler or session calls, so an operation can do

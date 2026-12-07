@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! One session = one PTY + one child + one engine, owned by a single actor thread.
 //! Everything that reads or changes session state goes through the actor, so a snapshot and the
 //! output stream that follows it are always consistent, and revision checks cannot race publishing.

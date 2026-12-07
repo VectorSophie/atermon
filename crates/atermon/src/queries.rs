@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Terminal queries an application sends, which the host's engine already answers. Stripped from the
 //! output streamed to renderer clients so their terminals don't answer a second time (research: "the host must
 //! not forward a client's answers"). Patterns come from the terminal query census (research/experiments/e1-traces).
