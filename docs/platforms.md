@@ -22,8 +22,8 @@ Only these places differ. The protocol, engines, WebSocket server and browser cl
 | place | Unix | Windows |
 |---|---|---|
 | local transport | Unix socket, 0700 directory, peer uid checked | loopback TCP on a random port. `%LOCALAPPDATA%\atermon\endpoint` holds the address and a local token, which `hello` must present (`Trust::LocalToken`). The file is protected by the profile directory's ACL. |
-| autostart | `setsid` | `DETACHED_PROCESS`, plus the standard handles marked non-inheritable, so the daemon does not hold a caller's pipes open |
-| signals | `kill(2)` | TERM, KILL and HUP terminate the process (`TerminateProcess`); other signals are refused with `unsupported` |
+| autostart | `setsid` | `DETACHED_PROCESS`, plus the standard handles marked non-inheritable, so the daemon does not hold a caller's pipes open. The new process group ignores Ctrl+C, and children inherit that, so the daemon restores it at startup: `send ctrl+c` interrupts apps (since 0.1.1) |
+| signals | `kill(2)` | TERM, KILL and HUP terminate the process (`TerminateProcess`); other signals are refused with `unsupported`. Like `kill PID`, this ends only the session's own process: programs it started keep the console open until `rm`, which closes it and ends them. To interrupt, `send NAME ctrl+c` |
 | `attach` | termios raw mode | console modes with VT input and output; size from the console buffer |
 | `inspect` | `tcgetpgrp`, termios | null fields (as documented: hints, not guarantees) |
 
@@ -34,8 +34,14 @@ needs no new code beyond reading the endpoint file.
 
 **ConPTY.** portable-pty drives ConPTY. ConPTY re-renders the console instead of passing the application's bytes
 through, so the engine sees ConPTY's output. Tested: cmd.exe, vim, typing, waits, observe, find, guarded act,
-attach inside a session (a real console), sharing over WebSocket, the MCP adapter.
+attach inside a session (a real console), sharing over WebSocket, the MCP adapter, Ctrl+C, and the applications in
+`tests/app_tasks.py` (PowerShell 5.1, Microsoft Edit, netsh, Neovim, Git, npm, Node and Python debuggers).
 Not yet characterised: mouse modes and the kitty keyboard protocol through ConPTY.
+
+Seen in applications, not caused by Atermon (the same input reaches Python's `input()` and Neovim intact):
+Microsoft Edit 1.2.1 drops some typed symbols (`✓`, arrows, emoji) while keeping Hangul, Han and accented
+letters; Python 3.13's new REPL keeps a half-typed line after Ctrl+C (the basic REPL clears it). `select` in
+PSReadLine's completion grid stops with `ambiguous`, because the item is also on the command line.
 
 **Engine.** libghostty-vt builds with Zig. The Windows CI job tries the libghostty-vt build without blocking on it.
 Until it has passed and been checked, Windows releases use alacritty_terminal: it has no mode-aware kitty-keyboard
