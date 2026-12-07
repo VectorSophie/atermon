@@ -21,6 +21,8 @@ pub enum ProfileCmd {
     },
     /// Add a profile file as an untrusted candidate (review it, then `trust` it)
     Install { file: std::path::PathBuf },
+    /// Validate a profile file and show what it can do, without installing it
+    Check { file: std::path::PathBuf },
     /// Promote a candidate to installed, after showing what it can do
     Trust {
         name: String,
@@ -73,6 +75,14 @@ pub fn profile(cmd: ProfileCmd) -> Res {
                 p.app.name
             );
         }
+        ProfileCmd::Check { file } => {
+            let p = apps::parse(&std::fs::read_to_string(&file)?).map_err(|e| format!("{}: {e}", file.display()))?;
+            summary(&p);
+            println!(
+                "
+valid; not installed"
+            );
+        }
         ProfileCmd::Trust { name, yes } => {
             let p = apps::load(&name, true)?;
             summary(&p);
@@ -120,12 +130,14 @@ fn summary(p: &apps::Profile) {
             .steps
             .iter()
             .filter_map(|s| s.exec.as_ref().or(s.check.as_ref().map(|c| &c.exec)))
+            .filter(|a| !a.is_empty()) // file checks run nothing
             .map(|a| a.join(" "))
             .collect();
         println!(
-            "  {n:<12} {:<11} {} steps{}  {}",
+            "  {n:<12} {:<11} {} steps, verifies: {}{}  {}",
             op.effect.name(),
             op.steps.len(),
+            apps::verifies(op),
             if cmds.is_empty() { String::new() } else { format!(", runs: {}", cmds.join("; ")) },
             op.description
         );

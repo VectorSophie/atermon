@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Application operations (R6): profiles, trust, availability, guarded execution, select, demonstrations.
+"""Application operations: profiles, trust, availability, guarded execution, select, demonstrations.
 
 usage: ATERMON_BIN=target/debug/atermon python3 tests/apps.py   (Linux, macOS, Windows; private endpoint and profile dir)
 """
@@ -155,6 +155,17 @@ def t_select_misleading_and_wrapping():
         assert c.select(s, "one", nth=1)["ok"]
         c.remove(s)
 
+
+
+
+def t_profile_check():
+    out = cli("profile", "check", os.path.join(HERE, "..", "profiles", "vim.toml"))
+    assert "add_line" in out and "verifies: external" in out and "valid; not installed" in out, out
+    assert "vim" not in cli("profile", "list").split(), "check must not install"
+    bad = os.path.join(TMP, "bad.toml")
+    with open(bad, "w") as f:
+        f.write('[app]\nname = "x"\nprograms = ["x"]\n[ops.o]\ndescription = "o"\neffect = "navigate"\nsteps = [{ keys = ["nosuchkey"] }]\n')
+    assert "nosuchkey" in cli("profile", "check", bad, rc=1)
 
 
 def t_outline():
@@ -363,6 +374,7 @@ if __name__ == "__main__":
         ("preconditions send nothing; arguments are validated", t_preconditions_and_args),
         ("destructive operations need confirm on every call", t_destructive_needs_confirm),
         ("select: misleading highlights, wrapping lists, ambiguity", t_select_misleading_and_wrapping),
+        ("profile check: validates and summarises without installing", t_profile_check),
         ("outline: panels, focus labelled by evidence, available operations", t_outline),
         ("read and command operations; external verification", t_read_and_command_ops),
         ("learn: a demonstration becomes a candidate op", t_learn_from_demonstration),
