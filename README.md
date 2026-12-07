@@ -82,7 +82,7 @@ atermon.app("fzf").pick(item="charlie.py")    # the session running fzf
 
 ## Quick start
 
-The current release is `v0.1.0`, an **alpha**: the protocol, CLI, SDK, MCP tools and profile format may still
+The current release is `v0.1.1`, an **alpha**: the protocol, CLI, SDK, MCP tools and profile format may still
 change between releases (see [CHANGELOG](CHANGELOG.md)).
 
 ```sh
