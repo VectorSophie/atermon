@@ -1066,14 +1066,12 @@ steps = [
                     focus: vec![],
                     rev: 0,
                     attributed: None,
-                    attributed: None,
                 },
                 DemoEvent {
                     step: Step { keys: Some(vec!["enter".into()]), ..Default::default() },
                     before: vec![format!("> {t}")],
                     focus: vec![],
                     rev: 0,
-                    attributed: None,
                     attributed: None,
                 },
             ]

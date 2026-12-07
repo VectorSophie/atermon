@@ -242,7 +242,7 @@ def t_record_slow_and_live_apps():
             r = c.record_stop(s, params={"item": "charlie"})
             assert any(step.get("select") == "{item}" for step in r["steps"]), (extra, r)
             eff = [i["effect"] for i in r["inputs"]]
-            assert eff[0].startswith("changed") and eff[1].startswith("changed"), (extra, eff)
+            assert eff[0].startswith("changed") and eff[1].startswith("changed"), (extra, st, r)
             assert eff[2].startswith("no change"), f"ignored key, ticking screen: not attributed {extra} {eff}"
             assert eff[3].startswith("changed"), (extra, eff)
             assert "chose charlie" in c.text(s)
