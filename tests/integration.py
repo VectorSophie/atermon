@@ -296,15 +296,17 @@ def t_limits():
         expect_error("limit", lambda: c.wait(s1, text="never", timeout=1))
         # an oversized message drops the connection instead of buffering it
         big = atermon.connect(sock)
-        big.t.send(b'{"id":1,"method":"hello","params":{"client":"' + b"x" * 100000 + b'"}}\n')
-        try:
+        try:  # macOS socket buffers are small: the drop can already break this send
+            big.t.send(b'{"id":1,"method":"hello","params":{"client":"' + b"x" * 100000 + b'"}}\n')
             big._read(timeout=3)
             raise AssertionError("oversized message was accepted")
-        except ConnectionError:
+        except (ConnectionError, BrokenPipeError):
             pass
         c.call("daemon.shutdown")
-    finally:
         d.wait(timeout=10)
+    finally:
+        if d.poll() is None:  # a failure above must not leave this daemon (and its sessions) running
+            d.kill()
 
 
 def t_cli_attach():
@@ -356,7 +358,14 @@ def t_slow_consumer_resync():
     lazy = atermon.connect(name="lazy")
     lazy.attach(s, output=True)
     c.input(s, text="seq 1 300000\r")
-    c.wait(s, regex=r"(?m)^300000$", timeout=30)
+    t = time.monotonic()
+    try:
+        c.wait(s, regex=r"(?m)^300000$", timeout=30)
+    except atermon.AtermonError:
+        info = c.info(s)
+        print(f"      after {time.monotonic() - t:.1f} s: revision {info['revision']}, last rows "
+              f"{c.text(s).splitlines()[-3:]}", flush=True)
+        raise
     c.input(s, text="echo after-flood\r")
     c.wait(s, regex=r"(?m)^after-flood$", timeout=10)
     kinds = collections_counter(lazy, 4000)
