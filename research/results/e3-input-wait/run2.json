@@ -1,0 +1,5829 @@
+[
+ {
+  "name": "bash-prompt",
+  "expect": "awaiting",
+  "note": "shell at prompt",
+  "samples": [
+   {
+    "quiet_ms": 1803,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 8,
+      "tid": 8,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 8,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 2104,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 8,
+      "tid": 8,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 8,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 2405,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 8,
+      "tid": 8,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 8,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 2706,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 8,
+      "tid": 8,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 8,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "bash-sleep",
+  "expect": "busy",
+  "note": "fg child sleeping, no output",
+  "samples": [
+   {
+    "quiet_ms": 803,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "sleep"
+    ],
+    "procs": [
+     {
+      "pid": 14,
+      "tid": 14,
+      "comm": "sleep",
+      "state": "S",
+      "pgrp": 14,
+      "cpu": 0,
+      "wchan": "hrtimer_nanosleep",
+      "sys": 230,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 1104,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "sleep"
+    ],
+    "procs": [
+     {
+      "pid": 14,
+      "tid": 14,
+      "comm": "sleep",
+      "state": "S",
+      "pgrp": 14,
+      "cpu": 0,
+      "wchan": "hrtimer_nanosleep",
+      "sys": 230,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 1405,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "sleep"
+    ],
+    "procs": [
+     {
+      "pid": 14,
+      "tid": 14,
+      "comm": "sleep",
+      "state": "S",
+      "pgrp": 14,
+      "cpu": 0,
+      "wchan": "hrtimer_nanosleep",
+      "sys": 230,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 1707,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "sleep"
+    ],
+    "procs": [
+     {
+      "pid": 14,
+      "tid": 14,
+      "comm": "sleep",
+      "state": "S",
+      "pgrp": 14,
+      "cpu": 0,
+      "wchan": "hrtimer_nanosleep",
+      "sys": 230,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "bash-cpu-silent",
+  "expect": "busy",
+  "note": "fg child burning CPU, no output",
+  "samples": [
+   {
+    "quiet_ms": 1104,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 20,
+      "tid": 20,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 20,
+      "cpu": 109,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 30,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 1406,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 20,
+      "tid": 20,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 20,
+      "cpu": 140,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 31,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 1708,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 20,
+      "tid": 20,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 20,
+      "cpu": 170,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 30,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 2010,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 20,
+      "tid": 20,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 20,
+      "cpu": 200,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 30,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "bash-bg-job-prompt",
+  "expect": "awaiting",
+  "note": "background job, shell at prompt",
+  "samples": [
+   {
+    "quiet_ms": 804,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 25,
+      "tid": 25,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 25,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1106,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 25,
+      "tid": 25,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 25,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1409,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 25,
+      "tid": 25,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 25,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1711,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 25,
+      "tid": 25,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 25,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "password-read-s",
+  "expect": "awaiting",
+  "note": "secret prompt, echo off",
+  "samples": [
+   {
+    "quiet_ms": 805,
+    "icanon": true,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 31,
+      "tid": 31,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 31,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1107,
+    "icanon": true,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 31,
+      "tid": 31,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 31,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1410,
+    "icanon": true,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 31,
+      "tid": 31,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 31,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1712,
+    "icanon": true,
+    "echo": false,
+    "fg_comms": [
+     "bash"
+    ],
+    "procs": [
+     {
+      "pid": 31,
+      "tid": 31,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 31,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": true,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "cat-stdin",
+  "expect": "awaiting",
+  "note": "canonical-mode line reader",
+  "samples": [
+   {
+    "quiet_ms": 806,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "cat"
+    ],
+    "procs": [
+     {
+      "pid": 37,
+      "tid": 37,
+      "comm": "cat",
+      "state": "S",
+      "pgrp": 37,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1109,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "cat"
+    ],
+    "procs": [
+     {
+      "pid": 37,
+      "tid": 37,
+      "comm": "cat",
+      "state": "S",
+      "pgrp": 37,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1412,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "cat"
+    ],
+    "procs": [
+     {
+      "pid": 37,
+      "tid": 37,
+      "comm": "cat",
+      "state": "S",
+      "pgrp": 37,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1715,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "cat"
+    ],
+    "procs": [
+     {
+      "pid": 37,
+      "tid": 37,
+      "comm": "cat",
+      "state": "S",
+      "pgrp": 37,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "net-accept",
+  "expect": "busy",
+  "note": "blocked on socket, not tty",
+  "samples": [
+   {
+    "quiet_ms": 1106,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 43,
+      "tid": 43,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 43,
+      "cpu": 0,
+      "wchan": "inet_csk_accept",
+      "sys": 288,
+      "arg0": 9,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 1410,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 43,
+      "tid": 43,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 43,
+      "cpu": 0,
+      "wchan": "inet_csk_accept",
+      "sys": 288,
+      "arg0": 9,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 1713,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 43,
+      "tid": 43,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 43,
+      "cpu": 0,
+      "wchan": "inet_csk_accept",
+      "sys": 288,
+      "arg0": 9,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 2017,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 43,
+      "tid": 43,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 43,
+      "cpu": 0,
+      "wchan": "inet_csk_accept",
+      "sys": 288,
+      "arg0": 9,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "python-repl-idle",
+  "expect": "awaiting",
+  "note": "REPL prompt",
+  "samples": [
+   {
+    "quiet_ms": 1808,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 48,
+      "tid": 48,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 48,
+      "cpu": 1,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 2112,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 48,
+      "tid": 48,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 48,
+      "cpu": 1,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 2415,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 48,
+      "tid": 48,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 48,
+      "cpu": 1,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 2719,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 48,
+      "tid": 48,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 48,
+      "cpu": 1,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "python-repl-compute",
+  "expect": "busy",
+  "note": "REPL evaluating",
+  "samples": [
+   {
+    "quiet_ms": 807,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 53,
+      "tid": 53,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 53,
+      "cpu": 82,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 30,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 1111,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 53,
+      "tid": 53,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 53,
+      "cpu": 112,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 30,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 1415,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 53,
+      "tid": 53,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 53,
+      "cpu": 143,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 31,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 1719,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 53,
+      "tid": 53,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 53,
+      "cpu": 173,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 30,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "python-input-after-work",
+  "expect": "awaiting",
+  "note": "script prompts after work",
+  "samples": [
+   {
+    "quiet_ms": 2800,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 58,
+      "tid": 58,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 58,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3104,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 58,
+      "tid": 58,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 58,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3409,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 58,
+      "tid": 58,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 58,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3713,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 58,
+      "tid": 58,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 58,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "python-sleep-then-input",
+  "expect": "busy",
+  "note": "script sleeping, will never read",
+  "samples": [
+   {
+    "quiet_ms": 1810,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 63,
+      "tid": 63,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 63,
+      "cpu": 0,
+      "wchan": "hrtimer_nanosleep",
+      "sys": 230,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 2114,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 63,
+      "tid": 63,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 63,
+      "cpu": 0,
+      "wchan": "hrtimer_nanosleep",
+      "sys": 230,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 2419,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 63,
+      "tid": 63,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 63,
+      "cpu": 0,
+      "wchan": "hrtimer_nanosleep",
+      "sys": 230,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 2723,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 63,
+      "tid": 63,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 63,
+      "cpu": 0,
+      "wchan": "hrtimer_nanosleep",
+      "sys": 230,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "node-repl-idle",
+  "expect": "awaiting",
+  "note": "libuv epoll on stdin",
+  "samples": [
+   {
+    "quiet_ms": 3316,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "MainThread",
+     "DelayedTaskSche",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "SignalInspector",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker"
+    ],
+    "procs": [
+     {
+      "pid": 68,
+      "tid": 68,
+      "comm": "MainThread",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 2,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 24,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": true,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 69,
+      "comm": "DelayedTaskSche",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 20,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 70,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460560,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 71,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460560,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 72,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460564,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 73,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460564,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 74,
+      "comm": "SignalInspector",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107547104,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 75,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 76,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 77,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 78,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3622,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "MainThread",
+     "DelayedTaskSche",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "SignalInspector",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker"
+    ],
+    "procs": [
+     {
+      "pid": 68,
+      "tid": 68,
+      "comm": "MainThread",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 2,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 24,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": true,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 69,
+      "comm": "DelayedTaskSche",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 20,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 70,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460560,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 71,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460560,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 72,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460564,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 73,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460564,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 74,
+      "comm": "SignalInspector",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107547104,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 75,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 76,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 77,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 78,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3929,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "MainThread",
+     "DelayedTaskSche",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "SignalInspector",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker"
+    ],
+    "procs": [
+     {
+      "pid": 68,
+      "tid": 68,
+      "comm": "MainThread",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 2,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 24,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": true,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 69,
+      "comm": "DelayedTaskSche",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 20,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 70,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460560,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 71,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460560,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 72,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460564,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 73,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460564,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 74,
+      "comm": "SignalInspector",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107547104,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 75,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 76,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 77,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 78,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 4235,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "MainThread",
+     "DelayedTaskSche",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "SignalInspector",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker"
+    ],
+    "procs": [
+     {
+      "pid": 68,
+      "tid": 68,
+      "comm": "MainThread",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 2,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 24,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": true,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 69,
+      "comm": "DelayedTaskSche",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 20,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 70,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460560,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 71,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460560,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 72,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460564,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 73,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 365460564,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 74,
+      "comm": "SignalInspector",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107547104,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 75,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 76,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 77,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 68,
+      "tid": 78,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 68,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "node-repl-timer",
+  "expect": "awaiting",
+  "note": "idle REPL with pending timer",
+  "samples": [
+   {
+    "quiet_ms": 810,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "MainThread",
+     "DelayedTaskSche",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "SignalInspector",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker"
+    ],
+    "procs": [
+     {
+      "pid": 83,
+      "tid": 83,
+      "comm": "MainThread",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 3,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 25,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": true,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 84,
+      "comm": "DelayedTaskSche",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 21,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 85,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450832,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 86,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 87,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 88,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 89,
+      "comm": "SignalInspector",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107547104,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 90,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 91,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 92,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 93,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1117,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "MainThread",
+     "DelayedTaskSche",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "SignalInspector",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker"
+    ],
+    "procs": [
+     {
+      "pid": 83,
+      "tid": 83,
+      "comm": "MainThread",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 3,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 25,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": true,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 84,
+      "comm": "DelayedTaskSche",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 21,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 85,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450832,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 86,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 87,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 88,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 89,
+      "comm": "SignalInspector",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107547104,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 90,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 91,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 92,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 93,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1424,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "MainThread",
+     "DelayedTaskSche",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "SignalInspector",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker"
+    ],
+    "procs": [
+     {
+      "pid": 83,
+      "tid": 83,
+      "comm": "MainThread",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 3,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 25,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": true,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 84,
+      "comm": "DelayedTaskSche",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 21,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 85,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450832,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 86,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 87,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 88,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 89,
+      "comm": "SignalInspector",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107547104,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 90,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 91,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 92,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 93,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 1731,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "MainThread",
+     "DelayedTaskSche",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "V8Worker",
+     "SignalInspector",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker",
+     "libuv-worker"
+    ],
+    "procs": [
+     {
+      "pid": 83,
+      "tid": 83,
+      "comm": "MainThread",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 3,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 25,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": true,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 84,
+      "comm": "DelayedTaskSche",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 21,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 85,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450832,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 86,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 87,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 88,
+      "comm": "V8Worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 1093450836,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 89,
+      "comm": "SignalInspector",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107547104,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 90,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 91,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620908,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 92,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 83,
+      "tid": 93,
+      "comm": "libuv-worker",
+      "state": "S",
+      "pgrp": 83,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 107620904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "vim-idle",
+  "expect": "awaiting",
+  "note": "modal editor",
+  "samples": [
+   {
+    "quiet_ms": 3313,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "vim.basic",
+     "vim.basic"
+    ],
+    "procs": [
+     {
+      "pid": 99,
+      "tid": 99,
+      "comm": "vim.basic",
+      "state": "S",
+      "pgrp": 99,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 99,
+      "tid": 100,
+      "comm": "vim.basic",
+      "state": "S",
+      "pgrp": 99,
+      "cpu": 0,
+      "wchan": "do_sigtimedwait.isra.0",
+      "sys": 128,
+      "arg0": 139057349574976,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3618,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "vim.basic",
+     "vim.basic"
+    ],
+    "procs": [
+     {
+      "pid": 99,
+      "tid": 99,
+      "comm": "vim.basic",
+      "state": "S",
+      "pgrp": 99,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 99,
+      "tid": 100,
+      "comm": "vim.basic",
+      "state": "S",
+      "pgrp": 99,
+      "cpu": 0,
+      "wchan": "do_sigtimedwait.isra.0",
+      "sys": 128,
+      "arg0": 139057349574976,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3923,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "vim.basic",
+     "vim.basic"
+    ],
+    "procs": [
+     {
+      "pid": 99,
+      "tid": 99,
+      "comm": "vim.basic",
+      "state": "S",
+      "pgrp": 99,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 99,
+      "tid": 100,
+      "comm": "vim.basic",
+      "state": "S",
+      "pgrp": 99,
+      "cpu": 0,
+      "wchan": "do_sigtimedwait.isra.0",
+      "sys": 128,
+      "arg0": 139057349574976,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 4229,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "vim.basic",
+     "vim.basic"
+    ],
+    "procs": [
+     {
+      "pid": 99,
+      "tid": 99,
+      "comm": "vim.basic",
+      "state": "S",
+      "pgrp": 99,
+      "cpu": 0,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 1,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 99,
+      "tid": 100,
+      "comm": "vim.basic",
+      "state": "S",
+      "pgrp": 99,
+      "cpu": 0,
+      "wchan": "do_sigtimedwait.isra.0",
+      "sys": 128,
+      "arg0": 139057349574976,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "htop-idle",
+  "expect": "awaiting",
+  "note": "periodic redraw every 0.5s",
+  "samples": [
+   {
+    "quiet_ms": 376,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "htop"
+    ],
+    "procs": [
+     {
+      "pid": 105,
+      "tid": 105,
+      "comm": "htop",
+      "state": "S",
+      "pgrp": 105,
+      "cpu": 5,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 140728180255648,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": false,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 173,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "htop"
+    ],
+    "procs": [
+     {
+      "pid": 105,
+      "tid": 105,
+      "comm": "htop",
+      "state": "S",
+      "pgrp": 105,
+      "cpu": 6,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 140728180255648,
+      "cpu_delta": 1,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": false,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 478,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "htop"
+    ],
+    "procs": [
+     {
+      "pid": 105,
+      "tid": 105,
+      "comm": "htop",
+      "state": "S",
+      "pgrp": 105,
+      "cpu": 6,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 140728180255648,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": false,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 275,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "htop"
+    ],
+    "procs": [
+     {
+      "pid": 105,
+      "tid": 105,
+      "comm": "htop",
+      "state": "S",
+      "pgrp": 105,
+      "cpu": 7,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 140728180255648,
+      "cpu_delta": 1,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": false,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "less-idle",
+  "expect": "awaiting",
+  "note": "pager",
+  "samples": [
+   {
+    "quiet_ms": 1812,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "less"
+    ],
+    "procs": [
+     {
+      "pid": 110,
+      "tid": 110,
+      "comm": "less",
+      "state": "S",
+      "pgrp": 110,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 18,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 2118,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "less"
+    ],
+    "procs": [
+     {
+      "pid": 110,
+      "tid": 110,
+      "comm": "less",
+      "state": "S",
+      "pgrp": 110,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 18,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 2424,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "less"
+    ],
+    "procs": [
+     {
+      "pid": 110,
+      "tid": 110,
+      "comm": "less",
+      "state": "S",
+      "pgrp": 110,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 18,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 2730,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "less"
+    ],
+    "procs": [
+     {
+      "pid": 110,
+      "tid": 110,
+      "comm": "less",
+      "state": "S",
+      "pgrp": 110,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 18,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "gum-input",
+  "expect": "awaiting",
+  "note": "Go/bubbletea prompt",
+  "samples": [
+   {
+    "quiet_ms": 2818,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum"
+    ],
+    "procs": [
+     {
+      "pid": 115,
+      "tid": 115,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 1,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 2,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 116,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 24434400,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 117,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635230280,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 118,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635232072,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 119,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635392328,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 120,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639488328,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 121,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640012616,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 122,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640536904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 123,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639490120,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 124,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639491912,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 125,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640014408,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 126,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640538696,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 127,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824641847624,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 128,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635394120,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3126,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum"
+    ],
+    "procs": [
+     {
+      "pid": 115,
+      "tid": 115,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 1,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 2,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 116,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 24434400,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 117,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635230280,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 118,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635232072,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 119,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635392328,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 120,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639488328,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 121,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640012616,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 122,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640536904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 123,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639490120,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 124,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639491912,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 125,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640014408,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 126,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640538696,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 127,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824641847624,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 128,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635394120,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3434,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum"
+    ],
+    "procs": [
+     {
+      "pid": 115,
+      "tid": 115,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 1,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 2,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 116,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 24434400,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 117,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635230280,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 118,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635232072,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 119,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635392328,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 120,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639488328,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 121,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640012616,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 122,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640536904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 123,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639490120,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 124,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639491912,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 125,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640014408,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 126,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640538696,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 127,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824641847624,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 128,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635394120,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3742,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum",
+     "gum"
+    ],
+    "procs": [
+     {
+      "pid": 115,
+      "tid": 115,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 1,
+      "wchan": "do_select",
+      "sys": 270,
+      "arg0": 2,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 116,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 24434400,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 117,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635230280,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 118,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635232072,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 119,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635392328,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 120,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639488328,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 121,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640012616,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 122,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640536904,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 123,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639490120,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 124,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824639491912,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 125,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640014408,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 126,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824640538696,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 127,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824641847624,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 115,
+      "tid": 128,
+      "comm": "gum",
+      "state": "S",
+      "pgrp": 115,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635394120,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "tmux-nested-busy",
+  "expect": "busy",
+  "note": "inner pane busy, outer sees tmux client",
+  "samples": [
+   {
+    "quiet_ms": 2815,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "tmux: client"
+    ],
+    "procs": [
+     {
+      "pid": 133,
+      "tid": 133,
+      "comm": "tmux: client",
+      "state": "S",
+      "pgrp": 133,
+      "cpu": 0,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 100822568861024,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3122,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "tmux: client"
+    ],
+    "procs": [
+     {
+      "pid": 133,
+      "tid": 133,
+      "comm": "tmux: client",
+      "state": "S",
+      "pgrp": 133,
+      "cpu": 0,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 100822568861024,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3429,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "tmux: client"
+    ],
+    "procs": [
+     {
+      "pid": 133,
+      "tid": 133,
+      "comm": "tmux: client",
+      "state": "S",
+      "pgrp": 133,
+      "cpu": 0,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 100822568861024,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3735,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "tmux: client"
+    ],
+    "procs": [
+     {
+      "pid": 133,
+      "tid": 133,
+      "comm": "tmux: client",
+      "state": "S",
+      "pgrp": 133,
+      "cpu": 0,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 100822568861024,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "tmux-nested-prompt",
+  "expect": "awaiting",
+  "note": "inner shell at prompt",
+  "samples": [
+   {
+    "quiet_ms": 2817,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "tmux: client"
+    ],
+    "procs": [
+     {
+      "pid": 144,
+      "tid": 144,
+      "comm": "tmux: client",
+      "state": "S",
+      "pgrp": 144,
+      "cpu": 0,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 96475355241888,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3124,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "tmux: client"
+    ],
+    "procs": [
+     {
+      "pid": 144,
+      "tid": 144,
+      "comm": "tmux: client",
+      "state": "S",
+      "pgrp": 144,
+      "cpu": 0,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 96475355241888,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3431,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "tmux: client"
+    ],
+    "procs": [
+     {
+      "pid": 144,
+      "tid": 144,
+      "comm": "tmux: client",
+      "state": "S",
+      "pgrp": 144,
+      "cpu": 0,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 96475355241888,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   },
+   {
+    "quiet_ms": 3739,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "tmux: client"
+    ],
+    "procs": [
+     {
+      "pid": 144,
+      "tid": 144,
+      "comm": "tmux: client",
+      "state": "S",
+      "pgrp": 144,
+      "cpu": 0,
+      "wchan": "do_poll.constprop.0",
+      "sys": 7,
+      "arg0": 96475355241888,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": true
+    }
+   }
+  ]
+ },
+ {
+  "name": "worker-busy-polling-tty",
+  "expect": "busy",
+  "note": "SEMANTIC LIMIT: computing in a worker thread while main thread reads tty",
+  "samples": [
+   {
+    "quiet_ms": 2817,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3",
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 155,
+      "tid": 155,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 155,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 155,
+      "tid": 156,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 155,
+      "cpu": 300,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 31,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 3125,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3",
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 155,
+      "tid": 155,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 155,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 155,
+      "tid": 156,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 155,
+      "cpu": 331,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 31,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 3433,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3",
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 155,
+      "tid": 155,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 155,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 155,
+      "tid": 156,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 155,
+      "cpu": 361,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 30,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 3740,
+    "icanon": true,
+    "echo": true,
+    "fg_comms": [
+     "python3",
+     "python3"
+    ],
+    "procs": [
+     {
+      "pid": 155,
+      "tid": 155,
+      "comm": "python3",
+      "state": "S",
+      "pgrp": 155,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 0,
+      "cpu_delta": 0,
+      "tty_read": true,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 155,
+      "tid": 156,
+      "comm": "python3",
+      "state": "R",
+      "pgrp": 155,
+      "cpu": 392,
+      "wchan": "0",
+      "sys": null,
+      "arg0": null,
+      "cpu_delta": 31,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": false,
+     "H4_waits_on_tty": false
+    }
+   }
+  ]
+ },
+ {
+  "name": "fzf-idle",
+  "expect": "awaiting",
+  "note": "fuzzy finder reading /dev/tty",
+  "samples": [
+   {
+    "quiet_ms": 2821,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf"
+    ],
+    "procs": [
+     {
+      "pid": 161,
+      "tid": 161,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "do_wait",
+      "sys": 61,
+      "arg0": 4294967295,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 163,
+      "tid": 163,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 7900000,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 164,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "hrtimer_nanosleep",
+      "sys": 35,
+      "arg0": 131272915545488,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 165,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635216200,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 166,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635218248,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 167,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 23,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 168,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 8290424,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 169,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635435336,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 170,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 8290752,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 171,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 24,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": false
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 3130,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf"
+    ],
+    "procs": [
+     {
+      "pid": 161,
+      "tid": 161,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "do_wait",
+      "sys": 61,
+      "arg0": 4294967295,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 163,
+      "tid": 163,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 7900000,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 164,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 7901984,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 165,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635216200,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 166,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635218248,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 167,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 23,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 168,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 8290424,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 169,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635435336,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 170,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 8290752,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 171,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 24,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": false
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 3440,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf"
+    ],
+    "procs": [
+     {
+      "pid": 161,
+      "tid": 161,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "do_wait",
+      "sys": 61,
+      "arg0": 4294967295,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 163,
+      "tid": 163,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 7900000,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 164,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 7901984,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 165,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635216200,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 166,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635218248,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 167,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 23,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 168,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 8290424,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 169,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635435336,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 170,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 8290752,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 171,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 24,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": false
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": false
+    }
+   },
+   {
+    "quiet_ms": 3749,
+    "icanon": false,
+    "echo": false,
+    "fg_comms": [
+     "bash",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf",
+     "fzf"
+    ],
+    "procs": [
+     {
+      "pid": 161,
+      "tid": 161,
+      "comm": "bash",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "do_wait",
+      "sys": 61,
+      "arg0": 4294967295,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": true
+     },
+     {
+      "pid": 163,
+      "tid": 163,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 7900000,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 164,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 7901984,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 165,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635216200,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 166,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635218248,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 167,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "wait_woken",
+      "sys": 0,
+      "arg0": 23,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 168,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 8290424,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 169,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 824635435336,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 170,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "futex_wait_queue",
+      "sys": 202,
+      "arg0": 8290752,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": false,
+      "has_tty0": false
+     },
+     {
+      "pid": 163,
+      "tid": 171,
+      "comm": "fzf",
+      "state": "S",
+      "pgrp": 161,
+      "cpu": 0,
+      "wchan": "ep_poll",
+      "sys": 281,
+      "arg0": 24,
+      "cpu_delta": 0,
+      "tty_read": false,
+      "tty_epoll": false,
+      "poll_any": true,
+      "has_tty0": false
+     }
+    ],
+    "h": {
+     "H1_quiet500": true,
+     "H2_fg_is_shell": false,
+     "H3_blocked_in_io_wait": true,
+     "H4_waits_on_tty": false
+    }
+   }
+  ]
+ }
+]

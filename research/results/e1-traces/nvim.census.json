@@ -1,0 +1,63 @@
+{
+ "queries": {
+  "DA1": 1,
+  "OSC11?": 1,
+  "KITTY_KBD?": 1
+ },
+ "features": {
+  "DECSET": 23,
+  "OSC": 1,
+  "DECRST": 21,
+  "DECSCUSR": 9
+ },
+ "decset": {
+  "SET:1049": 1,
+  "SET:1": 1,
+  "SET:2004": 1,
+  "SET:25": 13,
+  "SET:1002": 3,
+  "SET:1006": 3,
+  "RST:25": 11,
+  "SET:1004": 1,
+  "RST:1002": 3,
+  "RST:1006": 3,
+  "RST:1": 1,
+  "RST:1049": 1,
+  "RST:2004": 1,
+  "RST:1004": 1
+ },
+ "osc": {
+  "11": 1
+ },
+ "name": "nvim",
+ "failures": [],
+ "exit_status": 0,
+ "cols": 80,
+ "rows": 24,
+ "final_screen_pyte": [
+  "help.txt        Nvim                                                            ",
+  "                                                                                ",
+  "                                 NVIM - help                                    ",
+  "                                                                         k      ",
+  "      Move around:  Use the cursor keys, or \"h\" to go left,            h   l    ",
+  "                    \"j\" to go down, \"k\" to go up, \"l\" to go right.       j      ",
+  "Close this window:  Use \":q<Enter>\".                                            ",
+  "   Get out of Vim:  Use \":qa!<Enter>\" (careful, all changes are lost!).         ",
+  "                                                                                ",
+  "Jump to a subject:  Position the cursor on a tag (e.g. bars) and hit CTRL-].    ",
+  "   With the mouse:  Double-click the left mouse button on a tag, e.g. bars.     ",
+  "        Jump back:  Type CTRL-O.  Repeat to go further back.                    ",
+  "                                                                                ",
+  "Get specific help:  It is possible to go directly to whatever you want help     ",
+  "                    on, by giving an argument to the :help command.             ",
+  "                    Prepend something to specify the context:  help-context     ",
+  "                                                                                ",
+  "                          WHAT                  PREPEND    EXAMPLE              ",
+  "                      Normal mode command                  :help x              ",
+  "                      Visual mode command         v_       :help v_u            ",
+  "help.txt [Help][RO]                                           1,1            Top",
+  "hello nvim                                                                      ",
+  "w/n.txt [+]                                                   1,10           All",
+  ":qa!                                                                            "
+ ]
+}

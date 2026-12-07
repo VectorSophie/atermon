@@ -1,0 +1,19 @@
+hx: helix 24.7 (079f5442)
+yazi: Yazi 0.4.2 (5cfcab3 2024-12-20)
+lazygit: commit=611fabde11d24d9acc71ee26077b9a1101f59f27, build date=2024-09-18T10:56:10Z, build source=binaryRelease, version=0.44.1, os=linux, arch=amd64, git version=2.43.0
+gum: gum version v0.14.5 (1917023)
+btm: bottom 0.10.2
+vim: NVIM v0.9.5
+nvim: NVIM v0.9.5
+tmux: usage: tmux [-2CDlNuVv] [-c shell-command] [-f file] [-L socket-name]
+fzf: 0.44.1 (debian)
+htop: htop 3.3.0
+btop: btop version: 1.3.0
+python3: Python 3.12.3
+node: v24.11.1
+sqlite3: 3.45.1 2024-01-30 16:01:20 e876e51a0ed5c5b3126f52e532044363a014bc594cfefa87ffb5b82257ccalt1 (64-bit)
+emacs: GNU Emacs 29.3
+mc: GNU Midnight Commander 4.8.30
+ranger: Traceback (most recent call last):
+less: less 590 (GNU regular expressions)
+gdb: GNU gdb (Ubuntu 15.1-1ubuntu1~24.04.1) 15.1

@@ -1,0 +1,67 @@
+# External revisions examined in R0
+
+Clones live outside the repo (C:/Workspace/atermon-lab/repos, ~/atermon-lab on the lab host). Format: repo, commit, commit date (dir if renamed).
+
+```
+coder/agent-tty 681bc58ec804e3e0ed5b90350ec05fd07d5dd182 2026-11-10
+anomalyco/terminal-control 6c255aa4816d48fad78b45c9700235f3b7b71bc5 2026-11-11
+provide-io/provide-uterm 89791294c4f8e67414d192b7158a4ce117c5da5f 2026-10-31
+computer-agent-labs/terminal-use 6ba70d3a91c391aa1f0aa107037f467d19628e99 2026-10-21
+montanaflynn/headless-terminal 92993b2cc09c3081af384ce5c683b2f448349d37 2026-08-31
+compoundingtech/pty d0e816ac4129c97f39473855bb4fe527701ea07c 2026-11-12
+microsoft/tui-test 9d65d67af34e9055efdacad7a56f41b5f0d9208a 2026-11-27
+tsl0922/ttyd 2922cb89f518bae4d0fcf4d757a7419638fc71fc 2026-08-12
+beorn/termless 3ace861dbc73a6db51e3a8fe88ba47a0c268d62b 2026-11-27
+ghostty-org/ghostty 5207048aea7d069085138ae3c756ea221d2f99cf 2026-12-03
+alacritty/alacritty e6b67c3ab1470bc42370d561e63c9e7f1ab549dc 2026-12-03
+wezterm/wezterm aed0492fcc889fafba6325467801694e73d20467 2026-12-03
+xtermjs/xterm.js 196f7bca6f8c60137c8ee7dbfdbb7859c5b2fe7b 2026-11-27
+tmux/tmux 528c95d2efd57f1fb1daf8c7afecad0996ef58d0 2026-12-03
+tmate-io/tmate 333c14183f77800ee62ef45155c0b84685fb22f9 2026-10-06
+owenthereal/upterm 36549e3aa9d3ba3089de4e6fec3ecae74fcc4d63 2026-11-21
+mobile-shell/mosh decd9b705eb81626f694335b8d5940538beb06da 2026-03-22
+neovim/libvterm 934bc2fbf21800ac3458a499df8820ca5fb45fd3 2025-11-20
+andyk/ht ed569e91a7a8930faea7d1364b2175747f8a54d2 2025-07-25 dir=ht
+asciinema/avt eb5a8f47a23d929fdf7d0e942923052eac38ef04 2026-11-17 dir=avt
+doy/vt100-rust fb0f54ec7222f4805f33cd3ca530229e0a0fe6ad 2026-10-19 dir=vt100-rust
+LatentEvals/hty 8ec391c0f8515e208b0c059e7e5fdcf8211ed0a9 2026-08-31 dir=hty
+ConductorOne/agent-tui 08930072341f5f128fb2ed18fb3df0579dd59ed6 2026-07-29 dir=agent-tui
+alejandroqh/npcterm e22ac1e57ef6f125afb6c1b5e5671f155bb15e51 2026-04-23 dir=npcterm
+elleryfamilia/terminal-mcp 008701ba7040baa07e96228db929af30d65d83b6 2026-11-27 dir=terminal-mcp
+nvms/tui-mcp e2da9a6c39eaed1bf5c7868a636c4681dcad53d8 2026-08-02 dir=tui-mcp
+Ar9av/termmirror 599f7af9f4a6f87d4376067938e74ff071898cc2 2026-11-17 dir=termmirror
+amantus-ai/vibetunnel f78324f5a6f5617711581cf5b119651094b2d9bc 2026-08-05 dir=vibetunnel
+ekzhang/sshx 3604e8ec5ce0e741bd4a7de2e339b980ca8a2d40 2026-09-21 dir=sshx
+neurosnap/zmx c272caec4eab12b23b91cbac320e6745baa9dd57 2026-11-30 dir=zmx
+shell-pool/shpool 80e21b920ce8c0d3602cdeee7138a92843e43f65 2026-12-02 dir=shpool
+cs01/termpair 1410669675b67971db81630a05919b68434242a5 2026-03-24 dir=termpair
+Uzaaft/libghostty-rs 36a4ddd5f96aaf0138ea00915cfa5616620b531f 2026-12-02
+```
+
+## Built / linked in experiments
+
+| component | version | pin |
+|---|---|---|
+| libghostty-vt (C ABI) | vt-1.0.2 | ghostty commit 573c4a21e02311ae87844af26b6a7a179f82858e, Zig 0.17.1, ReleaseFast, static |
+| alacritty_terminal | 0.26.0 | crates.io |
+| wezterm-term | 0.1.0 (unpublished) | git wezterm/wezterm aed0492fcc889fafba6325467801694e73d20467 |
+| vt100 | 0.18.1 | crates.io |
+| avt | 0.21.0 | crates.io |
+| libvterm | 0.3.3 | Ubuntu 24.04 libvterm-dev |
+| @xterm/headless + addon-serialize + addon-unicode11 | 6.0.0 / 0.14.0 / 0.9.0 | npm |
+| pyte | 0.8.2 | pip |
+| terminal-control (termctrl) | 1.2.1 | crates.io, built in lab |
+| agent-tty | 0.5.0 | npm |
+| Toolchain | Rust 1.93.0, Zig 0.15.2 + 0.17.1, Node 24.11.1, Python 3.12, Ubuntu 24.04 | research/experiments/lab/Dockerfile |
+
+## R1 runtime dependencies and test apps
+
+| component | version | pin |
+|---|---|---|
+| libghostty-vt (Rust crate, uzaaft/libghostty-rs) | 0.2.x (git) | rev 36a4ddd5f96aaf0138ea00915cfa5616620b531f; builds ghostty vt-1.0.2 (573c4a2) with Zig 0.17.1 via `GHOSTTY_SOURCE_DIR` |
+| alacritty_terminal | 0.26.0 | crates.io (`=0.26.0`) |
+| @xterm/xterm (browser client, vendored) | 6.0.0 | npm tarball sha256 908e66e04af6c8dc6b00dd3b54de088e2e81e5ed866284fd6c2fb3c2d1c7a3f6 |
+| other crates | see `Cargo.lock` | tokio 1.54, axum 0.8.9, portable-pty 0.9.0, clap 4.6 |
+| Toolchain | Rust 1.100.1, Zig 0.17.1, Node 24.11.1, Python 3.12, Ubuntu 24.04 | `dev/Dockerfile` (`atermon-dev:r1`) |
+| Coding agents (first screen only, no login) | codex-cli 0.173.0, opencode 1.19.6, gemini-cli 0.72.0, Claude Code 2.1.336 | npm at image build time |
+| Notable apps | htop 3.3.0, tmux 3.4, nvim 0.9.5, fish 3.7.0, helix 24.07 | Ubuntu 24.04 packages / release tarball |

@@ -1,0 +1,8 @@
+.{
+    .name = .atermon_ghostty_adapter,
+    .version = "0.0.0",
+    .fingerprint = 0x721fbbc4b7622729,
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{ .ghostty = .{ .path = "ghostty-src" } },
+    .paths = .{ "build.zig", "build.zig.zon", "ghostty.c", "common.h" },
+}

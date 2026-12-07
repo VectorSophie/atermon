@@ -1,0 +1,1178 @@
+{
+ "tokenizer": "o200k_base",
+ "live": {
+  "bash": {
+   "frames": 16,
+   "raw": 779,
+   "raw_deflate": 419,
+   "full_text": 2150,
+   "full_text_deflate": 384,
+   "row_diff": 1978,
+   "row_diff_deflate": 724
+  },
+  "bottom": {
+   "frames": 7,
+   "raw": 4956,
+   "raw_deflate": 1070,
+   "full_text": 13829,
+   "full_text_deflate": 832,
+   "row_diff": 7457,
+   "row_diff_deflate": 933
+  },
+  "btop": {
+   "frames": 15,
+   "raw": 27052,
+   "raw_deflate": 2371,
+   "full_text": 39458,
+   "full_text_deflate": 1480,
+   "row_diff": 11668,
+   "row_diff_deflate": 1313
+  },
+  "dialog": {
+   "frames": 4,
+   "raw": 3246,
+   "raw_deflate": 513,
+   "full_text": 4664,
+   "full_text_deflate": 226,
+   "row_diff": 1866,
+   "row_diff_deflate": 266
+  },
+  "emacs": {
+   "frames": 8,
+   "raw": 1191,
+   "raw_deflate": 519,
+   "full_text": 604,
+   "full_text_deflate": 308,
+   "row_diff": 643,
+   "row_diff_deflate": 369
+  },
+  "fzf": {
+   "frames": 10,
+   "raw": 9230,
+   "raw_deflate": 585,
+   "full_text": 4250,
+   "full_text_deflate": 292,
+   "row_diff": 2244,
+   "row_diff_deflate": 477
+  },
+  "gdb": {
+   "frames": 5,
+   "raw": 224,
+   "raw_deflate": 180,
+   "full_text": 668,
+   "full_text_deflate": 178,
+   "row_diff": 310,
+   "row_diff_deflate": 229
+  },
+  "gum-choose": {
+   "frames": 6,
+   "raw": 686,
+   "raw_deflate": 288,
+   "full_text": 368,
+   "full_text_deflate": 154,
+   "row_diff": 353,
+   "row_diff_deflate": 218
+  },
+  "gum-input": {
+   "frames": 10,
+   "raw": 973,
+   "raw_deflate": 258,
+   "full_text": 556,
+   "full_text_deflate": 135,
+   "row_diff": 354,
+   "row_diff_deflate": 182
+  },
+  "helix": {
+   "frames": 13,
+   "raw": 11620,
+   "raw_deflate": 1715,
+   "full_text": 3896,
+   "full_text_deflate": 755,
+   "row_diff": 4453,
+   "row_diff_deflate": 975
+  },
+  "htop": {
+   "frames": 8,
+   "raw": 7064,
+   "raw_deflate": 1420,
+   "full_text": 6060,
+   "full_text_deflate": 842,
+   "row_diff": 2416,
+   "row_diff_deflate": 938
+  },
+  "ipython": {
+   "frames": 25,
+   "raw": 2509,
+   "raw_deflate": 779,
+   "full_text": 3273,
+   "full_text_deflate": 487,
+   "row_diff": 1083,
+   "row_diff_deflate": 580
+  },
+  "lazygit": {
+   "frames": 13,
+   "raw": 30287,
+   "raw_deflate": 1922,
+   "full_text": 27327,
+   "full_text_deflate": 1485,
+   "row_diff": 9515,
+   "row_diff_deflate": 1473
+  },
+  "less": {
+   "frames": 5,
+   "raw": 3646,
+   "raw_deflate": 889,
+   "full_text": 3515,
+   "full_text_deflate": 606,
+   "row_diff": 2358,
+   "row_diff_deflate": 815
+  },
+  "mc": {
+   "frames": 6,
+   "raw": 3334,
+   "raw_deflate": 731,
+   "full_text": 3936,
+   "full_text_deflate": 425,
+   "row_diff": 4051,
+   "row_diff_deflate": 550
+  },
+  "nethack": {
+   "frames": 9,
+   "raw": 2520,
+   "raw_deflate": 1259,
+   "full_text": 4662,
+   "full_text_deflate": 1023,
+   "row_diff": 3457,
+   "row_diff_deflate": 1178
+  },
+  "node-repl": {
+   "frames": 16,
+   "raw": 169,
+   "raw_deflate": 227,
+   "full_text": 1612,
+   "full_text_deflate": 273,
+   "row_diff": 593,
+   "row_diff_deflate": 346
+  },
+  "nvim": {
+   "frames": 10,
+   "raw": 2382,
+   "raw_deflate": 958,
+   "full_text": 3290,
+   "full_text_deflate": 657,
+   "row_diff": 2134,
+   "row_diff_deflate": 866
+  },
+  "python-repl": {
+   "frames": 12,
+   "raw": 106,
+   "raw_deflate": 166,
+   "full_text": 756,
+   "full_text_deflate": 199,
+   "row_diff": 390,
+   "row_diff_deflate": 267
+  },
+  "ranger": {
+   "frames": 7,
+   "raw": 597,
+   "raw_deflate": 389,
+   "full_text": 555,
+   "full_text_deflate": 200,
+   "row_diff": 498,
+   "row_diff_deflate": 289
+  },
+  "sqlite3": {
+   "frames": 11,
+   "raw": 522,
+   "raw_deflate": 346,
+   "full_text": 2251,
+   "full_text_deflate": 376,
+   "row_diff": 767,
+   "row_diff_deflate": 451
+  },
+  "textual-demo": {
+   "frames": 18,
+   "raw": 52348,
+   "raw_deflate": 2988,
+   "full_text": 27980,
+   "full_text_deflate": 1352,
+   "row_diff": 6845,
+   "row_diff_deflate": 1331
+  },
+  "tmux-nested": {
+   "frames": 15,
+   "raw": 3468,
+   "raw_deflate": 587,
+   "full_text": 8448,
+   "full_text_deflate": 374,
+   "row_diff": 2360,
+   "row_diff_deflate": 497
+  },
+  "vim": {
+   "frames": 16,
+   "raw": 5163,
+   "raw_deflate": 859,
+   "full_text": 5520,
+   "full_text_deflate": 383,
+   "row_diff": 2765,
+   "row_diff_deflate": 615
+  },
+  "whiptail": {
+   "frames": 5,
+   "raw": 1586,
+   "raw_deflate": 337,
+   "full_text": 2340,
+   "full_text_deflate": 154,
+   "row_diff": 1437,
+   "row_diff_deflate": 269
+  },
+  "yazi": {
+   "frames": 16,
+   "raw": 2224,
+   "raw_deflate": 864,
+   "full_text": 13868,
+   "full_text_deflate": 521,
+   "row_diff": 3056,
+   "row_diff_deflate": 606
+  }
+ },
+ "agent": {
+  "bash": [
+   {
+    "mark": "sgr",
+    "screen_bytes": 79,
+    "screen_tok": 40,
+    "diff_tok": 40,
+    "raw_tok": 76,
+    "raw_bytes": 129,
+    "stripped_tok": 48
+   },
+   {
+    "mark": "unicode",
+    "screen_bytes": 239,
+    "screen_tok": 94,
+    "diff_tok": 70,
+    "raw_tok": 67,
+    "raw_bytes": 179,
+    "stripped_tok": 56
+   },
+   {
+    "mark": "scrolled",
+    "screen_bytes": 73,
+    "screen_tok": 48,
+    "diff_tok": 177,
+    "raw_tok": 141,
+    "raw_bytes": 263,
+    "stripped_tok": 130
+   },
+   {
+    "mark": "wrapped",
+    "screen_bytes": 233,
+    "screen_tok": 87,
+    "diff_tok": 82,
+    "raw_tok": 57,
+    "raw_bytes": 187,
+    "stripped_tok": 46
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 237,
+    "screen_tok": 86,
+    "diff_tok": 40,
+    "raw_tok": 11,
+    "raw_bytes": 21,
+    "stripped_tok": 5
+   }
+  ],
+  "bottom": [
+   {
+    "mark": "running",
+    "screen_bytes": 3485,
+    "screen_tok": 564,
+    "diff_tok": 564,
+    "raw_tok": 1963,
+    "raw_bytes": 4894,
+    "stripped_tok": 527
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 0,
+    "screen_tok": 0,
+    "diff_tok": 603,
+    "raw_tok": 47,
+    "raw_bytes": 62,
+    "stripped_tok": 0
+   }
+  ],
+  "btop": [
+   {
+    "mark": "running",
+    "screen_bytes": 3101,
+    "screen_tok": 753,
+    "diff_tok": 753,
+    "raw_tok": 10571,
+    "raw_bytes": 21966,
+    "stripped_tok": 1375
+   },
+   {
+    "mark": "updated",
+    "screen_bytes": 3101,
+    "screen_tok": 751,
+    "diff_tok": 631,
+    "raw_tok": 3089,
+    "raw_bytes": 5002,
+    "stripped_tok": 375
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 0,
+    "screen_tok": 0,
+    "diff_tok": 790,
+    "raw_tok": 67,
+    "raw_bytes": 84,
+    "stripped_tok": 0
+   }
+  ],
+  "dialog": [
+   {
+    "mark": "menu",
+    "screen_bytes": 1542,
+    "screen_tok": 150,
+    "diff_tok": 150,
+    "raw_tok": 2606,
+    "raw_bytes": 3141,
+    "stripped_tok": 200
+   },
+   {
+    "mark": "toggled",
+    "screen_bytes": 1542,
+    "screen_tok": 151,
+    "diff_tok": 41,
+    "raw_tok": 42,
+    "raw_bytes": 49,
+    "stripped_tok": 1
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 1542,
+    "screen_tok": 153,
+    "diff_tok": 44,
+    "raw_tok": 46,
+    "raw_bytes": 56,
+    "stripped_tok": 4
+   }
+  ],
+  "emacs": [
+   {
+    "mark": "opened",
+    "screen_bytes": 363,
+    "screen_tok": 92,
+    "diff_tok": 92,
+    "raw_tok": 655,
+    "raw_bytes": 1122,
+    "stripped_tok": 125
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 0,
+    "screen_tok": 0,
+    "diff_tok": 139,
+    "raw_tok": 57,
+    "raw_bytes": 69,
+    "stripped_tok": 1
+   }
+  ],
+  "fzf": [
+   {
+    "mark": "list",
+    "screen_bytes": 395,
+    "screen_tok": 106,
+    "diff_tok": 106,
+    "raw_tok": 1848,
+    "raw_bytes": 6308,
+    "stripped_tok": 328
+   },
+   {
+    "mark": "filtered",
+    "screen_bytes": 970,
+    "screen_tok": 121,
+    "diff_tok": 289,
+    "raw_tok": 1943,
+    "raw_bytes": 2589,
+    "stripped_tok": 146
+   },
+   {
+    "mark": "picked",
+    "screen_bytes": 12,
+    "screen_tok": 5,
+    "diff_tok": 166,
+    "raw_tok": 264,
+    "raw_bytes": 333,
+    "stripped_tok": 15
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 12,
+    "screen_tok": 5,
+    "diff_tok": 0,
+    "raw_tok": 0,
+    "raw_bytes": 0,
+    "stripped_tok": 0
+   }
+  ],
+  "gdb": [
+   {
+    "mark": "output",
+    "screen_bytes": 163,
+    "screen_tok": 39,
+    "diff_tok": 39,
+    "raw_tok": 73,
+    "raw_bytes": 209,
+    "stripped_tok": 41
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 168,
+    "screen_tok": 40,
+    "diff_tok": 20,
+    "raw_tok": 9,
+    "raw_bytes": 15,
+    "stripped_tok": 3
+   }
+  ],
+  "gum-choose": [
+   {
+    "mark": "menu",
+    "screen_bytes": 101,
+    "screen_tok": 33,
+    "diff_tok": 33,
+    "raw_tok": 293,
+    "raw_bytes": 450,
+    "stripped_tok": 41
+   },
+   {
+    "mark": "moved",
+    "screen_bytes": 81,
+    "screen_tok": 22,
+    "diff_tok": 46,
+    "raw_tok": 87,
+    "raw_bytes": 129,
+    "stripped_tok": 9
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 4,
+    "screen_tok": 1,
+    "diff_tok": 43,
+    "raw_tok": 90,
+    "raw_bytes": 107,
+    "stripped_tok": 4
+   }
+  ],
+  "gum-input": [
+   {
+    "mark": "empty",
+    "screen_bytes": 39,
+    "screen_tok": 18,
+    "diff_tok": 18,
+    "raw_tok": 247,
+    "raw_bytes": 632,
+    "stripped_tok": 89
+   },
+   {
+    "mark": "typed",
+    "screen_bytes": 48,
+    "screen_tok": 20,
+    "diff_tok": 44,
+    "raw_tok": 95,
+    "raw_bytes": 227,
+    "stripped_tok": 38
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 32,
+    "screen_tok": 16,
+    "diff_tok": 51,
+    "raw_tok": 84,
+    "raw_bytes": 114,
+    "stripped_tok": 19
+   }
+  ],
+  "helix": [
+   {
+    "mark": "opened",
+    "screen_bytes": 126,
+    "screen_tok": 28,
+    "diff_tok": 28,
+    "raw_tok": 447,
+    "raw_bytes": 2375,
+    "stripped_tok": 39
+   },
+   {
+    "mark": "space-menu",
+    "screen_bytes": 2223,
+    "screen_tok": 281,
+    "diff_tok": 371,
+    "raw_tok": 2260,
+    "raw_bytes": 4369,
+    "stripped_tok": 260
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 0,
+    "screen_tok": 0,
+    "diff_tok": 320,
+    "raw_tok": 1123,
+    "raw_bytes": 4876,
+    "stripped_tok": 222
+   }
+  ],
+  "htop": [
+   {
+    "mark": "running",
+    "screen_bytes": 1414,
+    "screen_tok": 842,
+    "diff_tok": 842,
+    "raw_tok": 5385,
+    "raw_bytes": 6357,
+    "stripped_tok": 934
+   },
+   {
+    "mark": "moved",
+    "screen_bytes": 1414,
+    "screen_tok": 842,
+    "diff_tok": 100,
+    "raw_tok": 462,
+    "raw_bytes": 646,
+    "stripped_tok": 176
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 0,
+    "screen_tok": 0,
+    "diff_tok": 878,
+    "raw_tok": 51,
+    "raw_bytes": 61,
+    "stripped_tok": 1
+   }
+  ],
+  "ipython": [
+   {
+    "mark": "evaluated",
+    "screen_bytes": 102,
+    "screen_tok": 61,
+    "diff_tok": 61,
+    "raw_tok": 1082,
+    "raw_bytes": 1454,
+    "stripped_tok": 138
+   },
+   {
+    "mark": "completion-menu",
+    "screen_bytes": 210,
+    "screen_tok": 81,
+    "diff_tok": 45,
+    "raw_tok": 179,
+    "raw_bytes": 278,
+    "stripped_tok": 19
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 362,
+    "screen_tok": 113,
+    "diff_tok": 108,
+    "raw_tok": 480,
+    "raw_bytes": 777,
+    "stripped_tok": 70
+   }
+  ],
+  "lazygit": [
+   {
+    "mark": "opened",
+    "screen_bytes": 2667,
+    "screen_tok": 386,
+    "diff_tok": 386,
+    "raw_tok": 9605,
+    "raw_bytes": 21859,
+    "stripped_tok": 1737
+   },
+   {
+    "mark": "files-panel",
+    "screen_bytes": 2779,
+    "screen_tok": 390,
+    "diff_tok": 783,
+    "raw_tok": 3251,
+    "raw_bytes": 8318,
+    "stripped_tok": 681
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 0,
+    "screen_tok": 0,
+    "diff_tok": 429,
+    "raw_tok": 91,
+    "raw_bytes": 110,
+    "stripped_tok": 0
+   }
+  ],
+  "less": [
+   {
+    "mark": "opened",
+    "screen_bytes": 876,
+    "screen_tok": 229,
+    "diff_tok": 229,
+    "raw_tok": 264,
+    "raw_bytes": 936,
+    "stripped_tok": 232
+   },
+   {
+    "mark": "searched",
+    "screen_bytes": 890,
+    "screen_tok": 236,
+    "diff_tok": 232,
+    "raw_tok": 1009,
+    "raw_bytes": 2682,
+    "stripped_tok": 566
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 0,
+    "screen_tok": 0,
+    "diff_tok": 263,
+    "raw_tok": 25,
+    "raw_bytes": 28,
+    "stripped_tok": 1
+   }
+  ],
+  "mc": [
+   {
+    "mark": "opened",
+    "screen_bytes": 2396,
+    "screen_tok": 456,
+    "diff_tok": 456,
+    "raw_tok": 1197,
+    "raw_bytes": 3334,
+    "stripped_tok": 457
+   },
+   {
+    "mark": "moved",
+    "screen_bytes": 2396,
+    "screen_tok": 456,
+    "diff_tok": 0,
+    "raw_tok": 0,
+    "raw_bytes": 0,
+    "stripped_tok": 0
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 2396,
+    "screen_tok": 456,
+    "diff_tok": 0,
+    "raw_tok": 0,
+    "raw_bytes": 0,
+    "stripped_tok": 0
+   }
+  ],
+  "nethack": [
+   {
+    "mark": "intro",
+    "screen_bytes": 260,
+    "screen_tok": 76,
+    "diff_tok": 76,
+    "raw_tok": 145,
+    "raw_bytes": 327,
+    "stripped_tok": 79
+   },
+   {
+    "mark": "after-pick",
+    "screen_bytes": 399,
+    "screen_tok": 67,
+    "diff_tok": 171,
+    "raw_tok": 171,
+    "raw_bytes": 330,
+    "stripped_tok": 62
+   },
+   {
+    "mark": "map",
+    "screen_bytes": 666,
+    "screen_tok": 101,
+    "diff_tok": 214,
+    "raw_tok": 1016,
+    "raw_bytes": 1861,
+    "stripped_tok": 337
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 666,
+    "screen_tok": 101,
+    "diff_tok": 0,
+    "raw_tok": 1,
+    "raw_bytes": 2,
+    "stripped_tok": 1
+   }
+  ],
+  "node-repl": [
+   {
+    "mark": "evaluated",
+    "screen_bytes": 101,
+    "screen_tok": 45,
+    "diff_tok": 45,
+    "raw_tok": 96,
+    "raw_bytes": 161,
+    "stripped_tok": 47
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 107,
+    "screen_tok": 47,
+    "diff_tok": 17,
+    "raw_tok": 2,
+    "raw_bytes": 8,
+    "stripped_tok": 2
+   }
+  ],
+  "nvim": [
+   {
+    "mark": "opened",
+    "screen_bytes": 123,
+    "screen_tok": 34,
+    "diff_tok": 34,
+    "raw_tok": 264,
+    "raw_bytes": 378,
+    "stripped_tok": 55
+   },
+   {
+    "mark": "help",
+    "screen_bytes": 1221,
+    "screen_tok": 267,
+    "diff_tok": 368,
+    "raw_tok": 766,
+    "raw_bytes": 1801,
+    "stripped_tok": 284
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 0,
+    "screen_tok": 0,
+    "diff_tok": 312,
+    "raw_tok": 165,
+    "raw_bytes": 203,
+    "stripped_tok": 4
+   }
+  ],
+  "python-repl": [
+   {
+    "mark": "evaluated",
+    "screen_bytes": 95,
+    "screen_tok": 49,
+    "diff_tok": 49,
+    "raw_tok": 51,
+    "raw_bytes": 104,
+    "stripped_tok": 51
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 95,
+    "screen_tok": 49,
+    "diff_tok": 0,
+    "raw_tok": 1,
+    "raw_bytes": 2,
+    "stripped_tok": 1
+   }
+  ],
+  "ranger": [
+   {
+    "mark": "opened",
+    "screen_bytes": 201,
+    "screen_tok": 68,
+    "diff_tok": 68,
+    "raw_tok": 406,
+    "raw_bytes": 533,
+    "stripped_tok": 82
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 0,
+    "screen_tok": 0,
+    "diff_tok": 116,
+    "raw_tok": 54,
+    "raw_bytes": 64,
+    "stripped_tok": 1
+   }
+  ],
+  "sqlite3": [
+   {
+    "mark": "box-table",
+    "screen_bytes": 417,
+    "screen_tok": 130,
+    "diff_tok": 130,
+    "raw_tok": 189,
+    "raw_bytes": 506,
+    "stripped_tok": 135
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 423,
+    "screen_tok": 132,
+    "diff_tok": 20,
+    "raw_tok": 9,
+    "raw_bytes": 16,
+    "stripped_tok": 3
+   }
+  ],
+  "textual-demo": [
+   {
+    "mark": "opened",
+    "screen_bytes": 1907,
+    "screen_tok": 786,
+    "diff_tok": 786,
+    "raw_tok": 33101,
+    "raw_bytes": 52348,
+    "stripped_tok": 3551
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 1907,
+    "screen_tok": 786,
+    "diff_tok": 0,
+    "raw_tok": 0,
+    "raw_bytes": 0,
+    "stripped_tok": 0
+   }
+  ],
+  "tmux-nested": [
+   {
+    "mark": "single",
+    "screen_bytes": 137,
+    "screen_tok": 41,
+    "diff_tok": 41,
+    "raw_tok": 1253,
+    "raw_bytes": 1828,
+    "stripped_tok": 200
+   },
+   {
+    "mark": "split",
+    "screen_bytes": 1120,
+    "screen_tok": 112,
+    "diff_tok": 211,
+    "raw_tok": 751,
+    "raw_bytes": 1095,
+    "stripped_tok": 128
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 15,
+    "screen_tok": 4,
+    "diff_tok": 151,
+    "raw_tok": 349,
+    "raw_bytes": 545,
+    "stripped_tok": 62
+   }
+  ],
+  "vim": [
+   {
+    "mark": "opened",
+    "screen_bytes": 139,
+    "screen_tok": 48,
+    "diff_tok": 48,
+    "raw_tok": 738,
+    "raw_bytes": 4108,
+    "stripped_tok": 141
+   },
+   {
+    "mark": "inserted",
+    "screen_bytes": 162,
+    "screen_tok": 42,
+    "diff_tok": 65,
+    "raw_tok": 244,
+    "raw_bytes": 325,
+    "stripped_tok": 34
+   },
+   {
+    "mark": "vsplit",
+    "screen_bytes": 1073,
+    "screen_tok": 138,
+    "diff_tok": 241,
+    "raw_tok": 420,
+    "raw_bytes": 586,
+    "stripped_tok": 52
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 0,
+    "screen_tok": 0,
+    "diff_tok": 175,
+    "raw_tok": 108,
+    "raw_bytes": 144,
+    "stripped_tok": 18
+   }
+  ],
+  "whiptail": [
+   {
+    "mark": "menu",
+    "screen_bytes": 1130,
+    "screen_tok": 104,
+    "diff_tok": 104,
+    "raw_tok": 603,
+    "raw_bytes": 1477,
+    "stripped_tok": 77
+   },
+   {
+    "mark": "moved",
+    "screen_bytes": 1130,
+    "screen_tok": 104,
+    "diff_tok": 0,
+    "raw_tok": 31,
+    "raw_bytes": 48,
+    "stripped_tok": 5
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 1,
+    "screen_tok": 1,
+    "diff_tok": 137,
+    "raw_tok": 51,
+    "raw_bytes": 61,
+    "stripped_tok": 2
+   }
+  ],
+  "yazi": [
+   {
+    "mark": "opened",
+    "screen_bytes": 1383,
+    "screen_tok": 234,
+    "diff_tok": 234,
+    "raw_tok": 1295,
+    "raw_bytes": 1813,
+    "stripped_tok": 193
+   },
+   {
+    "mark": "moved",
+    "screen_bytes": 1383,
+    "screen_tok": 236,
+    "diff_tok": 90,
+    "raw_tok": 213,
+    "raw_bytes": 334,
+    "stripped_tok": 20
+   },
+   {
+    "mark": "final",
+    "screen_bytes": 49,
+    "screen_tok": 28,
+    "diff_tok": 303,
+    "raw_tok": 61,
+    "raw_bytes": 77,
+    "stripped_tok": 0
+   }
+  ]
+ },
+ "resync": {
+  "bash": {
+   "stream_bytes": 779,
+   "1024": "n/a (stream shorter)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "bottom": {
+   "stream_bytes": 4956,
+   "1024": "DIVERGED (15 rows)",
+   "4096": "DIVERGED (22 rows)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "btop": {
+   "stream_bytes": 27052,
+   "1024": "match",
+   "4096": "match",
+   "16384": "match",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "dialog": {
+   "stream_bytes": 3246,
+   "1024": "DIVERGED (12 rows)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "emacs": {
+   "stream_bytes": 1191,
+   "1024": "DIVERGED (4 rows)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "fzf": {
+   "stream_bytes": 9230,
+   "1024": "DIVERGED (6 rows)",
+   "4096": "DIVERGED (21 rows)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "gdb": {
+   "stream_bytes": 224,
+   "1024": "n/a (stream shorter)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "gum-choose": {
+   "stream_bytes": 686,
+   "1024": "n/a (stream shorter)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "gum-input": {
+   "stream_bytes": 973,
+   "1024": "n/a (stream shorter)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "helix": {
+   "stream_bytes": 11620,
+   "1024": "DIVERGED (8 rows)",
+   "4096": "DIVERGED (8 rows)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "htop": {
+   "stream_bytes": 7064,
+   "1024": "DIVERGED (3 rows)",
+   "4096": "DIVERGED (13 rows)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "ipython": {
+   "stream_bytes": 2509,
+   "1024": "DIVERGED (12 rows)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "lazygit": {
+   "stream_bytes": 30287,
+   "1024": "match",
+   "4096": "match",
+   "16384": "match",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "less": {
+   "stream_bytes": 3646,
+   "1024": "DIVERGED (19 rows)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "mc": {
+   "stream_bytes": 3334,
+   "1024": "DIVERGED (23 rows)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "nethack": {
+   "stream_bytes": 2520,
+   "1024": "DIVERGED (1 rows)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "node-repl": {
+   "stream_bytes": 169,
+   "1024": "n/a (stream shorter)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "nvim": {
+   "stream_bytes": 2382,
+   "1024": "DIVERGED (11 rows)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "python-repl": {
+   "stream_bytes": 106,
+   "1024": "n/a (stream shorter)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "ranger": {
+   "stream_bytes": 597,
+   "1024": "n/a (stream shorter)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "sqlite3": {
+   "stream_bytes": 522,
+   "1024": "n/a (stream shorter)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "textual-demo": {
+   "stream_bytes": 52348,
+   "1024": "DIVERGED (18 rows)",
+   "4096": "DIVERGED (11 rows)",
+   "16384": "DIVERGED (7 rows)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "tmux-nested": {
+   "stream_bytes": 3468,
+   "1024": "match",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "vim": {
+   "stream_bytes": 5163,
+   "1024": "DIVERGED (23 rows)",
+   "4096": "DIVERGED (23 rows)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "whiptail": {
+   "stream_bytes": 1586,
+   "1024": "DIVERGED (13 rows)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  },
+  "yazi": {
+   "stream_bytes": 2224,
+   "1024": "DIVERGED (9 rows)",
+   "4096": "n/a (stream shorter)",
+   "16384": "n/a (stream shorter)",
+   "65536": "n/a (stream shorter)",
+   "262144": "n/a (stream shorter)"
+  }
+ }
+}

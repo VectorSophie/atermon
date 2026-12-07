@@ -1,0 +1,43 @@
+{
+ "queries": {},
+ "features": {
+  "DECSET": 6,
+  "DECRST": 6
+ },
+ "decset": {
+  "SET:2004": 6,
+  "RST:2004": 6
+ },
+ "osc": {},
+ "name": "bash",
+ "failures": [],
+ "exit_status": 0,
+ "cols": 80,
+ "rows": 24,
+ "final_screen_pyte": [
+  "43                                                                              ",
+  "44                                                                              ",
+  "45                                                                              ",
+  "46                                                                              ",
+  "47                                                                              ",
+  "48                                                                              ",
+  "49                                                                              ",
+  "50                                                                              ",
+  "51                                                                              ",
+  "52                                                                              ",
+  "53                                                                              ",
+  "54                                                                              ",
+  "55                                                                              ",
+  "56                                                                              ",
+  "57                                                                              ",
+  "58                                                                              ",
+  "59                                                                              ",
+  "60                                                                              ",
+  "lab$ printf 'abcdefghij%.0s' $(seq 1 12); echo                                  ",
+  "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij",
+  "abcdefghijabcdefghijabcdefghijabcdefghij                                        ",
+  "lab$ exit                                                                       ",
+  "exit                                                                            ",
+  "                                                                                "
+ ]
+}

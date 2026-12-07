@@ -1,0 +1,66 @@
+{
+ "queries": {
+  "DA2": 1,
+  "CPR": 2,
+  "OSC10?": 1,
+  "OSC11?": 1
+ },
+ "features": {
+  "DECSET": 13,
+  "DECRST": 14,
+  "DECSTBM": 1,
+  "OSC": 2
+ },
+ "decset": {
+  "SET:1049": 1,
+  "SET:1": 1,
+  "SET:2004": 1,
+  "SET:1004": 1,
+  "SET:12": 1,
+  "RST:12": 1,
+  "RST:25": 8,
+  "SET:25": 8,
+  "RST:2004": 2,
+  "RST:1004": 1,
+  "RST:1": 1,
+  "RST:1049": 1
+ },
+ "osc": {
+  "10": 1,
+  "11": 1
+ },
+ "pyte_errors": [
+  "TypeError(\"Screen.select_graphic_rendition() got an unexpected keyword argument 'private'\")"
+ ],
+ "name": "vim",
+ "failures": [],
+ "exit_status": 0,
+ "cols": 80,
+ "rows": 24,
+ "final_screen_pyte": [
+  "line two                                |line two                               ",
+  "inserted by agent \u00e9 \ud55c                  |inserted by agent \u00e9 \ud55c                 ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "~                                       |~                                      ",
+  "w/notes.txt [+]       3,22-21        All w/notes.txt [+]      3,22-21        All",
+  "\"w/notes.txt\" 3L, 43B written                                                   ",
+  "                                                                                "
+ ]
+}
