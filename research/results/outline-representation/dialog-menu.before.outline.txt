@@ -1,0 +1,18 @@
+session s4 · 100x30
+▸ (untitled panel)  [panel r4-23]
+  Pick
+  < OK > <Cancel>  ← highlighted (likely the selection: not confirmed)
+  ▸ (untitled panel)  [panel r6-20]
+    0 alpha  ← highlighted (likely the selection: not confirmed)
+    1 bravo
+    2 charlie
+    3 delta
+    4 echo
+    5 foxtrot
+    6 golf
+    7 hotel
+    8 india
+    9 juliet
+    10 kilo
+    11 lima
+operations: no installed profile for this program (`atermon profile list`)

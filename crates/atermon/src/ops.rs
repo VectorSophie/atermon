@@ -1283,7 +1283,7 @@ fn locate(o: &p::Observation, target: &str, nth: Option<usize>) -> Locate {
 /// Focus candidates: highlights, and rows led by a pointer glyph (`❯ Dark mode`), whose style is
 /// `marker:<glyph>`. With `bg`, only those in the learned focus style. Which one is the focus is decided by
 /// watching what moves, never by appearance alone.
-fn highlights(o: &p::Observation, bg: Option<&str>) -> Vec<p::Element> {
+pub(super) fn highlights(o: &p::Observation, bg: Option<&str>) -> Vec<p::Element> {
     let mut v: Vec<p::Element> = o.elements.iter().filter(|e| e.kind == "highlight").cloned().collect();
     for (r, line) in o.text.iter().flatten().enumerate() {
         let body = line.trim_start();

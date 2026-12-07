@@ -1,0 +1,40 @@
+session s12 rev 12 100x30 alt-screen mouse cursor r29 c99 hidden
+ 0|╭─[1]─Status─────────────────────╮╭─Unstaged changes───────────────────────────────────────────────╮
+ 1|│files → master                  ││diff --git a/alpha.txt b/alpha.txt                              ▐
+ 2|╰────────────────────────────────╯│new file mode 100644                                            ▐
+ 3|╭─[2]─Files - Worktrees - Submod─╮│index 0000000..b395118                                          ▐
+ 4|│?? alpha.txt                    ▐│--- /dev/null                                                   ▐
+ 5|│?? bravo.md                     ▐│+++ b/alpha.txt                                                 ▐
+ 6|│?? charlie.py                   ▐│@@ -0,0 +1 @@                                                   ▐
+ 7|│?? delta.log                    ││+alpha.txt                                                      ▐
+ 8|│?? echo.json                    ││                                                                ▐
+ 9|│?? foxtrot.csv                  ││                                                                ▐
+10|╰────────────────────────1 of 12─╯│                                                                ▐
+11|╭─[3]─Local branches - Remotes -─╮│                                                                ▐
+12|│  * master                      ││                                                                ▐
+13|│                                ││                                                                ▐
+14|│                                ││                                                                ▐
+15|│                                ││                                                                ▐
+16|│                                ││                                                                ▐
+17|│                                ││                                                                ▐
+18|╰─────────────────────────1 of 1─╯│                                                                ▐
+19|╭─[4]─Commits - Reflog───────────╮│                                                                ▐
+20|│                                ││                                                                │
+21|│                                ││                                                                │
+22|│                                ││                                                                │
+23|│                                ││                                                                │
+24|│                                ││                                                                │
+25|╰─────────────────────────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+26|╭─[5]─Stash──────────────────────╮╭─Command log────────────────────────────────────────────────────╮
+27|│                                ││--git-dir and --work-tree arguments as you would for the git CLI│
+28|╰─────────────────────────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+29|Stage: <space> | Commit: c | Edit: e | Stash: s | Discard: d | …          Donate Ask Question 0.44.1
+-- elements --
+@1 box r0-2 c0-33 "[1]Status"
+@2 box r0-25 c34-99 "Unstaged changes"
+@3 box r3-10 c0-33 "[2]Files - Worktrees - Submod"
+@4 highlight r4 c1-32 "?? alpha.txt" bg=4
+@5 box r11-18 c0-33 "[3]Local branches - Remotes -"
+@6 box r19-25 c0-33 "[4]Commits - Reflog"
+@7 box r26-28 c0-33 "[5]Stash"
+@8 box r26-28 c34-99 "Command log"

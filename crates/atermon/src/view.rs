@@ -522,8 +522,9 @@ type Lines<'a> = Vec<(String, Option<&'a Element>)>;
 /// A compact interface outline: panels (boxes) nested by containment with their visible lines, the focus
 /// marked only as strongly as the evidence allows, text outside panels, and visible key hints. Long lists
 /// are shortened around the focus. Built from the same elements as `render`; nothing is invented.
-/// `focus_bg`: the highlight style seen moving with navigation keys in this session (`select`), if any.
-pub fn outline(o: &p::Observation, focus_bg: Option<&str>) -> String {
+/// `cands`: focus candidates (highlights and pointer-marked rows); `focus_bg`: the style seen moving with
+/// navigation keys in this session (`select`), if any.
+pub fn outline(o: &p::Observation, cands: &[Element], focus_bg: Option<&str>) -> String {
     let rows = o.text.clone().unwrap_or_default();
     let mut s = format!("session {} · {}x{}", o.session, o.cols, o.rows);
     if !o.title.is_empty() {
@@ -552,11 +553,17 @@ pub fn outline(o: &p::Observation, focus_bg: Option<&str>) -> String {
             .min_by_key(|(_, a)| a.width as u32 * a.height.unwrap_or(0) as u32)
             .map(|(i, _)| i)
     };
-    let hls: Vec<&Element> = o.elements.iter().filter(|e| e.kind == "highlight").collect();
-    // the focus label says how it is known
+    let hls: Vec<&Element> = cands.iter().collect();
+    // the focus label says how it is known: one line in the style seen moving is the focus; several (a
+    // button bar drawn like the selection) leave it open
+    let styled = hls.iter().filter(|h| focus_bg.is_some() && h.bg.as_deref() == focus_bg).count();
     let label = |h: &Element, among: usize| -> &'static str {
         if focus_bg.is_some() && h.bg.as_deref() == focus_bg {
-            "  ← focus (seen moving with navigation keys)"
+            if styled == 1 {
+                "  ← focus (seen moving with navigation keys)"
+            } else {
+                "  ← in the focus style (several are: which one has focus is not known)"
+            }
         } else if among == 1 {
             "  ← highlighted (likely the selection: not confirmed)"
         } else {
@@ -965,13 +972,18 @@ pub mod tests {
         let text = Some(rows.iter().map(|r| r.to_string()).collect());
         let mut o = p::Observation { text, cols: 40, rows: 9, ..Default::default() };
         o.elements = elements(&g);
-        let plain = outline(&o, None);
+        let cands: Vec<Element> = o.elements.iter().filter(|e| e.kind == "highlight").cloned().collect();
+        let plain = outline(&o, &cands, None);
         assert!(plain.contains("▸ Items"), "{plain}");
         assert!(plain.contains("bravo  ← highlighted (likely the selection: not confirmed)"), "{plain}");
         assert!(plain.contains("~  (×3)"), "repeated filler collapses: {plain}");
         assert!(plain.contains("keys shown on screen (not verified to work): F1 Help"), "{plain}");
         let bg = o.elements.iter().find(|e| e.kind == "highlight").and_then(|e| e.bg.clone());
-        let seen = outline(&o, bg.as_deref());
+        let seen = outline(&o, &cands, bg.as_deref());
         assert!(seen.contains("bravo  ← focus (seen moving with navigation keys)"), "{seen}");
+        let mut two = cands.clone();
+        two.push(Element { row: 0, text: "Menu demo".into(), ..cands[0].clone() });
+        let both = outline(&o, &two, bg.as_deref());
+        assert!(both.contains("bravo  ← in the focus style (several are"), "never claim one of two: {both}");
     }
 }

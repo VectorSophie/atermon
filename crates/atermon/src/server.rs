@@ -638,7 +638,7 @@ impl Conn {
                 refs.last = Some((obs.revision, obs.cols, text));
                 if o.render && o.detail.as_deref() == Some("outline") {
                     let focus = s.focus_bg.lock().unwrap().clone();
-                    let mut v = crate::view::outline(&obs, focus.as_deref());
+                    let mut v = crate::view::outline(&obs, &ops::highlights(&obs, None), focus.as_deref());
                     v.push_str(&self.outline_ops(&s).await);
                     obs.view = Some(v);
                 } else if o.render {

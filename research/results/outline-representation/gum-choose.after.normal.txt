@@ -1,0 +1,17 @@
+session s3 rev 10 100x30 cursor r14 c0 hidden
+ 0|Choose:
+ 1|  alpha
+ 2|  bravo
+ 3|  charlie
+ 4|  delta
+ 5|  echo
+ 6|  foxtrot
+ 7|  golf
+ 8|  hotel
+ 9|> india
+10|  juliet
+11|  kilo
+12|  lima
+   (1 blank rows)
+14|↑ up • ↓ down • / filter • enter submit
+   (15 blank rows)

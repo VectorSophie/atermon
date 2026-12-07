@@ -1,0 +1,19 @@
+session s8 rev 79 100x30 alt-screen mouse cursor r7 c12 hidden
+ 0|u@5dc75bf78f03 /tmp/e10c-xhbua7v0/files/golf.ini
+ 1| cfg         alpha.txt                     10 B  golf.ini
+ 2| data        bravo.md                       9 B
+ 3| files       charlie.py                    11 B
+ 4| home        delta.log                     10 B
+ 5| chosen      echo.json                     10 B
+ 6| daemon.log  foxtrot.csv                   12 B
+ 7| s           golf.ini                       9 B
+ 8|             hotel.sh                       9 B
+ 9|             india.toml                    11 B
+10|             juliet.yaml                   12 B
+11|             kilo.c                         7 B
+12|             lima.rs                        8 B
+   (16 blank rows)
+29|-rw-r--r-- 1 u 1005 9B 2026-12-07 01:57                               118B sum, 848G free  7/12  All
+-- elements --
+@2 highlight r3 c0-10 "files" bg=inv:12
+@3 highlight r7 c12-47 "golf.ini                       9 B" bg=inv:fg

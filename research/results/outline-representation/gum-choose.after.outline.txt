@@ -1,0 +1,16 @@
+session s3 · 100x30
+  Choose:
+  alpha
+  bravo
+  charlie
+  delta
+  echo
+  foxtrot
+  golf
+  hotel
+  > india  ← focus (seen moving with navigation keys)
+  juliet
+  kilo
+  lima
+  ↑ up • ↓ down • / filter • enter submit
+operations: no installed profile for this program (`atermon profile list`)

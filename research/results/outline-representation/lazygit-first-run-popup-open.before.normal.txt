@@ -1,0 +1,36 @@
+session s11 rev 10 100x30 alt-screen mouse cursor r29 c99 hidden
+ 0|╭─[1]─Status─────────────────────╮╭─Diff───────────────────────────────────────────────────────────╮
+ 1|│files → master                  ││No changed files                                                │
+ 2|╰────────────────────────────────╯│                                                                │
+ 3|╭─[2]─Files - Worktrees - Submod─╮│                                                                │
+ 4|│?? alpha.txt                    ▐│                                                                │
+ 5|│?? bravo.md                     ▐│                                                                │
+ 6|│?? charli╭───────────────────────────────────────────────────────────────────────────────╮        │
+ 7|│?? delta.│                                                                               ▐        │
+ 8|│?? echo.j│Thanks for using lazygit! Seriously you rock. Three things to share with you:  ▐        │
+ 9|│?? foxtro│                                                                               ▐        │
+10|╰─────────│ 1) If you want to learn about lazygit's features, watch this vid:             ▐        │
+11|╭─[3]─Loca│      https://youtu.be/CPLdltN7wgE                                             ▐        │
+12|│  * maste│                                                                               ▐        │
+13|│         │ 2) Be sure to read the latest release notes at:                               ▐        │
+14|│         │      https://github.com/jesseduffield/lazygit/releases                        ▐        │
+15|│         │                                                                               ▐        │
+16|│         │ 3) If you're using git, that makes you a programmer! With your help we can    ▐        │
+17|│         │make                                                                           ▐        │
+18|╰─────────│    lazygit better, so consider becoming a contributor and joining the fun at  ▐        │
+19|╭─[4]─Comm│      https://github.com/jesseduffield/lazygit                                 ▐        │
+20|│         │    You can also sponsor me and tell me what to work on by clicking the donate ▐        │
+21|│         │    button at the bottom right.                                                ▐        │
+22|│         │    Or even just star the repo to share the love!                              │        │
+23|│         ╰───────────────────────────────────────────────────────────────────────────────╯        │
+24|│                                ││                                                                │
+25|╰─────────────────────────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+26|╭─[5]─Stash──────────────────────╮╭─Command log────────────────────────────────────────────────────╮
+27|│                                ││'<enter>' to view the files of the diff                         │
+28|╰─────────────────────────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+29|Confirm: <enter> | Close/Cancel: <esc> | Keybindings: ? | …               Donate Ask Question 0.44.1
+-- elements --
+@1 box r0-2 c0-33 "[1]Status"
+@2 box r6-23 c10-90
+@3 box r26-28 c0-33 "[5]Stash"
+@4 box r26-28 c34-99 "Command log"

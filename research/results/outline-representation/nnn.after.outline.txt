@@ -1,0 +1,16 @@
+session s9 · 100x30 · full-screen
+  1 2 3 4 /tmp/e10c-xhbua7v0/files  ← highlighted
+  alpha.txt
+  bravo.md
+  charlie.py
+  delta.log
+  echo.json
+  foxtrot.csv  ← focus (seen moving with navigation keys)
+  golf.ini
+  hotel.sh
+  india.toml
+  juliet.yaml
+  kilo.c
+  lima.rs
+  6/12 2026-12-07 01:57 -rw-r--r-- 12B .csv  ← highlighted
+operations: no installed profile for this program (`atermon profile list`)

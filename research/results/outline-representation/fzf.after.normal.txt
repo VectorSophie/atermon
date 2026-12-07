@@ -1,0 +1,19 @@
+session s1 rev 9 100x30 alt-screen mouse cursor r0 c2
+ 0|>
+ 1|  12/12 ───────────────────────────────────────────────────────────────────────────────────────────
+ 2|  alpha
+ 3|  bravo
+ 4|  charlie
+ 5|  delta
+ 6|  echo
+ 7|  foxtrot
+ 8|  golf
+ 9|> hotel
+10|  india
+11|  juliet
+12|  kilo
+13|  lima
+   (16 blank rows)
+-- elements --
+@1 region r2-13 c0 ">" bg=236
+@3 highlight r9 c0-6 "> hotel" bg=236

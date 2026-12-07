@@ -1,0 +1,27 @@
+session s12 · 100x30 · full-screen
+▸ [1]Status  [panel r0-2]
+  files → master
+▸ Unstaged changes  [panel r0-25]
+  diff --git a/alpha.txt b/alpha.txt
+  new file mode 100644
+  index 0000000..b395118
+  --- /dev/null
+  +++ b/alpha.txt
+  @@ -0,0 +1 @@
+  +alpha.txt
+▸ [2]Files - Worktrees - Submod  [panel r3-10]
+  ?? alpha.txt  ← highlighted (likely the selection: not confirmed)
+  ?? bravo.md
+  ?? charlie.py
+  ?? delta.log
+  ?? echo.json
+  ?? foxtrot.csv
+▸ [3]Local branches - Remotes -  [panel r11-18]
+  * master
+▸ [4]Commits - Reflog  [panel r19-25]
+▸ [5]Stash  [panel r26-28]
+▸ Command log  [panel r26-28]
+  --git-dir and --work-tree arguments as you would for the git CLI
+outside panels:
+  Stage: <space> | Commit: c | Edit: e | Stash: s | Discard: d | … Donate Ask Question 0.44.1
+operations: no installed profile for this program (`atermon profile list`)

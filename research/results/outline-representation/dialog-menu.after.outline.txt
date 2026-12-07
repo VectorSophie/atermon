@@ -1,0 +1,18 @@
+session s4 · 100x30
+▸ (untitled panel)  [panel r4-23]
+  Pick
+  < OK > <Cancel>  ← in the focus style (several are: which one has focus is not known)
+  ▸ (untitled panel)  [panel r6-20]
+    0 alpha
+    1 bravo
+    2 charlie
+    3 delta
+    4 echo
+    5 foxtrot
+    6 golf  ← in the focus style (several are: which one has focus is not known)
+    7 hotel
+    8 india
+    9 juliet
+    10 kilo
+    11 lima
+operations: no installed profile for this program (`atermon profile list`)

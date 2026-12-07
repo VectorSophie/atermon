@@ -1,0 +1,23 @@
+session s5 rev 2 100x30 alt-screen cursor r8 c45 hidden
+   (5 blank rows)
+                              ┌──────────────────────────────────────┐
+                              │ Pick                                 │
+                              │                                      │
+                              │              0  alpha                │
+                              │              1  bravo                │
+                              │              2  charlie              │
+                              │              3  delta                │
+                              │              4  echo                 │
+                              │              5  foxtrot              │
+                              │              6  golf                 │
+                              │              7  hotel                │
+                              │              8  india                │
+                              │              9  juliet               │
+                              │              10 kilo                 │
+                              │              11 lima                 │
+                              │                                      │
+                              │                                      │
+                              │       <Ok>           <Cancel>        │
+                              │                                      │
+                              └──────────────────────────────────────┘
+   (5 blank rows)

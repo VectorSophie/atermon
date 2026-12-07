@@ -1,0 +1,24 @@
+session s7 · 100x30 · title "mc [u@5dc75bf78f03]:/tmp/e10c-xhbua7v0/files" · full-screen
+▸ < /tmp/e10c-xhbua7v0/files .[^]>  [panel r1-26]
+  .n Name │ Size │Modify time
+  /.. │UP--DIR│Dec 7 01:57  ← highlighted (likely the selection: not confirmed)
+  /.git │ 4096│Dec 7 01:57
+  alpha.txt │ 10│Dec 7 01:57
+  bravo.md │ 9│Dec 7 01:57
+  … 10 more
+  │ │  (×7)
+  UP--DIR
+▸ < /tmp/e10c-xhbua7v0/files .[^]>  [panel r1-26]
+  .n Name │ Size │Modify time
+  /.. │UP--DIR│Dec 7 01:57
+  /.git │ 4096│Dec 7 01:57
+  alpha.txt │ 10│Dec 7 01:57
+  … 11 more
+  │ │  (×7)
+  UP--DIR
+outside panels:
+  Left File Command Options Right  ← highlighted
+  Hint: Tab changes your current panel.  ← highlighted
+  $  ← highlighted
+  1Help 2Menu 3View 4Edit 5Copy 6RenMov 7Mkdir 8Delete 9PullDn 10Quit
+operations: no installed profile for this program (`atermon profile list`)

@@ -1,0 +1,31 @@
+session s7 rev 17 100x30 alt-screen mouse cursor r28 c2 title "mc [u@5dc75bf78f03]:/tmp/e10c-xhbua7v0/files"
+  Left     File     Command     Options     Right
+┌<─ /tmp/e10c-xhbua7v0/files ───────────────.[^]>┐┌<─ /tmp/e10c-xhbua7v0/files ───────────────.[^]>┐
+│.n          Name           │ Size  │Modify time ││.n          Name           │ Size  │Modify time │
+│/..                        │UP--DIR│Dec  7 01:57││/..                        │UP--DIR│Dec  7 01:57│
+│/.git                      │   4096│Dec  7 01:57││/.git                      │   4096│Dec  7 01:57│
+│ alpha.txt                 │     10│Dec  7 01:57││ alpha.txt                 │     10│Dec  7 01:57│
+│ bravo.md                  │      9│Dec  7 01:57││ bravo.md                  │      9│Dec  7 01:57│
+│ charlie.py                │     11│Dec  7 01:57││ charlie.py                │     11│Dec  7 01:57│
+│ delta.log                 │     10│Dec  7 01:57││ delta.log                 │     10│Dec  7 01:57│
+│ echo.json                 │     10│Dec  7 01:57││ echo.json                 │     10│Dec  7 01:57│
+│ foxtrot.csv               │     12│Dec  7 01:57││ foxtrot.csv               │     12│Dec  7 01:57│
+│ golf.ini                  │      9│Dec  7 01:57││ golf.ini                  │      9│Dec  7 01:57│
+│ hotel.sh                  │      9│Dec  7 01:57││ hotel.sh                  │      9│Dec  7 01:57│
+│ india.toml                │     11│Dec  7 01:57││ india.toml                │     11│Dec  7 01:57│
+│ juliet.yaml               │     12│Dec  7 01:57││ juliet.yaml               │     12│Dec  7 01:57│
+│ kilo.c                    │      7│Dec  7 01:57││ kilo.c                    │      7│Dec  7 01:57│
+│ lima.rs                   │      8│Dec  7 01:57││ lima.rs                   │      8│Dec  7 01:57│
+│                           │       │            ││                           │       │            │
+│                           │       │            ││                           │       │            │
+│                           │       │            ││                           │       │            │
+│                           │       │            ││                           │       │            │
+│                           │       │            ││                           │       │            │
+│                           │       │            ││                           │       │            │
+│                           │       │            ││                           │       │            │
+├────────────────────────────────────────────────┤├────────────────────────────────────────────────┤
+│ india.toml                                     ││UP--DIR                                         │
+└─────────────────────────── 848G / 3632G (23%) ─┘└─────────────────────────── 848G / 3632G (23%) ─┘
+Hint: Tab changes your current panel.
+$
+ 1Help     2Menu     3View     4Edit     5Copy     6RenMov   7Mkdir    8Delete   9PullDn  10Quit

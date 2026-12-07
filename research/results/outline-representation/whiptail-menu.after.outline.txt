@@ -1,0 +1,17 @@
+session s5 · 100x30 · full-screen
+▸ (untitled panel)  [panel r5-24]
+  Pick
+  0 alpha
+  1 bravo
+  2 charlie
+  3 delta
+  4 echo
+  5 foxtrot
+  6 golf
+  7 hotel
+  8 india
+  9 juliet
+  10 kilo  ← focus (seen moving with navigation keys)
+  11 lima
+  <Ok> <Cancel>
+operations: no installed profile for this program (`atermon profile list`)

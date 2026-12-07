@@ -1,0 +1,20 @@
+session s2 rev 33 100x30 mouse cursor r0 c2
+ 0|>
+ 1|  200/200 ─────────────────────────────────────────────────────────────────────────────────────────
+ 2|  item-18
+ 3|  item-19                                                                                          │
+ 4|  item-20
+ 5|  item-21
+ 6|  item-22
+ 7|  item-23
+ 8|  item-24
+ 9|  item-25
+10|  item-26
+11|  item-27
+12|  item-28
+13|  item-29
+14|> item-30
+   (15 blank rows)
+-- elements --
+@1 region r2-14 c0 ">" bg=236
+@3 highlight r14 c0-8 "> item-30" bg=236

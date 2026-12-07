@@ -1,0 +1,28 @@
+session s11 · 100x30 · full-screen
+▸ [1]Status  [panel r0-2]
+  files → master
+▸ (untitled panel)  [panel r6-23]
+  Thanks for using lazygit! Seriously you rock. Three things to share with you:
+  1) If you want to learn about lazygit's features, watch this vid:
+  https://youtu.be/CPLdltN7wgE
+  2) Be sure to read the latest release notes at:
+  https://github.com/jesseduffield/lazygit/releases
+  3) If you're using git, that makes you a programmer! With your help we can
+  make
+  lazygit better, so consider becoming a contributor and joining the fun at
+  https://github.com/jesseduffield/lazygit
+  You can also sponsor me and tell me what to work on by clicking the donate
+  button at the bottom right.
+  Or even just star the repo to share the love!
+▸ [5]Stash  [panel r26-28]
+▸ Command log  [panel r26-28]
+  '<enter>' to view the files of the diff
+outside panels:
+  ╭─Diff───────────────────────────────────────────────────────────╮
+  │No changed files │
+  │ │
+  ╭─[2]─Files - Worktrees - Submod─╮│ │
+  … 14 more
+  ╰─────────────────────────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+  Confirm: <enter> | Close/Cancel: <esc> | Keybindings: ? | … Donate Ask Question 0.44.1
+operations: no installed profile for this program (`atermon profile list`)

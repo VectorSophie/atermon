@@ -1,0 +1,440 @@
+[
+ {
+  "app": "fzf",
+  "target": "hotel",
+  "select": "ok",
+  "before_brief": {
+   "chars": 272,
+   "tokens": 89
+  },
+  "before_normal": {
+   "chars": 397,
+   "tokens": 160
+  },
+  "before_outline": {
+   "chars": 365,
+   "tokens": 102
+  },
+  "after_brief": {
+   "chars": 272,
+   "tokens": 89,
+   "candidates": 0,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_normal": {
+   "chars": 397,
+   "tokens": 160,
+   "candidates": 1,
+   "unambiguous": true,
+   "correct": true
+  },
+  "after_outline": {
+   "chars": 365,
+   "tokens": 102,
+   "candidates": 1,
+   "unambiguous": true,
+   "correct": true
+  }
+ },
+ {
+  "app": "fzf-offscreen",
+  "target": "item-30",
+  "select": "ok",
+  "before_brief": {
+   "chars": 377,
+   "tokens": 111
+  },
+  "before_normal": {
+   "chars": 506,
+   "tokens": 186
+  },
+  "before_outline": {
+   "chars": 323,
+   "tokens": 92
+  },
+  "after_brief": {
+   "chars": 386,
+   "tokens": 111,
+   "candidates": 0,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_normal": {
+   "chars": 517,
+   "tokens": 186,
+   "candidates": 1,
+   "unambiguous": true,
+   "correct": true
+  },
+  "after_outline": {
+   "chars": 315,
+   "tokens": 86,
+   "candidates": 1,
+   "unambiguous": true,
+   "correct": true
+  }
+ },
+ {
+  "app": "gum choose",
+  "target": "india",
+  "select": "ok",
+  "before_brief": {
+   "chars": 227,
+   "tokens": 86
+  },
+  "before_normal": {
+   "chars": 269,
+   "tokens": 124
+  },
+  "before_outline": {
+   "chars": 299,
+   "tokens": 93
+  },
+  "after_brief": {
+   "chars": 228,
+   "tokens": 86,
+   "candidates": 0,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_normal": {
+   "chars": 270,
+   "tokens": 124,
+   "candidates": 0,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_outline": {
+   "chars": 290,
+   "tokens": 92,
+   "candidates": 1,
+   "unambiguous": true,
+   "correct": true
+  }
+ },
+ {
+  "app": "dialog menu",
+  "target": "golf",
+  "select": "ok",
+  "before_brief": {
+   "chars": 1490,
+   "tokens": 272
+  },
+  "before_normal": {
+   "chars": 1784,
+   "tokens": 424
+  },
+  "before_outline": {
+   "chars": 443,
+   "tokens": 152
+  },
+  "after_brief": {
+   "chars": 1490,
+   "tokens": 272,
+   "candidates": 0,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_normal": {
+   "chars": 1784,
+   "tokens": 424,
+   "candidates": 2,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_outline": {
+   "chars": 477,
+   "tokens": 168,
+   "candidates": 2,
+   "unambiguous": false,
+   "correct": false
+  }
+ },
+ {
+  "app": "whiptail menu",
+  "target": "kilo",
+  "select": "ok",
+  "before_brief": {
+   "chars": 1512,
+   "tokens": 219
+  },
+  "before_normal": {
+   "chars": 1742,
+   "tokens": 337
+  },
+  "before_outline": {
+   "chars": 342,
+   "tokens": 128
+  },
+  "after_brief": {
+   "chars": 1514,
+   "tokens": 219,
+   "candidates": 0,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_normal": {
+   "chars": 1744,
+   "tokens": 337,
+   "candidates": 1,
+   "unambiguous": true,
+   "correct": true
+  },
+  "after_outline": {
+   "chars": 333,
+   "tokens": 127,
+   "candidates": 1,
+   "unambiguous": true,
+   "correct": true
+  }
+ },
+ {
+  "app": "mc",
+  "target": "india.toml",
+  "select": "ambiguous",
+  "before_brief": {
+   "chars": 2921,
+   "tokens": 909
+  },
+  "before_normal": {
+   "chars": 3637,
+   "tokens": 1238
+  },
+  "before_outline": {
+   "chars": 847,
+   "tokens": 352
+  },
+  "after_brief": {
+   "chars": 2921,
+   "tokens": 909
+  },
+  "after_normal": {
+   "chars": 3628,
+   "tokens": 1233
+  },
+  "after_outline": {
+   "chars": 847,
+   "tokens": 352
+  }
+ },
+ {
+  "app": "mc, left panel (nth=0)",
+  "target": "india.toml",
+  "select": "ok",
+  "before_brief": {
+   "chars": 2921,
+   "tokens": 909
+  },
+  "before_normal": {
+   "chars": 3637,
+   "tokens": 1238
+  },
+  "before_outline": {
+   "chars": 847,
+   "tokens": 352
+  },
+  "after_brief": {
+   "chars": 2922,
+   "tokens": 909,
+   "candidates": 0,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_normal": {
+   "chars": 3630,
+   "tokens": 1236,
+   "candidates": 5,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_outline": {
+   "chars": 1062,
+   "tokens": 455,
+   "candidates": 4,
+   "unambiguous": false,
+   "correct": false
+  }
+ },
+ {
+  "app": "ranger",
+  "target": "golf.ini",
+  "select": "ok",
+  "before_brief": {
+   "chars": 820,
+   "tokens": 210
+  },
+  "before_normal": {
+   "chars": 987,
+   "tokens": 291
+  },
+  "before_outline": {
+   "chars": 510,
+   "tokens": 202
+  },
+  "after_brief": {
+   "chars": 818,
+   "tokens": 210,
+   "candidates": 0,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_normal": {
+   "chars": 985,
+   "tokens": 292,
+   "candidates": 2,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_outline": {
+   "chars": 536,
+   "tokens": 208,
+   "candidates": 2,
+   "unambiguous": true,
+   "correct": true
+  }
+ },
+ {
+  "app": "nnn",
+  "target": "foxtrot.csv",
+  "select": "ok",
+  "before_brief": {
+   "chars": 303,
+   "tokens": 122
+  },
+  "before_normal": {
+   "chars": 486,
+   "tokens": 224
+  },
+  "before_outline": {
+   "chars": 375,
+   "tokens": 141
+  },
+  "after_brief": {
+   "chars": 303,
+   "tokens": 122,
+   "candidates": 0,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_normal": {
+   "chars": 489,
+   "tokens": 226,
+   "candidates": 3,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_outline": {
+   "chars": 404,
+   "tokens": 147,
+   "candidates": 3,
+   "unambiguous": true,
+   "correct": true
+  }
+ },
+ {
+  "app": "htop (live list)",
+  "target": "htop",
+  "select": "ok",
+  "before_brief": {
+   "chars": 2717,
+   "tokens": 1437
+  },
+  "before_normal": {
+   "chars": 3640,
+   "tokens": 1884
+  },
+  "before_outline": {
+   "chars": 1079,
+   "tokens": 535
+  },
+  "after_brief": {
+   "chars": 2689,
+   "tokens": 1425,
+   "candidates": 0,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_normal": {
+   "chars": 3613,
+   "tokens": 1872,
+   "candidates": 6,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_outline": {
+   "chars": 1113,
+   "tokens": 538,
+   "candidates": 3,
+   "unambiguous": false,
+   "correct": false
+  }
+ },
+ {
+  "app": "lazygit, first-run popup open",
+  "target": "echo.json",
+  "select": "no_progress",
+  "before_brief": {
+   "chars": 3095,
+   "tokens": 627
+  },
+  "before_normal": {
+   "chars": 3316,
+   "tokens": 760
+  },
+  "before_outline": {
+   "chars": 1282,
+   "tokens": 385
+  },
+  "after_brief": {
+   "chars": 3095,
+   "tokens": 627
+  },
+  "after_normal": {
+   "chars": 3316,
+   "tokens": 760
+  },
+  "after_outline": {
+   "chars": 1282,
+   "tokens": 385
+  }
+ },
+ {
+  "app": "lazygit files",
+  "target": "echo.json",
+  "select": "ok",
+  "before_brief": {
+   "chars": 3095,
+   "tokens": 520
+  },
+  "before_normal": {
+   "chars": 3522,
+   "tokens": 739
+  },
+  "before_outline": {
+   "chars": 858,
+   "tokens": 306
+  },
+  "after_brief": {
+   "chars": 3095,
+   "tokens": 521,
+   "candidates": 0,
+   "unambiguous": false,
+   "correct": false
+  },
+  "after_normal": {
+   "chars": 3522,
+   "tokens": 740,
+   "candidates": 1,
+   "unambiguous": true,
+   "correct": true
+  },
+  "after_outline": {
+   "chars": 848,
+   "tokens": 306,
+   "candidates": 1,
+   "unambiguous": true,
+   "correct": true
+  }
+ }
+]

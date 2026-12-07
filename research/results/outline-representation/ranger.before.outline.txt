@@ -1,0 +1,16 @@
+session s8 · 100x30 · full-screen
+  u@5dc75bf78f03 /tmp/e10c-xhbua7v0/files/alpha.txt
+  cfg alpha.txt 10 B alpha.txt  ← highlighted
+  data bravo.md 9 B
+  files charlie.py 11 B  ← highlighted
+  home delta.log 10 B
+  chosen echo.json 10 B
+  daemon.log foxtrot.csv 12 B
+  s golf.ini 9 B
+  hotel.sh 9 B
+  india.toml 11 B
+  juliet.yaml 12 B
+  kilo.c 7 B
+  lima.rs 8 B
+  -rw-r--r-- 1 u 1005 10B 2026-12-07 01:57 118B sum, 848G free 1/12 All
+operations: no installed profile for this program (`atermon profile list`)
