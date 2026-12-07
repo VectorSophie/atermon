@@ -77,6 +77,7 @@ impl Conn {
             Ok(v) => {
                 run.delivered = true;
                 run.observed = false;
+                run.external = false; // a check before this input does not confirm it
                 run.last_input_rev = v["revision"].as_u64().unwrap_or(run.last_input_rev);
                 Ok(())
             }
@@ -238,7 +239,7 @@ impl Conn {
                     "reached '{}', required '{}' (this operation can reach '{}' at most)",
                     run.res.verification,
                     apps::LEVELS[need],
-                    apps::verifies(&op)
+                    apps::verifies(&prof, &op)
                 ),
                 delivered: run.delivered,
                 hint: None,
@@ -1238,7 +1239,7 @@ impl Conn {
                     "requires": op.requires, "forbids": op.forbids,
                     "available": now.as_ref().map(|_| why.is_empty()), "why": why,
                     "confirm": op.effect.needs_confirm(), "status": op.status, "evidence": op.evidence,
-                    "verifies": apps::verifies(op), "variants": op.variants,
+                    "verifies": apps::verifies(&prof, op), "variants": op.variants,
                     "commands": op.steps.iter().filter_map(|s| s.exec.as_ref().or(s.check.as_ref().map(|c| &c.exec))).filter(|a| !a.is_empty()).collect::<Vec<_>>(),
                 })
             })
