@@ -28,10 +28,30 @@ struct Run {
     state_verified: bool,
     external: bool,
     last_input_rev: u64,
+    /// What each check step read before its operation's first step (keyed by the step's address).
+    baselines: std::collections::HashMap<usize, Probe>,
+}
+
+/// What a check reads: for a file, how often `contains`/`regex` occurs; for a program, its exit and output.
+/// A check passes only if it holds and differs from the reading taken before the operation started, so a
+/// condition that was already true never counts as this run's effect.
+#[derive(Clone, Default)]
+struct Probe {
+    holds: bool,
+    count: usize,
+    out: String,
+    file: bool,
+    why: String,
+}
+
+impl Probe {
+    fn progressed(&self, before: &Probe) -> bool {
+        if self.file { self.count > before.count } else { self.out != before.out }
+    }
 }
 
 fn fail(code: &str, message: impl Into<String>) -> p::OpError {
-    p::OpError { step: None, code: code.into(), message: message.into(), delivered: false }
+    p::OpError { step: None, code: code.into(), message: message.into(), delivered: false, hint: None }
 }
 
 impl Conn {
@@ -57,6 +77,7 @@ impl Conn {
             Ok(v) => {
                 run.delivered = true;
                 run.observed = false;
+                run.external = false; // a check before this input does not confirm it
                 run.last_input_rev = v["revision"].as_u64().unwrap_or(run.last_input_rev);
                 Ok(())
             }
@@ -128,6 +149,13 @@ impl Conn {
             ));
         }
         let vals = apps::bind(&op, &r.args).map_err(|e| err(code::BAD_REQUEST, e))?;
+        let need = match r.require.as_deref() {
+            None => 0,
+            Some(l) => apps::LEVELS
+                .iter()
+                .position(|x| *x == l)
+                .ok_or_else(|| err(code::BAD_REQUEST, format!("require: one of {}", apps::LEVELS[1..].join(", "))))?,
+        };
         let writes = op.steps.iter().any(Step::sends_input);
         let s = self.session(&r.session, if writes { Need::Write } else { Need::Read })?;
         let mut run = Run::default();
@@ -139,7 +167,11 @@ impl Conn {
         let now = prof.states_on(&rows);
         let missing: Vec<_> = op.requires.iter().filter(|x| !now.contains(x)).cloned().collect();
         let present: Vec<_> = op.forbids.iter().filter(|x| now.contains(x)).cloned().collect();
-        let outcome = if !missing.is_empty() || !present.is_empty() {
+        let compat = self.compatibility(&prof, &r.op, &op, &s, r.assume_compatible).await;
+        run.res.compatibility = compat.as_ref().unwrap_or_else(|e| e).clone();
+        let outcome = if let Err(e) = compat {
+            Err(fail("incompatible", format!("{e}; nothing was sent")))
+        } else if !missing.is_empty() || !present.is_empty() {
             let mut why = Vec::new();
             if !missing.is_empty() {
                 why.push(format!("needs {}", missing.join(", ")));
@@ -167,6 +199,7 @@ impl Conn {
                         code: "verify".into(),
                         message: format!("the end state was not reached: {e}"),
                         delivered: run.delivered,
+                        hint: None,
                     })
                 }
             }
@@ -193,7 +226,82 @@ impl Conn {
             "none"
         }
         .into();
+        if let Some(e) = run.res.error.as_mut() {
+            e.hint = Some(hint(&e.code, e.delivered).into());
+        }
+        let got = apps::LEVELS.iter().position(|x| *x == run.res.verification).unwrap_or(0);
+        if run.res.ok && got < need {
+            run.res.ok = false;
+            run.res.error = Some(p::OpError {
+                step: None,
+                code: "unverified".into(),
+                message: format!(
+                    "reached '{}', required '{}' (this operation can reach '{}' at most)",
+                    run.res.verification,
+                    apps::LEVELS[need],
+                    apps::verifies(&prof, &op)
+                ),
+                delivered: run.delivered,
+                hint: None,
+            });
+        }
         to_value(run.res)
+    }
+
+    /// Is this session running the app the profile describes? Program name first; then, if the profile
+    /// declares `identify`, the program's own report of what it is (cached per session).
+    async fn compatibility(
+        &self,
+        prof: &Profile,
+        name: &str,
+        op: &OpDef,
+        s: &Session,
+        assume: bool,
+    ) -> Result<String, String> {
+        if assume {
+            return Ok("assumed by the caller (not checked)".into());
+        }
+        let programs = prof.programs();
+        let shown = s.argv.iter().take(2).map(|a| apps::prog_name(a)).collect::<Vec<_>>().join(" ");
+        let Some(at) = apps::program_index(&s.argv, &programs) else {
+            return Err(format!(
+                "this session runs `{shown}`, not {} (profile '{}'); pass assume_compatible to run it anyway",
+                programs.join(" or "),
+                prof.app.name
+            ));
+        };
+        let Some(id) = &prof.app.identify else {
+            return Ok(format!("program name `{}` (version not identified)", apps::prog_name(&s.argv[at])));
+        };
+        // keyed by the rules too: a reinstalled profile with other variants asks again
+        let key = format!("{}:{:?}:{:?}", prof.app.name, id.args, id.variants);
+        let cached = s.identity.lock().unwrap().get(&key).cloned();
+        let (variant, line) = match cached {
+            Some(v) => v,
+            None => {
+                if !self.scope.admin {
+                    return Err("only the owner can identify the program (app.identify runs it)".into());
+                }
+                let v = identify(&s.argv[..=at], s.pid, s.cwd.clone(), id).await;
+                s.identity.lock().unwrap().insert(key, v.clone());
+                v
+            }
+        };
+        let Some(variant) = variant else {
+            return Err(format!(
+                "`{} {}` matched none of {} ({line})",
+                apps::prog_name(&s.argv[at]),
+                id.args.join(" "),
+                id.variants.keys().cloned().collect::<Vec<_>>().join(", ")
+            ));
+        };
+        if !op.variants.is_empty() && !op.variants.contains(&variant) {
+            return Err(format!(
+                "'{name}' was checked with {} only; this is {variant} ({line})",
+                op.variants.join(", ")
+            ));
+        }
+        Ok(format!("{variant} ({line})"))
     }
 
     fn run_steps<'a>(
@@ -206,6 +314,10 @@ impl Conn {
         depth: usize,
     ) -> BoxFut<'a, Result<(), p::OpError>> {
         Box::pin(async move {
+            for st in op.steps.iter().filter(|st| st.check.is_some()) {
+                let b = self.probe(st, vals, s).await?;
+                run.baselines.insert(st as *const Step as usize, b);
+            }
             for st in &op.steps {
                 let i = run.res.steps.len();
                 let mut rep = p::StepReport { step: i, action: st.action().into(), ..Default::default() };
@@ -320,38 +432,37 @@ impl Conn {
             let text = read_region(&rows, r).map_err(|e| fail("not_found", e))?;
             rep.detail = format!("{} lines", text.lines().count());
             run.res.returns.insert(st.into.clone().unwrap_or_else(|| "text".into()), json!(text));
-        } else if let Some(argv) = st.exec.as_ref().or(st.check.as_ref().map(|c| &c.exec)) {
+        } else if st.check.is_some() {
+            // a check only reads, so it may be repeated until the app's own work lands (lazygit runs
+            // `git add` in the background); the operation itself is never repeated
+            let before = run.baselines.get(&(st as *const Step as usize)).cloned().unwrap_or_default();
+            let deadline =
+                tokio::time::Instant::now() + Duration::from_millis(st.timeout_ms.unwrap_or(3000).min(120_000));
+            loop {
+                let now = self.probe(st, vals, s).await?;
+                rep.detail = now.why.clone();
+                if now.holds && now.progressed(&before) {
+                    break;
+                }
+                if tokio::time::Instant::now() >= deadline {
+                    let why = if now.holds && before.holds {
+                        format!(
+                            "{}: already true before the operation and unchanged, so it does not show this run's effect",
+                            now.why
+                        )
+                    } else {
+                        now.why
+                    };
+                    return Err(fail("check_failed", why));
+                }
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+            run.external = true;
+        } else if let Some(argv) = &st.exec {
             self.admin("running a command").map_err(|e| fail(&e.code, e.message))?;
             let argv = fill_argv(argv, vals)?;
             rep.detail = argv.join(" ");
-            if let Some(c) = &st.check {
-                // parameter values are literal text inside the pattern: `.*` must not make a check pass
-                let esc = vals.iter().map(|(k, v)| (k.clone(), regex::escape(v))).collect();
-                let re = match &c.regex {
-                    Some(r) => Some(
-                        regex::Regex::new(&format!("(?m){}", apps::fill(r, &esc)))
-                            .map_err(|e| fail("bad_profile", e.to_string()))?,
-                    ),
-                    None => None,
-                };
-                // a check only reads, so it may be repeated until the app's own work lands (lazygit runs
-                // `git add` in the background); the operation itself is never repeated
-                let deadline =
-                    tokio::time::Instant::now() + Duration::from_millis(st.timeout_ms.unwrap_or(3000).min(120_000));
-                loop {
-                    let (status, out) = run_command(argv.clone(), s.cwd.clone(), 30_000)
-                        .await
-                        .map_err(|e| fail("command_failed", e))?;
-                    if status == Some(0) && re.as_ref().is_none_or(|r| r.is_match(&out)) {
-                        break;
-                    }
-                    if tokio::time::Instant::now() >= deadline {
-                        return Err(fail("check_failed", format!("{} (exit {status:?})", rep.detail)));
-                    }
-                    tokio::time::sleep(Duration::from_millis(200)).await;
-                }
-                run.external = true;
-            } else {
+            {
                 let ms = st.timeout_ms.unwrap_or(30_000).min(120_000);
                 let (status, out) =
                     run_command(argv, s.cwd.clone(), ms).await.map_err(|e| fail("command_failed", e))?;
@@ -412,7 +523,13 @@ impl Conn {
     ) -> p::SelectResult {
         let mut out = p::SelectResult { evidence: "none".into(), ..Default::default() };
         let done = |mut out: p::SelectResult, code: &str, msg: String| {
-            out.error = Some(p::OpError { step: None, code: code.into(), message: msg, delivered: out.keys_sent > 0 });
+            out.error = Some(p::OpError {
+                step: None,
+                code: code.into(),
+                message: msg,
+                delivered: out.keys_sent > 0,
+                hint: None,
+            });
             out
         };
         let Ok(mut o) = self.screen(s, None).await else { return done(out, "internal", "no screen".into()) };
@@ -697,6 +814,127 @@ fn decode(bytes: &[u8]) -> Vec<Step> {
     out
 }
 
+impl Conn {
+    /// Read what a check step looks at, once. Owner only (it reads files or runs a program).
+    async fn probe(&self, st: &Step, vals: &BTreeMap<String, String>, s: &Session) -> Result<Probe, p::OpError> {
+        let c = st.check.as_ref().expect("a check step");
+        self.admin("a check (it reads a file or runs a program)").map_err(|e| fail(&e.code, e.message))?;
+        // parameter values are literal text inside the pattern: `.*` must not make a check pass
+        let esc = vals.iter().map(|(k, v)| (k.clone(), regex::escape(v))).collect();
+        let re = match &c.regex {
+            Some(r) => Some(
+                regex::Regex::new(&format!("(?m){}", apps::fill(r, &esc)))
+                    .map_err(|e| fail("bad_profile", e.to_string()))?,
+            ),
+            None => None,
+        };
+        let want = c.contains.as_ref().map(|t| apps::fill(t, vals));
+        if let Some(f) = &c.file {
+            let rel = apps::fill(f, vals);
+            let path = scoped_file(s.cwd.as_deref(), &rel)?;
+            let text = match std::fs::metadata(&path) {
+                Err(_) => None,
+                Ok(m) if m.len() > 1 << 20 => return Err(fail("check_failed", format!("{rel} is larger than 1 MiB"))),
+                Ok(_) => Some(String::from_utf8_lossy(&std::fs::read(&path).unwrap_or_default()).to_string()),
+            };
+            let Some(text) = text else {
+                return Ok(Probe { file: true, why: format!("{rel} does not exist"), ..Default::default() });
+            };
+            let count = match (&want, &re) {
+                (Some(w), _) if !w.is_empty() => text.matches(w.as_str()).count(),
+                (_, Some(r)) => r.find_iter(&text).count(),
+                _ => 1,
+            };
+            let what = want.as_ref().map(|w| format!("{w:?}")).or(re.as_ref().map(|r| format!("/{}/", r.as_str())));
+            let why = format!("{rel} contains {} {count} time(s)", what.unwrap_or_default());
+            return Ok(Probe { holds: count > 0, count, file: true, why, ..Default::default() });
+        }
+        let argv = fill_argv(&c.exec, vals)?;
+        let (status, out) =
+            run_command(argv.clone(), s.cwd.clone(), 30_000).await.map_err(|e| fail("command_failed", e))?;
+        let holds = status == Some(0) && re.as_ref().is_none_or(|r| r.is_match(&out));
+        Ok(Probe { holds, out, why: format!("{} (exit {status:?})", argv.join(" ")), ..Default::default() })
+    }
+}
+
+/// Run `argv` + `id.args` (no shell, 10 s, in the session's directory) and match its output against the
+/// variants. On Linux, when the program is the session's own process, the binary it actually runs
+/// (`/proc/PID/exe`) is asked, not whatever the name resolves to now.
+async fn identify(
+    argv: &[String],
+    pid: Option<u32>,
+    cwd: Option<std::path::PathBuf>,
+    id: &apps::Identify,
+) -> (Option<String>, String) {
+    let exe = pid
+        .filter(|_| cfg!(target_os = "linux") && argv.len() == 1)
+        .and_then(|p| std::fs::read_link(format!("/proc/{p}/exe")).ok())
+        .map_or_else(|| std::ffi::OsString::from(&argv[0]), |p| p.into_os_string());
+    let mut cmd = tokio::process::Command::new(exe);
+    cmd.args(&argv[1..]).args(&id.args).stdin(std::process::Stdio::null()).kill_on_drop(true);
+    if let Some(d) = cwd {
+        cmd.current_dir(d);
+    }
+    let out = match tokio::time::timeout(Duration::from_secs(10), cmd.output()).await {
+        Ok(Ok(o)) => [o.stdout, o.stderr].concat(),
+        Ok(Err(e)) => return (None, format!("could not run it: {e}")),
+        Err(_) => return (None, "no answer within 10 s".into()),
+    };
+    let text = String::from_utf8_lossy(&out[..out.len().min(8192)]).to_string();
+    let line: String =
+        text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no output").chars().take(80).collect();
+    let v = id.variants.iter().find(|(_, re)| regex::Regex::new(re).is_ok_and(|r| r.is_match(&text)));
+    (v.map(|(k, _)| k.clone()), line)
+}
+
+/// A profile-named file, relative to the session's working directory and inside it: no absolute paths,
+/// no `..`. Checks read it; nothing is executed.
+fn scoped_file(cwd: Option<&std::path::Path>, rel: &str) -> Result<std::path::PathBuf, p::OpError> {
+    use std::path::Component;
+    let p = std::path::Path::new(rel);
+    if rel.is_empty() || !p.components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir)) {
+        return Err(fail("bad_args", format!("check file {rel:?}: a relative path inside the session's directory")));
+    }
+    let cwd = cwd.ok_or_else(|| fail("check_failed", "the session's working directory is unknown"))?;
+    let full = cwd.join(p);
+    // a symlink inside the directory must not lead out of it (a missing file is checked as missing)
+    if let (Ok(real), Ok(root)) = (full.canonicalize(), cwd.canonicalize())
+        && !real.starts_with(&root)
+    {
+        return Err(fail("bad_args", format!("check file {rel:?} leads outside the session's directory")));
+    }
+    Ok(full)
+}
+
+/// A safe next step for a failed operation. Nothing here is done automatically.
+fn hint(code: &str, delivered: bool) -> &'static str {
+    match (code, delivered) {
+        ("incompatible", _) => {
+            "the session runs another program or version: check `atermon ls`; if you have confirmed the profile \
+             fits, rerun with --assume-compatible"
+        }
+        ("precondition", _) => {
+            "the app is not in a state this operation starts from: look (`atermon observe SESSION`), bring it \
+             there, then run it again"
+        }
+        ("bad_args", false) => "fix the arguments (`atermon APP` shows each operation's parameters); nothing was sent",
+        ("unverified", _) => {
+            "it ran, but only weaker evidence was available: check the outcome yourself, or use an operation \
+             that verifies more"
+        }
+        ("ambiguous", false) => "the target appears more than once: pass nth, or a profile with `within`",
+        ("check_failed", true) => {
+            "input reached the app, but the expected outcome was not found: inspect the app and the files \
+             before running it again (it may have done part of the work)"
+        }
+        (_, true) => {
+            "input already reached the app: look at it (`atermon observe SESSION`) before running anything \
+             again; repeating may repeat the effect"
+        }
+        (_, false) => "nothing was sent: look at the app (`atermon observe SESSION`), then run it again",
+    }
+}
+
 /// Row indices whose text differs (rows present in only one screen count as changed).
 fn changed_rows(a: &[String], b: &[String]) -> Vec<usize> {
     (0..a.len().max(b.len())).filter(|&i| a.get(i) != b.get(i)).collect()
@@ -740,12 +978,17 @@ impl Conn {
         }
     }
 
-    /// Bounded waits, while recording: until rows that were stable without input change after the last
+    /// Bounded waits, while recording: until rows that were stable without input (or the highlights) change after the last
     /// input (500 ms at most; an input may have no visible effect), then until the screen is quiet (60 ms,
     /// 500 ms at most). Marks the last event `attributed` accordingly.
     async fn settle_previous(&self, s: &Session) {
-        let prev = s.recording.lock().unwrap().as_ref().and_then(|r| r.last().map(|e| (e.rev, e.before.clone())));
-        if let Some((mut seen, before)) = prev {
+        let prev = s
+            .recording
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|r| r.last().map(|e| (e.rev, e.before.clone(), e.focus.clone())));
+        if let Some((mut seen, before, focus)) = prev {
             let volatile = s.volatile_rows.lock().unwrap().clone();
             let end = Instant::now() + Duration::from_millis(500);
             let mut hit = false;
@@ -759,7 +1002,12 @@ impl Conn {
                 self.wait_any(s, vec![p::Condition { quiet_ms: Some(30), ..Default::default() }], 100).await;
                 let Ok(o) = self.screen(s, None).await else { break };
                 seen = o.revision;
-                if !changed_rows(&before, &o.text.unwrap_or_default()).iter().all(|r| volatile.contains(r)) {
+                // a selection move is often colour only (dialog, whiptail): a moved highlight counts too
+                let learned = s.focus_bg.lock().unwrap().clone();
+                let now: Vec<String> = highlights(&o, learned.as_deref()).into_iter().map(|h| h.text).collect();
+                if now != focus
+                    || !changed_rows(&before, &o.text.unwrap_or_default()).iter().all(|r| volatile.contains(r))
+                {
                     hit = true;
                     break;
                 }
@@ -915,46 +1163,90 @@ impl Conn {
         )
     }
 
+    /// For an outline: the trusted profile whose program this session runs, its states now, and which
+    /// operations are available. Empty when no profile matches.
+    pub(super) async fn outline_ops(&mut self, s: &Session) -> String {
+        use std::fmt::Write as _;
+        let Some(prof) = apps::list()
+            .into_iter()
+            .filter(|(_, cand)| !cand)
+            .filter_map(|(n, _)| apps::load(&n, false).ok())
+            .find(|p| apps::program_index(&s.argv, &p.programs()).is_some())
+        else {
+            return "operations: no installed profile for this program (`atermon profile list`)\n".into();
+        };
+        let r = p::AppDescribeParams { app: prof.app.name.clone(), session: Some(s.id.clone()), candidate: false };
+        let Ok(d) = self.app_describe(r).await else { return String::new() };
+        let mut out = String::new();
+        let now: Vec<&str> = d["states_now"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+        let _ = writeln!(
+            out,
+            "profile {} · state: {}",
+            prof.app.name,
+            if now.is_empty() { "none recognised".to_string() } else { now.join(", ") }
+        );
+        for o in d["ops"].as_array().into_iter().flatten() {
+            let args: Vec<&str> = o["positional"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let why: Vec<&str> = o["why"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let _ = writeln!(
+                out,
+                "  {}({}) {}{}",
+                o["name"].as_str().unwrap_or_default(),
+                args.join(", "),
+                if why.is_empty() { "available".to_string() } else { format!("unavailable: {}", why.join("; ")) },
+                if o["confirm"] == true { " · needs confirmation" } else { "" },
+            );
+        }
+        out
+    }
+
     pub(super) async fn app_describe(&mut self, r: p::AppDescribeParams) -> Result<Value, ErrorBody> {
         if r.candidate {
             self.admin("reading a candidate profile")?;
         }
         let prof = apps::load(&r.app, r.candidate).map_err(|e| err(code::NOT_FOUND, e))?;
+        let mut compat: BTreeMap<String, String> = BTreeMap::new();
         let now = match &r.session {
             Some(k) => {
                 let s = self.session(k, Need::Read)?;
+                for (name, op) in &prof.ops {
+                    if let Err(e) = self.compatibility(&prof, name, op, &s, false).await {
+                        compat.insert(name.clone(), format!("incompatible: {e}"));
+                    }
+                }
                 Some(prof.states_on(&self.screen(&s, None).await?.text.unwrap_or_default()))
             }
             None => None,
         };
-        let ops: Vec<Value> = prof
-            .ops
-            .iter()
-            .map(|(name, op)| {
-                let why: Vec<String> = now
-                    .iter()
-                    .flat_map(|now| {
-                        op.requires
-                            .iter()
-                            .filter(|x| !now.contains(x))
-                            .map(|x| format!("needs {x}"))
-                            .chain(op.forbids.iter().filter(|x| now.contains(x)).map(|x| format!("not while {x}")))
+        let ops: Vec<Value> =
+            prof.ops
+                .iter()
+                .map(|(name, op)| {
+                    let why: Vec<String> =
+                        now.iter()
+                            .flat_map(|now| {
+                                op.requires.iter().filter(|x| !now.contains(x)).map(|x| format!("needs {x}")).chain(
+                                    op.forbids.iter().filter(|x| now.contains(x)).map(|x| format!("not while {x}")),
+                                )
+                            })
+                            .chain(compat.get(name).cloned())
+                            .collect();
+                    json!({
+                        "name": name, "description": op.description, "effect": op.effect.name(), "via": apps::via(op),
+                        "params": apps::schema(op), "positional": op.params.iter().map(|(k, _)| k).collect::<Vec<_>>(),
+                        "requires": op.requires, "forbids": op.forbids,
+                        "available": now.as_ref().map(|_| why.is_empty()), "why": why,
+                        "confirm": op.effect.needs_confirm(), "status": op.status, "evidence": op.evidence,
+                        "verifies": apps::verifies(&prof, op), "variants": op.variants,
+                        "commands": apps::commands(&prof, op),
                     })
-                    .collect();
-                json!({
-                    "name": name, "description": op.description, "effect": op.effect.name(), "via": apps::via(op),
-                    "params": apps::schema(op), "positional": op.params.iter().map(|(k, _)| k).collect::<Vec<_>>(),
-                    "requires": op.requires, "forbids": op.forbids,
-                    "available": now.as_ref().map(|_| why.is_empty()), "why": why,
-                    "confirm": op.effect.needs_confirm(), "status": op.status, "evidence": op.evidence,
-                    "commands": op.steps.iter().filter_map(|s| s.exec.as_ref().or(s.check.as_ref().map(|c| &c.exec))).collect::<Vec<_>>(),
                 })
-            })
-            .collect();
+                .collect();
         Ok(json!({
             "app": prof.app.name, "description": prof.app.description, "trusted": !r.candidate,
             "programs": prof.programs(), "tools": prof.app.tools, "tested_with": prof.app.tested_with,
             "provenance": prof.app.provenance, "limitations": prof.app.limitations,
+            "identify": prof.app.identify,
             "states": prof.states.iter().map(|(k, v)| json!({ "name": k, "description": v.description })).collect::<Vec<_>>(),
             "states_now": now, "ops": ops,
         }))
@@ -1044,7 +1336,7 @@ fn locate(o: &p::Observation, target: &str, nth: Option<usize>) -> Locate {
 /// Focus candidates: highlights, and rows led by a pointer glyph (`❯ Dark mode`), whose style is
 /// `marker:<glyph>`. With `bg`, only those in the learned focus style. Which one is the focus is decided by
 /// watching what moves, never by appearance alone.
-fn highlights(o: &p::Observation, bg: Option<&str>) -> Vec<p::Element> {
+pub(super) fn highlights(o: &p::Observation, bg: Option<&str>) -> Vec<p::Element> {
     let mut v: Vec<p::Element> = o.elements.iter().filter(|e| e.kind == "highlight").cloned().collect();
     for (r, line) in o.text.iter().flatten().enumerate() {
         let body = line.trim_start();

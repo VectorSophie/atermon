@@ -406,6 +406,10 @@ class Client:
                 if extra:  # never drop what the caller asked for (E9: "count": 5 sent one key)
                     raise AtermonError("bad_request", f"unknown field(s) {sorted(extra)} in step {st!r}; to repeat "
                                        "a key, list it again: {'keys': ['down', 'down', 'down']}")
+                if "\n" in str(st.get("text", "")):  # an agent's "\n- item" joined nano's lines (Ctrl+J is Justify)
+                    raise AtermonError("bad_request", "typed text contains a newline, which the app receives as Ctrl+J "
+                                       "(in nano: Justify), not Enter: put {'keys': ['enter']} in its own step, or "
+                                       "use paste")
                 # one step may combine click, input and wait: done in that order, none dropped
                 # (E9 round 2: {"keys": [...], "wait": ...} waited, sent nothing and reported "delivered")
                 kw = {k: st[k] for k in ("text", "keys", "paste", "target", "expect_revision") if k in st}
@@ -500,11 +504,15 @@ class Client:
             p["session"] = session
         return self.call("app.describe", **p)
 
-    def run_op(self, session, app, op, args=None, confirm=False, candidate=False):
-        """Run one operation. Returns the result dict: `ok`, `verification`, `steps`, `returns`, `error`.
-        A failure is a result, not an exception; `error.delivered` means input already reached the app."""
+    def run_op(self, session, app, op, args=None, confirm=False, candidate=False, require=None,
+               assume_compatible=False):
+        """Run one operation. Returns the result dict: `ok`, `verification`, `compatibility`, `steps`, `returns`,
+        `error`. A failure is a result, not an exception; `error.delivered` means input already reached the app.
+        require: minimum verification ("observed", "state", "external"), else the run is reported as failed.
+        assume_compatible: run even if the session's program is not the one the profile describes."""
+        p = {"require": require} if require else {}
         return self.call("app.run", session=session, app=app, op=op, args=args or {}, confirm=confirm,
-                         candidate=candidate)
+                         candidate=candidate, assume_compatible=assume_compatible, **p)
 
     def app(self, name, session=None, candidate=False):
         """`claude = c.app("claude"); claude.prompt(text="...")`: operations as methods."""
@@ -532,7 +540,8 @@ class Client:
 class OperationFailed(AtermonError):
     def __init__(self, result):
         e = result.get("error") or {}
-        super().__init__(e.get("code", "failed"), e.get("message", ""), result)
+        msg = e.get("message", "") + (f" (next: {e['hint']})" if e.get("hint") else "")
+        super().__init__(e.get("code", "failed"), msg, result)
         self.result = result
 
 
@@ -560,8 +569,9 @@ class App:
     def state(self):
         return self.client.describe(self.name, self.session, self.candidate)["states_now"]
 
-    def run(self, op, confirm=False, **args):
-        r = self.client.run_op(self.session, self.name, op, args, confirm=confirm, candidate=self.candidate)
+    def run(self, op, confirm=False, require=None, **args):
+        r = self.client.run_op(self.session, self.name, op, args, confirm=confirm, candidate=self.candidate,
+                               require=require)
         if not r["ok"]:
             raise OperationFailed(r)
         out = r.get("returns") or {}
@@ -570,7 +580,7 @@ class App:
     def __getattr__(self, op):
         if op.startswith("_"):
             raise AttributeError(op)
-        return lambda confirm=False, **args: self.run(op, confirm=confirm, **args)
+        return lambda confirm=False, require=None, **args: self.run(op, confirm=confirm, require=require, **args)
 
 
 def app(name, session=None, candidate=False, **conn):

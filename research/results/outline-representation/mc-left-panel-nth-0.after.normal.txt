@@ -1,0 +1,41 @@
+session s7 rev 17 100x30 alt-screen mouse cursor r28 c2 title "mc [u@5dc75bf78f03]:/tmp/e10c-xhbua7v0/files"
+ 0|  Left     File     Command     Options     Right
+ 1|┌<─ /tmp/e10c-xhbua7v0/files ───────────────.[^]>┐┌<─ /tmp/e10c-xhbua7v0/files ───────────────.[^]>┐
+ 2|│.n          Name           │ Size  │Modify time ││.n          Name           │ Size  │Modify time │
+ 3|│/..                        │UP--DIR│Dec  7 01:57││/..                        │UP--DIR│Dec  7 01:57│
+ 4|│/.git                      │   4096│Dec  7 01:57││/.git                      │   4096│Dec  7 01:57│
+ 5|│ alpha.txt                 │     10│Dec  7 01:57││ alpha.txt                 │     10│Dec  7 01:57│
+ 6|│ bravo.md                  │      9│Dec  7 01:57││ bravo.md                  │      9│Dec  7 01:57│
+ 7|│ charlie.py                │     11│Dec  7 01:57││ charlie.py                │     11│Dec  7 01:57│
+ 8|│ delta.log                 │     10│Dec  7 01:57││ delta.log                 │     10│Dec  7 01:57│
+ 9|│ echo.json                 │     10│Dec  7 01:57││ echo.json                 │     10│Dec  7 01:57│
+10|│ foxtrot.csv               │     12│Dec  7 01:57││ foxtrot.csv               │     12│Dec  7 01:57│
+11|│ golf.ini                  │      9│Dec  7 01:57││ golf.ini                  │      9│Dec  7 01:57│
+12|│ hotel.sh                  │      9│Dec  7 01:57││ hotel.sh                  │      9│Dec  7 01:57│
+13|│ india.toml                │     11│Dec  7 01:57││ india.toml                │     11│Dec  7 01:57│
+14|│ juliet.yaml               │     12│Dec  7 01:57││ juliet.yaml               │     12│Dec  7 01:57│
+15|│ kilo.c                    │      7│Dec  7 01:57││ kilo.c                    │      7│Dec  7 01:57│
+16|│ lima.rs                   │      8│Dec  7 01:57││ lima.rs                   │      8│Dec  7 01:57│
+17|│                           │       │            ││                           │       │            │
+18|│                           │       │            ││                           │       │            │
+19|│                           │       │            ││                           │       │            │
+20|│                           │       │            ││                           │       │            │
+21|│                           │       │            ││                           │       │            │
+22|│                           │       │            ││                           │       │            │
+23|│                           │       │            ││                           │       │            │
+24|├────────────────────────────────────────────────┤├────────────────────────────────────────────────┤
+25|│ india.toml                                     ││UP--DIR                                         │
+26|└─────────────────────────── 848G / 3632G (23%) ─┘└─────────────────────────── 848G / 3632G (23%) ─┘
+27|Hint: Tab changes your current panel.
+28|$
+29| 1Help     2Menu     3View     4Edit     5Copy     6RenMov   7Mkdir    8Delete   9PullDn  10Quit
+-- elements --
+@1 highlight r0 c0-99 "Left     File     Command     Options     Right" bg=6
+@2 box r1-26 c0-49 "< /tmp/e10c-xhbua7v0/files .[^]>"
+@3 highlight r1 c3-28 "/tmp/e10c-xhbua7v0/files" bg=7
+@4 box r1-26 c50-99 "< /tmp/e10c-xhbua7v0/files .[^]>"
+@10 highlight r13 c1-48 "india.toml                │     11│Dec  7 01:57" bg=6
+@6 highlight r27 c0-99 "Hint: Tab changes your current panel." bg=default
+@7 highlight r28 c0-99 "$" bg=default
+@9 bar r29 c0-99 "1Help     2Menu     3View     4Edit     5Copy     6RenMov   "… bg=0
+@9 bar r29 c0-99 "1Help     2Menu     3View     4Edit     5Copy     6RenMov   "… bg=6

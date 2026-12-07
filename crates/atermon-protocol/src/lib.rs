@@ -678,6 +678,14 @@ pub struct AppRunParams {
     pub confirm: bool,
     #[serde(default)]
     pub candidate: bool,
+    /// Run even though the session's program is not one the profile names, or could not be identified. The
+    /// result's `compatibility` then says so.
+    #[serde(default)]
+    pub assume_compatible: bool,
+    /// Minimum verification (`delivered`, `observed`, `state`, `external`): a run that ends with weaker
+    /// evidence is reported as failed (`unverified`), with what it did reach.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub require: Option<String>,
 }
 
 /// What happened, step by step. A failed operation is a result with `ok: false`, not a protocol error, so
@@ -698,6 +706,10 @@ pub struct OpResult {
     pub error: Option<OpError>,
     /// Profile states that hold at the end.
     pub states: Vec<String>,
+    /// How the session was matched to the profile: an identified variant, the program name only, or
+    /// assumed by the caller.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub compatibility: String,
     pub revision: u64,
 }
 
@@ -722,6 +734,9 @@ pub struct OpError {
     /// Input already reached the application before the failure: the outcome is uncertain, and repeating the
     /// operation may repeat its effect. Atermon never retries on its own.
     pub delivered: bool,
+    /// What a caller can safely do next (`app.run` failures). Advice only; never done automatically.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hint: Option<String>,
 }
 
 /// `select`: move the application's own highlight onto a visible item with its navigation keys, observing

@@ -608,8 +608,8 @@ impl Conn {
             }
             "observe" => {
                 let o: p::ObserveParams = parse(params)?;
-                if !matches!(o.detail.as_deref(), None | Some("brief" | "normal" | "full")) {
-                    return Err(err(code::BAD_REQUEST, "detail must be brief, normal or full"));
+                if !matches!(o.detail.as_deref(), None | Some("brief" | "normal" | "full" | "outline")) {
+                    return Err(err(code::BAD_REQUEST, "detail must be brief, normal, full or outline"));
                 }
                 let full = o.detail.as_deref() == Some("full");
                 let s = self.session(&o.session, Need::Read)?;
@@ -636,7 +636,12 @@ impl Conn {
                     obs.elements.retain(|e| !before.contains(&e.id));
                 }
                 refs.last = Some((obs.revision, obs.cols, text));
-                if o.render {
+                if o.render && o.detail.as_deref() == Some("outline") {
+                    let focus = s.focus_bg.lock().unwrap().clone();
+                    let mut v = crate::view::outline(&obs, &ops::highlights(&obs, None), focus.as_deref());
+                    v.push_str(&self.outline_ops(&s).await);
+                    obs.view = Some(v);
+                } else if o.render {
                     obs.view = Some(crate::view::render(&obs, o.detail.as_deref(), o.rows));
                 }
                 if !o.spans {

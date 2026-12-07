@@ -52,6 +52,23 @@ pub struct AppInfo {
     pub provenance: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub limitations: Vec<String>,
+    /// How to tell this app, and its variants, from look-alikes (vim and nvim look the same on screen).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub identify: Option<Identify>,
+}
+
+/// The session's own program is run again with `args` (no shell, 3 s, owner only) and its output matched
+/// against each variant's regex. No match: the profile's operations refuse to run (`incompatible`).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Identify {
+    #[serde(default = "version_args")]
+    pub args: Vec<String>,
+    pub variants: BTreeMap<String, String>,
+}
+
+fn version_args() -> Vec<String> {
+    vec!["--version".into()]
 }
 
 /// A literal substring, or `{ regex = "..." }`.
@@ -141,6 +158,9 @@ pub struct OpDef {
     /// `keys` (the interface) or `command` (the app's own CLI). Default: inferred from the steps.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub via: Option<String>,
+    /// Variants of `app.identify` this operation was checked with; others refuse it (`incompatible`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variants: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -225,8 +245,17 @@ pub struct ReadSpec {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Check {
+    /// A program from `app.tools` (exit status 0, and `regex` on its output if given).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exec: Vec<String>,
-    /// Regex the command's standard output must match (default: exit status 0 is enough).
+    /// Or a file, relative to the session's working directory and inside it, read (not executed): it must
+    /// exist and match `contains` / `regex`. Up to 1 MiB.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// Literal text the file must contain (parameter values allowed).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contains: Option<String>,
+    /// Regex the command's standard output (or the file) must match. Parameter values inside are literal.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub regex: Option<String>,
 }
@@ -339,7 +368,12 @@ impl Step {
                 .map(String::as_str),
         );
         t.extend(self.exec.iter().flatten().map(String::as_str));
-        t.extend(self.check.iter().flat_map(|c| c.exec.iter().chain(&c.regex)).map(String::as_str));
+        t.extend(
+            self.check
+                .iter()
+                .flat_map(|c| c.exec.iter().chain(&c.regex).chain(&c.file).chain(&c.contains))
+                .map(String::as_str),
+        );
         t.extend(self.args.values().map(String::as_str));
         for c in [&self.wait, &self.expect, &self.when].into_iter().flatten() {
             t.extend([&c.text, &c.gone].into_iter().flatten().map(String::as_str));
@@ -539,10 +573,26 @@ impl Profile {
         }
         let allowed: BTreeSet<&str> =
             self.app.tools.iter().chain(self.app.command.first()).map(String::as_str).collect();
+        let variants: BTreeSet<&str> =
+            self.app.identify.iter().flat_map(|i| i.variants.keys()).map(String::as_str).collect();
+        if let Some(i) = &self.app.identify {
+            if i.variants.is_empty() {
+                return Err("app.identify needs at least one variant".into());
+            }
+            for (v, re) in &i.variants {
+                if !valid_name(v) {
+                    return Err(format!("app.identify variant name '{v}'"));
+                }
+                Regex::new(re).map_err(|e| format!("app.identify.variants.{v}: {e}"))?;
+            }
+        }
         for (name, op) in &self.ops {
             let ctx = |e: String| format!("op '{name}': {e}");
             if !valid_name(name) {
                 return Err(ctx("invalid name".into()));
+            }
+            if let Some(v) = op.variants.iter().find(|v| !variants.contains(v.as_str())) {
+                return Err(ctx(format!("variant '{v}' is not declared in app.identify")));
             }
             if op.steps.is_empty() || op.steps.len() > MAX_STEPS {
                 return Err(ctx(format!("needs 1 to {MAX_STEPS} steps")));
@@ -598,7 +648,15 @@ impl Profile {
                         crate::keys::parse(key).map_err(ctx)?;
                     }
                 }
-                for argv in s.exec.iter().chain(s.check.iter().map(|c| &c.exec)) {
+                if let Some(c) = &s.check {
+                    if c.exec.is_empty() == c.file.is_none() {
+                        return Err(ctx("check: exactly one of `exec` or `file`".into()));
+                    }
+                    if c.file.is_none() && c.contains.is_some() {
+                        return Err(ctx("check: `contains` applies to `file`".into()));
+                    }
+                }
+                for argv in s.exec.iter().chain(s.check.iter().map(|c| &c.exec).filter(|e| !e.is_empty())) {
                     let prog = argv.first().ok_or_else(|| ctx("empty command".into()))?;
                     if prog.contains('{') || !allowed.contains(prog.as_str()) {
                         return Err(ctx(format!("'{prog}' is not in app.tools (programs exec steps may run)")));
@@ -645,6 +703,67 @@ impl Profile {
         self.states.iter().filter(|(_, s)| state_holds(s, rows)).map(|(n, _)| n.clone()).collect()
     }
 }
+
+/// Index of the argv entry that is one of `programs`: argv[0], or argv[1] after an interpreter or launcher
+/// (`python3 menu_app.py`). ponytail: two entries; `env A=b prog` is not recognised.
+pub fn program_index(argv: &[String], programs: &[&str]) -> Option<usize> {
+    argv.iter().take(2).position(|a| programs.contains(&prog_name(a)))
+}
+
+/// The strongest verification an operation can reach (`none`, `delivered`, `observed`, `state`,
+/// `external`), worked out the way a run computes it: input clears what was seen before it; a `select`
+/// watches its own keys; a wait or expect after input observes it; a check after the last input confirms it
+/// externally; `verify` confirms the end state. Nested operations are followed. Conditional steps are
+/// assumed to run, so this is a ceiling, not a promise.
+pub fn verifies(prof: &Profile, op: &OpDef) -> &'static str {
+    #[derive(Default)]
+    struct F {
+        delivered: bool,
+        observed: bool,
+        external: bool,
+    }
+    fn walk(prof: &Profile, op: &OpDef, f: &mut F, depth: usize) {
+        for st in &op.steps {
+            if st.sends_input() {
+                (f.delivered, f.observed, f.external) = (true, st.select.is_some(), false);
+            } else if st.wait.is_some() || st.expect.is_some() {
+                f.observed |= f.delivered;
+            } else if st.check.is_some() {
+                f.external = true;
+            } else if let Some(sub) = st.op.as_ref().and_then(|n| prof.ops.get(n)).filter(|_| depth < MAX_DEPTH) {
+                walk(prof, sub, f, depth + 1);
+            }
+        }
+    }
+    let mut f = F::default();
+    walk(prof, op, &mut f, 0);
+    match (f.external, op.verify.is_some(), f.observed, f.delivered) {
+        (true, ..) => "external",
+        (_, true, ..) => "state",
+        (_, _, true, _) => "observed",
+        (_, _, _, true) => "delivered",
+        _ => "none",
+    }
+}
+
+/// Every program an operation can run (`exec` and program checks), nested operations included: clients
+/// that gate programs (the MCP adapter's `--allow-launch`) must see the ones a nested op would run.
+pub fn commands(prof: &Profile, op: &OpDef) -> Vec<Vec<String>> {
+    fn walk(prof: &Profile, op: &OpDef, out: &mut Vec<Vec<String>>, depth: usize) {
+        for st in &op.steps {
+            if let Some(a) = st.exec.as_ref().or(st.check.as_ref().map(|c| &c.exec)).filter(|a| !a.is_empty()) {
+                out.push(a.clone());
+            } else if let Some(sub) = st.op.as_ref().and_then(|n| prof.ops.get(n)).filter(|_| depth < MAX_DEPTH) {
+                walk(prof, sub, out, depth + 1);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(prof, op, &mut out, 0);
+    out
+}
+
+pub const LEVELS: [&str; 5] = ["none", "delivered", "observed", "state", "external"];
 
 pub fn prog_name(p: &str) -> &str {
     let base = p.rsplit(['/', '\\']).next().unwrap_or(p);
@@ -983,6 +1102,7 @@ pub fn compile(demos: &[Demo], description: &str, effect: Effect) -> Result<(OpD
         status: Some("candidate".into()),
         evidence: vec![format!("compiled from {} demonstration(s)", usable.len())],
         via: None,
+        variants: vec![],
     };
     Ok((op, notes))
 }
@@ -1108,5 +1228,39 @@ steps = [
         // without the value named, it stays positional
         let d = demo_from_events(&ev, &["chose charlie".into()], &["charlie".into()], None, &BTreeMap::new());
         assert_eq!(d.steps[0].keys.as_ref().map(Vec::len), Some(2));
+    }
+
+    #[test]
+    fn verifies_follows_the_last_input() {
+        let p = parse(
+            r#"
+[app]
+name = "v"
+tools = ["git"]
+[ops.pick]
+description = "select, then Enter: Enter is not watched"
+effect = "change"
+steps = [{ select = "x" }, { keys = ["enter"] }]
+[ops.go]
+description = "select alone watches its keys"
+effect = "navigate"
+steps = [{ select = "x" }]
+[ops.late]
+description = "input after the check is not confirmed by it"
+effect = "change"
+steps = [{ keys = ["a"] }, { check = { exec = ["git", "status"] } }, { keys = ["b"] }]
+[ops.wrap]
+description = "a nested op that waits"
+effect = "change"
+steps = [{ op = "typed" }]
+[ops.typed]
+description = "keys, then a wait"
+effect = "change"
+steps = [{ keys = ["a"] }, { wait = { text = "a" } }]
+"#,
+        )
+        .unwrap();
+        let v = |n: &str| verifies(&p, &p.ops[n]);
+        assert_eq!((v("pick"), v("go"), v("late"), v("wrap")), ("delivered", "observed", "delivered", "observed"));
     }
 }

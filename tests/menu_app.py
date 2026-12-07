@@ -61,10 +61,14 @@ else:
     def read():
         return os.read(sys.stdin.fileno(), 1024)
 
+if "--version" in sys.argv:
+    print("menu_app 1.0 (test fixture)")
+    sys.exit(0)
 ITEMS = sys.argv[sys.argv.index("--items") + 1].split(",") if "--items" in sys.argv else [
     "alpha", "bravo", "charlie", "delta", "echo"]
 TICK = "--tick" in sys.argv
 WRAP = "--wrap" in sys.argv
+QUIET = "--quiet-status" in sys.argv  # moving changes colours only (like dialog): no text changes
 DELAY = int(sys.argv[sys.argv.index("--delay") + 1]) / 1000 if "--delay" in sys.argv else 0  # slow app: ms before redrawing
 sel, verbose, status, tick, asking = 0, True, "ready", 0, False
 out = sys.stdout
@@ -82,7 +86,7 @@ def draw():
     s.append(f"\x1b[{4 + len(ITEMS)};1H╰{'─' * (w - 1)}╯")
     r = 5 + len(ITEMS)
     s.append(f"\x1b[{r + 1};1H[{'x' if verbose else ' '}] verbose  [ ] dry run")
-    s.append(f"\x1b[{r + 2};1Hstatus: {status}  selected={sel}")
+    s.append(f"\x1b[{r + 2};1Hstatus: {status}" + ("" if QUIET else f"  selected={sel}"))
     if TICK:
         s.append(f"\x1b[{r + 3};1Htick {tick}")
     if asking:

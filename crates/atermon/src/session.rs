@@ -118,6 +118,8 @@ pub struct Session {
     /// Rows seen changing with no input when recording started (clocks, counters): a change there is not
     /// attributed to an input.
     pub volatile_rows: std::sync::Mutex<Vec<usize>>,
+    /// `app.identify` results per profile name: (variant, first output line). The program does not change.
+    pub identity: std::sync::Mutex<std::collections::HashMap<String, (Option<String>, String)>>,
     /// Background of the highlight seen moving with navigation keys (`select`): which highlight is the
     /// app's focus, learned by interaction. Other highlights (labels, headers) are decoration.
     pub focus_bg: std::sync::Mutex<Option<String>>,
@@ -218,6 +220,7 @@ impl Session {
             cwd,
             recording: std::sync::Mutex::new(None),
             volatile_rows: std::sync::Mutex::new(Vec::new()),
+            identity: Default::default(),
             focus_bg: std::sync::Mutex::new(None),
         })
     }

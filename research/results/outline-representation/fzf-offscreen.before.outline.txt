@@ -1,0 +1,11 @@
+session s2 · 100x30
+  >
+  200/200 ─────────────────────────────────────────────────────────────────────────────────────────
+  > item-1 │  ← highlighted (likely the selection: not confirmed)
+  item-2
+  item-3
+  item-4
+  … 7 more
+  item-12
+  item-13
+operations: no installed profile for this program (`atermon profile list`)

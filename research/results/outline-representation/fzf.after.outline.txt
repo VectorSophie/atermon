@@ -1,0 +1,16 @@
+session s1 · 100x30 · full-screen
+  >
+  12/12 ───────────────────────────────────────────────────────────────────────────────────────────
+  alpha
+  bravo
+  charlie
+  delta
+  echo
+  foxtrot
+  golf
+  > hotel  ← highlighted (likely the selection: not confirmed)
+  india
+  juliet
+  kilo
+  lima
+operations: no installed profile for this program (`atermon profile list`)

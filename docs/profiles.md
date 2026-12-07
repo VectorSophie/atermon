@@ -42,6 +42,10 @@ tested_with = ["lazygit 0.44.1 on Ubuntu 24.04, 100x30"]
 provenance = ["authored by hand", "stage: compiled from 2 demonstration(s)"]
 limitations = ["the first-run popup must be closed first"]
 
+[app.identify]                         # optional: the program's own report of what it is
+args = ["--version"]                   # default
+variants = { lazygit = 'version=\d+\.\d+' }   # name = regex on the output
+
 [states.files]                         # a state: conditions on the visible screen
 all = [{ regex = '\[2\].Files' }]      # every one must hold
 any = ["Files"]                        # at least one (text or { regex = ... })
@@ -60,6 +64,7 @@ steps = [
   { check = { exec = ["git", "diff", "--cached", "--name-only", "--", "{file}"], regex = '\S' } },
 ]
 verify = { text = "..." }              # optional: must hold afterwards (verification "state")
+variants = ["lazygit"]                 # optional: only on these identified variants
 via = "command"                        # optional: say so when an op uses the program, not the interface
 ```
 
@@ -84,12 +89,16 @@ templated. In a `check` regex a value is inserted as literal text (escaped).
 | `expect = { ... }` | like wait, but checked once | |
 | `read = { rows, after, before, inclusive, history }` | returns text: below the **last** line matching `after`, above the next line matching `before` | `into` (name in `returns`) |
 | `exec = ["git", "add", "--", "{file}"]` | runs a program from `tools`, no shell, owner only | `into`, `timeout_ms` |
-| `check = { exec = [...], regex = '...' }` | external verification; polled until `timeout_ms` (3 s) | `timeout_ms` |
+| `check = { exec = [...], regex = '...' }` or `{ file = '...', contains = '...' }` | external verification: read before the operation and after; passes only if it holds and changed (more matches in the file; different program output). Polled until `timeout_ms` (3 s) | `timeout_ms` |
 | `op = "prompt"` | another operation of the same profile (not a stronger one) | `args = { text = "{text}" }` |
 
 Any step can carry `when = { ... }` (skipped unless the condition holds) and `timeout_ms`.
 
 ## Running: what is guaranteed
+
+- **Compatibility first**: the session must run one of `programs`; with `[app.identify]`, the program's own
+  `--version` output must match a variant (Vim and Neovim look alike on screen: the vim profile refuses
+  Neovim). Otherwise `incompatible`, nothing sent. `--assume-compatible` overrides, and the result says so.
 
 - **Before sending anything**: the op exists, arguments validate, `requires`/`forbids` hold. A failure here
   says `nothing was sent`.
@@ -97,6 +106,8 @@ Any step can carry `when = { ... }` (skipped unless the condition holds) and `ti
   `confirm=True`, the MCP adapter's `--allow-confirm`). Programs (`exec`, `check`) need the owner and are
   offered to agents only with `--allow-launch`.
 - **Verification** is reported, never assumed: `none`, `delivered`, `observed`, `state`, `external`.
+  `--require external` (`require="external"`) turns anything weaker into a failure (`unverified`);
+  `atermon APP` shows the strongest level each operation can reach.
 - **No retries.** If a step fails after input reached the app, the result says so (`delivered: true`) and
   stops: whether the app acted is unknown until someone looks.
 

@@ -1,0 +1,31 @@
+session s12 rev 12 100x30 alt-screen mouse cursor r29 c99 hidden
+╭─[1]─Status─────────────────────╮╭─Unstaged changes───────────────────────────────────────────────╮
+│files → master                  ││diff --git a/alpha.txt b/alpha.txt                              ▐
+╰────────────────────────────────╯│new file mode 100644                                            ▐
+╭─[2]─Files - Worktrees - Submod─╮│index 0000000..b395118                                          ▐
+│?? alpha.txt                    ▐│--- /dev/null                                                   ▐
+│?? bravo.md                     ▐│+++ b/alpha.txt                                                 ▐
+│?? charlie.py                   ▐│@@ -0,0 +1 @@                                                   ▐
+│?? delta.log                    ││+alpha.txt                                                      ▐
+│?? echo.json                    ││                                                                ▐
+│?? foxtrot.csv                  ││                                                                ▐
+╰────────────────────────1 of 12─╯│                                                                ▐
+╭─[3]─Local branches - Remotes -─╮│                                                                ▐
+│  * master                      ││                                                                ▐
+│                                ││                                                                ▐
+│                                ││                                                                ▐
+│                                ││                                                                ▐
+│                                ││                                                                ▐
+│                                ││                                                                ▐
+╰─────────────────────────1 of 1─╯│                                                                ▐
+╭─[4]─Commits - Reflog───────────╮│                                                                ▐
+│                                ││                                                                │
+│                                ││                                                                │
+│                                ││                                                                │
+│                                ││                                                                │
+│                                ││                                                                │
+╰─────────────────────────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+╭─[5]─Stash──────────────────────╮╭─Command log────────────────────────────────────────────────────╮
+│                                ││--git-dir and --work-tree arguments as you would for the git CLI│
+╰─────────────────────────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+Stage: <space> | Commit: c | Edit: e | Stash: s | Discard: d | …          Donate Ask Question 0.44.1

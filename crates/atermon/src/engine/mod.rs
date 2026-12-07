@@ -120,6 +120,17 @@ mod tests {
     }
 
     #[test]
+    fn colour_only_change_is_dirty() {
+        // a selection that moves by colour alone: same text, cursor and modes (it guards input revisions)
+        for mut e in engines() {
+            e.feed(b"\x1b[7mone\x1b[0m\r\ntwo\x1b[H");
+            e.take_dirty();
+            e.feed(b"one\r\n\x1b[7mtwo\x1b[0m\x1b[H");
+            assert!(e.take_dirty(), "{}", e.name());
+        }
+    }
+
+    #[test]
     fn grid_styles_and_history() {
         for mut e in engines() {
             e.feed(b"\x1b[7mse\x1b[0m \x1b[1;4;38;5;196mx\x1b[0m\x1b[48;2;1;2;3m \x1b[0m\x1b]8;;https://a.b\x1b\\L\x1b]8;;\x1b\\");

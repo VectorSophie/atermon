@@ -16,6 +16,9 @@ limitations = [
   "stage assumes the Files panel has focus (lazygit's default); pressing 2 there would switch it to Worktrees",
 ]
 
+
+[app.identify]  # `lazygit --version`: commit=..., version=0.44.1, ...
+variants = { lazygit = 'version=\d+\.\d+' }
 [states.popup]
 description = "The first-run welcome popup"
 any = ["Thanks for using lazygit"]

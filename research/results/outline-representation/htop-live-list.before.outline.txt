@@ -1,0 +1,17 @@
+session s10 · 100x30 · full-screen
+  0[] 8[] 16[] 24[] 32[] 40[] 48[] 56[] 64[0] 72[0] 80[0] 88[0] 96[0]104[0]112[0]120[0]
+  1[] 9[] 17[] 25[] 33[] 41[] 49[] 57[] 65[0] 73[0] 81[0] 89[0] 97[0]105[0]113[0]121[0]
+  2[] 10[] 18[] 26[] 34[] 42[] 50[] 58[] 66[0] 74[0] 82[0] 90[0] 98[0]106[0]114[0]122[0]
+  … 5 more
+  Mem[||||||||||||||||||||||||||||||||55.1G/251G] Tasks: 6, 17 thr, 0 kthr; 1 running
+  Swp[||||||| 3.83G/32.0G] Load average: 0.30 0.14 0.16
+  Uptime: 59 days, 19:14:57
+  [Main] [I/O]  ← highlighted
+  PID USER PRI NI VIRT RES SHR S CPU%▽MEM% TIME+ Command  ← highlighted
+  1 u 20 0 1056 736 688 S 0.0 0.0 0:00.02 /sbin/docker-init -- sh -c id -un  ← highlighted
+  7 u 20 0 2804 1988 1876 S 0.0 0.0 0:00.00 sh -c id -un >/dev/null 2>&1 || e
+  … 11 more
+  400 u 20 0 1171M 30224 9848 S 0.0 0.0 0:00.02 /work/r1/target/release/atermon -
+  By - +
+keys shown on screen (not verified to work): F1 Help · F2 Setup · F3 Search · F4 Filter · F5 Tree · F6 Sort · F7 Nice · F8 Nice · F9 Kill · F10 Quit
+operations: no installed profile for this program (`atermon profile list`)

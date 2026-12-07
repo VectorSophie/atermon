@@ -516,6 +516,175 @@ fn style_str(st: &Style) -> String {
 }
 
 /// `detail`: brief | normal | full (None = auto). `region`: only rows `[top, bottom]`.
+/// Visible lines of a panel, each with the highlight that covers it.
+type Lines<'a> = Vec<(String, Option<&'a Element>)>;
+
+/// A compact interface outline: panels (boxes) nested by containment with their visible lines, the focus
+/// marked only as strongly as the evidence allows, text outside panels, and visible key hints. Long lists
+/// are shortened around the focus. Built from the same elements as `render`; nothing is invented.
+/// `cands`: focus candidates (highlights and pointer-marked rows); `focus_bg`: the style seen moving with
+/// navigation keys in this session (`select`), if any.
+pub fn outline(o: &p::Observation, cands: &[Element], focus_bg: Option<&str>) -> String {
+    let rows = o.text.clone().unwrap_or_default();
+    let mut s = format!("session {} · {}x{}", o.session, o.cols, o.rows);
+    if !o.title.is_empty() {
+        let t: String = o.title.chars().take(60).collect();
+        let _ = write!(s, " · title {t:?}{}", if o.title.chars().count() > 60 { "…" } else { "" });
+    }
+    if o.modes.alt_screen {
+        s.push_str(" · full-screen");
+    }
+    if o.exited {
+        s.push_str(" · EXITED");
+    }
+    s.push('\n');
+    let boxes: Vec<&Element> = o.elements.iter().filter(|e| e.kind == "box").collect();
+    let inside = |b: &Element, r: u16, c: u16| {
+        r > b.row && r + 1 < b.row + b.height.unwrap_or(0) && c > b.col && c + 1 < b.col + b.width
+    };
+    let contains = |a: &Element, b: &Element| {
+        !std::ptr::eq(a, b) && inside(a, b.row, b.col) && inside(a, b.row + b.height.unwrap_or(1) - 1, b.col)
+    };
+    let parent = |b: &Element| -> Option<usize> {
+        boxes
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| contains(a, b))
+            .min_by_key(|(_, a)| a.width as u32 * a.height.unwrap_or(0) as u32)
+            .map(|(i, _)| i)
+    };
+    let hls: Vec<&Element> = cands.iter().collect();
+    // the focus label says how it is known: one line in the style seen moving is the focus; several (a
+    // button bar drawn like the selection) leave it open
+    let styled = hls.iter().filter(|h| focus_bg.is_some() && h.bg.as_deref() == focus_bg).count();
+    let label = |h: &Element, among: usize| -> &'static str {
+        if focus_bg.is_some() && h.bg.as_deref() == focus_bg {
+            if styled == 1 {
+                "  ← focus (seen moving with navigation keys)"
+            } else {
+                "  ← in the focus style (several are: which one has focus is not known)"
+            }
+        } else if among == 1 {
+            "  ← highlighted (likely the selection: not confirmed)"
+        } else {
+            "  ← highlighted"
+        }
+    };
+    // lines of a column range over rows, with the highlight that covers each line
+    let lines = |r0: u16, r1: u16, c0: u16, c1: u16, skip: &dyn Fn(u16, u16) -> bool| -> Lines<'_> {
+        let mut out = Vec::new();
+        for r in r0..r1 {
+            let Some(t) = rows.get(r as usize) else { continue };
+            let text: String = t
+                .chars()
+                .enumerate()
+                .filter(|(c, _)| (*c as u16) >= c0 && (*c as u16) < c1 && !skip(r, *c as u16))
+                .map(|(_, ch)| ch)
+                .collect();
+            let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            if text.is_empty() || text.chars().all(|c| "─│┌┐└┘╭╮╰╯├┤┬┴┼═║╔╗╚╝-|+".contains(c))
+            {
+                continue;
+            }
+            let h = hls.iter().copied().find(|h| h.row == r && h.col < c1 && h.col + h.width > c0);
+            out.push((text, h));
+        }
+        out
+    };
+    let emit = |s: &mut String, indent: &str, ls: Lines<'_>| {
+        // runs of one repeated line (vim's `~` filler, separators) become one line with a count
+        let mut merged: Vec<(String, Option<&Element>, usize)> = Vec::new();
+        for (t, h) in ls {
+            match merged.last_mut() {
+                Some((pt, None, n)) if h.is_none() && *pt == t => *n += 1,
+                _ => merged.push((t, h, 1)),
+            }
+        }
+        let ls: Lines<'_> =
+            merged.into_iter().map(|(t, h, n)| (if n > 1 { format!("{t}  (×{n})") } else { t }, h)).collect();
+        let among = ls.iter().filter(|(_, h)| h.is_some()).count();
+        let focus = ls.iter().position(|(_, h)| h.is_some()).unwrap_or(0);
+        let n = ls.len();
+        let keep = |i: usize| n <= 14 || i < 3 || i + 2 >= n || i.abs_diff(focus) <= 3;
+        let mut skipped = 0;
+        for (i, (t, h)) in ls.into_iter().enumerate() {
+            if !keep(i) {
+                skipped += 1;
+                continue;
+            }
+            if skipped > 0 {
+                let _ = writeln!(s, "{indent}… {skipped} more");
+                skipped = 0;
+            }
+            let t: String = t.chars().take(100).collect();
+            let _ = writeln!(s, "{indent}{t}{}", h.map(|h| label(h, among)).unwrap_or(""));
+        }
+        if skipped > 0 {
+            let _ = writeln!(s, "{indent}… {skipped} more");
+        }
+    };
+    fn walk<'a>(
+        s: &mut String,
+        i: usize,
+        depth: usize,
+        boxes: &[&'a Element],
+        kids: &[Vec<usize>],
+        body: &dyn Fn(usize) -> Lines<'a>,
+        emit: &dyn Fn(&mut String, &str, Lines<'a>),
+    ) {
+        let b = boxes[i];
+        let pad = "  ".repeat(depth);
+        let title = if b.text.is_empty() { "(untitled panel)" } else { b.text.as_str() };
+        let _ = writeln!(s, "{pad}▸ {title}  [panel r{}-{}]", b.row, b.row + b.height.unwrap_or(1) - 1);
+        emit(s, &format!("{pad}  "), body(i));
+        for &k in &kids[i] {
+            walk(s, k, depth + 1, boxes, kids, body, emit);
+        }
+    }
+    let parents: Vec<Option<usize>> = boxes.iter().map(|b| parent(b)).collect();
+    let mut kids = vec![Vec::new(); boxes.len()];
+    for (i, p) in parents.iter().enumerate() {
+        if let Some(p) = p {
+            kids[*p].push(i);
+        }
+    }
+    let body = |i: usize| {
+        let b = boxes[i];
+        let skip = |r: u16, c: u16| {
+            kids[i].iter().any(|&k| {
+                let k = boxes[k];
+                r >= k.row && r < k.row + k.height.unwrap_or(1) && c >= k.col && c < k.col + k.width
+            })
+        };
+        lines(b.row + 1, b.row + b.height.unwrap_or(2) - 1, b.col + 1, b.col + b.width - 1, &skip)
+    };
+    for (i, p) in parents.iter().enumerate() {
+        if p.is_none() {
+            walk(&mut s, i, 0, &boxes, &kids, &body, &emit);
+        }
+    }
+    // everything outside the panels, key-hint bars excluded (listed below)
+    let keys: Vec<&Element> = o.elements.iter().filter(|e| e.kind == "key").collect();
+    let in_top = |r: u16, c: u16| {
+        parents.iter().enumerate().any(|(i, p)| {
+            let b = boxes[i];
+            p.is_none() && r >= b.row && r < b.row + b.height.unwrap_or(1) && c >= b.col && c < b.col + b.width
+        }) || keys.iter().any(|k| k.row == r && c >= k.col && c < k.col + k.width)
+    };
+    let rest = lines(0, rows.len() as u16, 0, o.cols, &in_top);
+    if !rest.is_empty() {
+        if !boxes.is_empty() {
+            s.push_str("outside panels:\n");
+        }
+        emit(&mut s, "  ", rest);
+    }
+    if !keys.is_empty() {
+        let k: Vec<String> = keys.iter().map(|k| format!("{} {}", k.key.as_deref().unwrap_or("?"), k.text)).collect();
+        let _ = writeln!(s, "keys shown on screen (not verified to work): {}", k.join(" · "));
+    }
+    s
+}
+
 pub fn render(o: &p::Observation, detail: Option<&str>, region: Option<[u16; 2]>) -> String {
     // auto: a plain command line with nothing structured on it stays plain text
     let detail = detail.unwrap_or(if !o.modes.alt_screen && o.elements.is_empty() && o.removed.is_empty() {
@@ -784,5 +953,37 @@ pub mod tests {
         assert!(v.contains("showing rows 4-5") && !v.contains("$ ls") && v.contains("~c0 \"> one\" inverse"), "{v}");
         assert!(render(&o, Some("normal"), Some([0, 1])).lines().all(|l| !l.contains("highlight")));
         assert!(!render(&o, Some("brief"), None).contains("elements"));
+    }
+
+    #[test]
+    fn outline_nests_panels_and_labels_focus_by_evidence() {
+        let rows = [
+            "Menu demo",
+            "╭─ Items ──────╮",
+            "│ alpha        │",
+            "│ bravo        │",
+            "╰──────────────╯",
+            "~",
+            "~",
+            "~",
+            " F1Help  F10Quit",
+        ];
+        let g = grid(&rows, &[(3, 1, 14)]);
+        let text = Some(rows.iter().map(|r| r.to_string()).collect());
+        let mut o = p::Observation { text, cols: 40, rows: 9, ..Default::default() };
+        o.elements = elements(&g);
+        let cands: Vec<Element> = o.elements.iter().filter(|e| e.kind == "highlight").cloned().collect();
+        let plain = outline(&o, &cands, None);
+        assert!(plain.contains("▸ Items"), "{plain}");
+        assert!(plain.contains("bravo  ← highlighted (likely the selection: not confirmed)"), "{plain}");
+        assert!(plain.contains("~  (×3)"), "repeated filler collapses: {plain}");
+        assert!(plain.contains("keys shown on screen (not verified to work): F1 Help"), "{plain}");
+        let bg = o.elements.iter().find(|e| e.kind == "highlight").and_then(|e| e.bg.clone());
+        let seen = outline(&o, &cands, bg.as_deref());
+        assert!(seen.contains("bravo  ← focus (seen moving with navigation keys)"), "{seen}");
+        let mut two = cands.clone();
+        two.push(Element { row: 0, text: "Menu demo".into(), ..cands[0].clone() });
+        let both = outline(&o, &two, bg.as_deref());
+        assert!(both.contains("bravo  ← in the focus style (several are"), "never claim one of two: {both}");
     }
 }

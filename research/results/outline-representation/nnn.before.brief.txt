@@ -1,0 +1,17 @@
+session s9 rev 3 100x30 alt-screen mouse cursor r2 c0 hidden
+1 2 3 4 /tmp/e10c-xhbua7v0/files
+   (1 blank rows)
+ alpha.txt
+ bravo.md
+ charlie.py
+ delta.log
+ echo.json
+ foxtrot.csv
+ golf.ini
+ hotel.sh
+ india.toml
+ juliet.yaml
+ kilo.c
+ lima.rs
+   (15 blank rows)
+1/12 2026-12-07 01:57 -rw-r--r-- 10B .txt

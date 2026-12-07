@@ -1,0 +1,16 @@
+session s1 rev 2 100x30 alt-screen mouse cursor r0 c2
+>
+  12/12 ───────────────────────────────────────────────────────────────────────────────────────────
+> alpha
+  bravo
+  charlie
+  delta
+  echo
+  foxtrot
+  golf
+  hotel
+  india
+  juliet
+  kilo
+  lima
+   (16 blank rows)

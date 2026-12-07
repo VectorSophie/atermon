@@ -52,10 +52,12 @@ TOOLS = [
          "element says how it was found: derived (exact from cell styles/glyphs), heuristic (text pattern), app "
          "(the application declared it). since_last=true returns only rows changed since your previous observe. "
          "detail: brief (rows only), normal (rows and elements), full (also every styled run: exact colours and "
-         "attributes); default brief for a plain command line, normal for full-screen apps. rows=[top, bottom] "
+         "attributes), outline (panels with their items, the focus and how it is known, visible key hints, and "
+         "the installed profile's operations available now: the most compact view of a full-screen app); default "
+         "brief for a plain command line, normal for full-screen apps. rows=[top, bottom] "
          "shows only that region: use it with detail=full to inspect part of a busy screen. Row numbers are screen rows counted from 0, not the application's own line numbers.",
          {"session": SESSION, "since_last": {"type": "boolean"},
-          "detail": {"type": "string", "enum": ["brief", "normal", "full"]},
+          "detail": {"type": "string", "enum": ["brief", "normal", "full", "outline"]},
           "rows": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
           "history": {"type": "integer", "description": "also include up to N scrollback lines"}}, ["session"]),
     tool("terminal_find",
@@ -96,9 +98,12 @@ TOOLS = [
          "Run one operation of an application profile against a session, e.g. app=claude op=prompt "
          "args={\"text\": \"...\"}. Returns ok, how it was verified (delivered < observed < state < external), "
          "returned values, and on failure which step failed and whether input had already reached the app (then "
-         "do not repeat it blindly: observe first).",
+         "do not repeat it blindly: observe first). require=external (or state, observed) makes weaker evidence a "
+         "failure: use it when the outcome matters.",
          {"app": {"type": "string"}, "op": {"type": "string"}, "session": SESSION,
-          "args": {"type": "object"}, "candidate": {"type": "boolean"}}, ["app", "op", "session"], write=True),
+          "args": {"type": "object"}, "candidate": {"type": "boolean"},
+          "require": {"type": "string", "enum": ["delivered", "observed", "state", "external"]}},
+         ["app", "op", "session"], write=True),
     tool("app_teach",
          "Save operations you worked out as a candidate profile (TOML), for the user to review and trust; merged "
          "into the app's existing candidate. Steps: keys, text, paste, click, select, wait, expect, read (rows / "
@@ -267,15 +272,17 @@ class Adapter:
                 raise atermon.AtermonError("unauthorized", f"{a['op']} runs programs; this adapter does not allow "
                                            "launching (--allow-launch)")
             r = c.run_op(s, a["app"], a["op"], a.get("args") or {}, confirm=bool(o and o["confirm"]),
-                         candidate=bool(a.get("candidate")))
+                         candidate=bool(a.get("candidate")), require=a.get("require"))
             steps = "; ".join(f"{x['step'] + 1} {x['action']} {x['detail']}{' (skipped)' if x.get('skipped') else ''}"
                               f"{'' if x['ok'] else ' FAILED'}" for x in r["steps"])
             ret = "".join(f"\n{k}:\n{v}" for k, v in (r.get("returns") or {}).items())
             head = (f"ok, verification: {r['verification']}" if r["ok"] else
                     f"FAILED: {r['error']['code']}: {r['error']['message']}" +
                     ("\nInput HAD reached the app before the failure: the outcome is uncertain. Observe before "
-                     "doing anything again." if r["error"]["delivered"] else "\nNothing was sent."))
-            text = f"{head}\nsteps: {steps or 'none'}\nstates now: {', '.join(r['states']) or 'unknown'}"
+                     "doing anything again." if r["error"]["delivered"] else "\nNothing was sent.") +
+                    (f"\nnext: {r['error']['hint']}" if r["error"].get("hint") else ""))
+            text = (f"{head}\nsteps: {steps or 'none'}\nstates now: {', '.join(r['states']) or 'unknown'}"
+                    f"\nmatched: {r.get('compatibility') or 'unknown'}")
             return (UNTRUSTED + text + ret) if ret else text, not r["ok"]
         if name == "app_teach":
             r = c.app_save(a["app"], a["toml"], merge=True)

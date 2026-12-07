@@ -1,0 +1,28 @@
+session s5 rev 12 100x30 alt-screen cursor r18 c45 hidden
+   (5 blank rows)
+ 5|                              ┌──────────────────────────────────────┐
+ 6|                              │ Pick                                 │
+ 7|                              │                                      │
+ 8|                              │              0  alpha                │
+ 9|                              │              1  bravo                │
+10|                              │              2  charlie              │
+11|                              │              3  delta                │
+12|                              │              4  echo                 │
+13|                              │              5  foxtrot              │
+14|                              │              6  golf                 │
+15|                              │              7  hotel                │
+16|                              │              8  india                │
+17|                              │              9  juliet               │
+18|                              │              10 kilo                 │
+19|                              │              11 lima                 │
+20|                              │                                      │
+21|                              │                                      │
+22|                              │       <Ok>           <Cancel>        │
+23|                              │                                      │
+24|                              └──────────────────────────────────────┘
+   (5 blank rows)
+-- elements --
+@1 region r5-24 c30-69 "┌──────────────────────────────────────┐" bg=7
+@2 box r5-24 c30-69
+@3 region r6-25 c70 bg=0
+@5 highlight r18 c45-54 "10 kilo" bg=1

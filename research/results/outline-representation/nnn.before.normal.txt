@@ -1,0 +1,21 @@
+session s9 rev 3 100x30 alt-screen mouse cursor r2 c0 hidden
+ 0|1 2 3 4 /tmp/e10c-xhbua7v0/files
+   (1 blank rows)
+ 2| alpha.txt
+ 3| bravo.md
+ 4| charlie.py
+ 5| delta.log
+ 6| echo.json
+ 7| foxtrot.csv
+ 8| golf.ini
+ 9| hotel.sh
+10| india.toml
+11| juliet.yaml
+12| kilo.c
+13| lima.rs
+   (15 blank rows)
+29|1/12 2026-12-07 01:57 -rw-r--r-- 10B .txt
+-- elements --
+@1 highlight r0 c0 "1" bg=inv:4
+@2 highlight r2 c1-9 "alpha.txt" bg=inv:fg
+@3 highlight r29 c5-20 "2026-12-07 01:57" bg=inv:4
