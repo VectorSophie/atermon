@@ -53,11 +53,19 @@ def t_token_required():
         f.flush()
         r = json.loads(f.readline())
         assert r["error"]["code"] == "unauthorized", r
-        f.write(b'{"id":2,"method":"session.list"}\n')
-        f.flush()
-        r = json.loads(f.readline())
-        assert r.get("error"), r  # nothing works before a successful hello
+        assert f.readline() == b"", "a failed hello closes the connection"
         s.close()
+    # unauthenticated connections: bounded (64), and closed if silent for 5 s
+    idle = [socket.create_connection((host, int(port))) for _ in range(64)]
+    extra = socket.create_connection((host, int(port)))
+    extra.settimeout(3)
+    assert extra.recv(1) == b"", "over the bound: closed at once"
+    extra.close()
+    idle[0].settimeout(10)
+    assert idle[0].recv(1) == b"", "silent: closed after the authentication timeout"
+    for s in idle:
+        s.close()
+    assert cli("ls").returncode == 0, "the owner still connects"
 
 
 def t_shell_io():
