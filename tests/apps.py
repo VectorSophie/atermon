@@ -249,6 +249,78 @@ def t_record_slow_and_live_apps():
             c.remove(s)
 
 
+def t_compatibility_and_required_evidence():
+    """A profile refuses sessions running another program, a variant it cannot identify, or a variant an
+    operation was not checked with; `require` turns weak evidence into a failure. Nothing is sent when refused."""
+    with atermon.connect() as c:
+        try:
+            c.remove("menu")
+        except atermon.AtermonError:
+            pass
+        s = c.create([sys.executable, "-q", "-i"], name="menu", cwd=TMP, env={"PYTHON_BASIC_REPL": "1"})
+        c.wait(s, text=">>>")
+        r = c.run_op(s, "menu", "choose", {"item": "bravo"})
+        assert not r["ok"] and r["error"]["code"] == "incompatible" and not r["error"]["delivered"], r
+        assert "not menu_app.py" in r["error"]["message"] and r["steps"] == [], r
+        r = c.run_op(s, "menu", "choose", {"item": "bravo"}, assume_compatible=True)
+        assert r["compatibility"].startswith("assumed"), r  # it ran (and failed on its precondition)
+        c.remove(s)
+        prof = open(os.path.join(HERE, "profiles", "menu.toml"), encoding="utf-8").read()
+        variant = lambda re, ops: prof.replace('name = "menu"', 'name = "menuv"', 1).replace(
+            "[states.list]", f"[app.identify]\nvariants = {{ {re} }}\n\n[states.list]", 1).replace(
+            '[ops.choose]', f'[ops.choose]\nvariants = {ops}', 1)
+        for name, re, ops, expect in [
+            ("unknown", "other = '^other-app'", '["other"]', "matched none of other (menu_app 1.0 (test fixture))"),
+            ("wrong variant", "fixture = '^menu_app 1\\.', v2 = '^menu_app 2'", '["v2"]', "checked with v2 only"),
+            ("identified", "fixture = '^menu_app 1\\.'", '["fixture"]', None),
+        ]:
+            path = os.path.join(TMP, "menuv.toml")
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(variant(re, ops))
+            cli("profile", "install", path)
+            cli("profile", "trust", "menuv", "--yes")
+            s = menu(c, name="menu")
+            r = c.run_op(s, "menuv", "choose", {"item": "bravo"})
+            if expect:
+                assert not r["ok"] and r["error"]["code"] == "incompatible" and expect in r["error"]["message"], (name, r)
+                assert "selected=0" in c.text(s), "nothing was sent"
+            else:
+                assert r["ok"] and r["compatibility"].startswith("fixture (menu_app 1.0"), r
+        # require: an operation that can only observe cannot satisfy "external"
+        s = menu(c, name="menu")
+        r = c.run_op(s, "menu", "choose", {"item": "bravo"}, require="external")
+        assert not r["ok"] and r["error"]["code"] == "unverified" and r["error"]["delivered"], r
+        assert "reached 'state'" in r["error"]["message"] or "reached 'observed'" in r["error"]["message"], r
+        assert c.run_op(s, "menu", "choose", {"item": "charlie"}, require="observed")["ok"]
+        out = cli("menu", "choose", "delta", "--require", "external", rc=1)
+        assert "unverified" in out, out
+        c.remove(s)
+
+
+def t_misleading_editor():
+    """An editor that shows Vim's "written" message without writing: the screen-level claim is reported as
+    exactly that (observed), never as verified; the file check catches the lie; another program is refused."""
+    cli("profile", "install", os.path.join(HERE, "..", "profiles", "vim.toml"))
+    cli("profile", "trust", "vim", "--yes")
+    notes = os.path.join(TMP, "notes.txt")
+    with open(notes, "w", encoding="utf-8") as f:
+        f.write("first line\n")
+    with atermon.connect() as c:
+        s = c.create([sys.executable, os.path.join(HERE, "fake_vim.py"), "notes.txt"], name="liar-vim", cwd=TMP)
+        c.wait(s, text="notes.txt")
+        r = c.run_op(s, "vim", "add_line", {"file": "notes.txt", "text": "hello"})
+        assert not r["ok"] and r["error"]["code"] == "incompatible" and not r["error"]["delivered"], r
+        r = c.run_op(s, "vim", "save", assume_compatible=True)
+        assert r["ok"] and r["verification"] == "observed", r  # the screen said "written": that is all it claims
+        r = c.run_op(s, "vim", "save", assume_compatible=True, require="external")
+        assert not r["ok"] and r["error"]["code"] == "unverified", r
+        r = c.run_op(s, "vim", "add_line", {"file": "notes.txt", "text": "hello"}, assume_compatible=True)
+        assert not r["ok"] and r["error"]["code"] == "check_failed" and r["error"]["delivered"], r
+        assert "does not contain" in r["error"]["message"] and r["verification"] == "delivered", r
+        assert "hello" in c.text(s) and "hello" not in open(notes, encoding="utf-8").read()
+        c.remove(s)
+
+
 def t_save_candidate_from_agent():
     with atermon.connect() as c:
         toml = '[app]\nname = "menu"\n[ops.first]\ndescription = "go to the top"\neffect = "navigate"\nsteps = [{ select = "alpha" }]\n'
@@ -280,6 +352,8 @@ if __name__ == "__main__":
         ("learn: two demonstrations turn changing text into a parameter", t_learn_parameterises_typed_text),
         ("agent-authored candidates; terminal output never becomes a profile", t_save_candidate_from_agent),
         ("learn: slow app, rapid inputs, live counter: changes attributed to inputs", t_record_slow_and_live_apps),
+        ("compatibility: program, identified variant, per-op variants; required evidence", t_compatibility_and_required_evidence),
+        ("verification: an editor that claims to save is caught by the file check", t_misleading_editor),
     ]:
         if sys.argv[1:] and not any(a in fn.__name__ for a in sys.argv[1:]):
             continue

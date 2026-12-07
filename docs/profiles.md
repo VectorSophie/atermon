@@ -42,6 +42,10 @@ tested_with = ["lazygit 0.44.1 on Ubuntu 24.04, 100x30"]
 provenance = ["authored by hand", "stage: compiled from 2 demonstration(s)"]
 limitations = ["the first-run popup must be closed first"]
 
+[app.identify]                         # optional: the program's own report of what it is
+args = ["--version"]                   # default
+variants = { lazygit = 'version=\d+\.\d+' }   # name = regex on the output
+
 [states.files]                         # a state: conditions on the visible screen
 all = [{ regex = '\[2\].Files' }]      # every one must hold
 any = ["Files"]                        # at least one (text or { regex = ... })
@@ -60,6 +64,7 @@ steps = [
   { check = { exec = ["git", "diff", "--cached", "--name-only", "--", "{file}"], regex = '\S' } },
 ]
 verify = { text = "..." }              # optional: must hold afterwards (verification "state")
+variants = ["lazygit"]                 # optional: only on these identified variants
 via = "command"                        # optional: say so when an op uses the program, not the interface
 ```
 
@@ -91,12 +96,18 @@ Any step can carry `when = { ... }` (skipped unless the condition holds) and `ti
 
 ## Running: what is guaranteed
 
+- **Compatibility first**: the session must run one of `programs`; with `[app.identify]`, the program's own
+  `--version` output must match a variant (Vim and Neovim look alike on screen: the vim profile refuses
+  Neovim). Otherwise `incompatible`, nothing sent. `--assume-compatible` overrides, and the result says so.
+
 - **Before sending anything**: the op exists, arguments validate, `requires`/`forbids` hold. A failure here
   says `nothing was sent`.
 - **Effects** are ordered; `destructive` and `authorize` need explicit confirmation on every call (`--yes`,
   `confirm=True`, the MCP adapter's `--allow-confirm`). Programs (`exec`, `check`) need the owner and are
   offered to agents only with `--allow-launch`.
 - **Verification** is reported, never assumed: `none`, `delivered`, `observed`, `state`, `external`.
+  `--require external` (`require="external"`) turns anything weaker into a failure (`unverified`);
+  `atermon APP` shows the strongest level each operation can reach.
 - **No retries.** If a step fails after input reached the app, the result says so (`delivered: true`) and
   stops: whether the app acted is unknown until someone looks.
 

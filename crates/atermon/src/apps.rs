@@ -52,6 +52,23 @@ pub struct AppInfo {
     pub provenance: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub limitations: Vec<String>,
+    /// How to tell this app, and its variants, from look-alikes (vim and nvim look the same on screen).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub identify: Option<Identify>,
+}
+
+/// The session's own program is run again with `args` (no shell, 3 s, owner only) and its output matched
+/// against each variant's regex. No match: the profile's operations refuse to run (`incompatible`).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Identify {
+    #[serde(default = "version_args")]
+    pub args: Vec<String>,
+    pub variants: BTreeMap<String, String>,
+}
+
+fn version_args() -> Vec<String> {
+    vec!["--version".into()]
 }
 
 /// A literal substring, or `{ regex = "..." }`.
@@ -141,6 +158,9 @@ pub struct OpDef {
     /// `keys` (the interface) or `command` (the app's own CLI). Default: inferred from the steps.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub via: Option<String>,
+    /// Variants of `app.identify` this operation was checked with; others refuse it (`incompatible`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub variants: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
@@ -225,8 +245,17 @@ pub struct ReadSpec {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Check {
+    /// A program from `app.tools` (exit status 0, and `regex` on its output if given).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub exec: Vec<String>,
-    /// Regex the command's standard output must match (default: exit status 0 is enough).
+    /// Or a file, relative to the session's working directory and inside it, read (not executed): it must
+    /// exist and match `contains` / `regex`. Up to 1 MiB.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// Literal text the file must contain (parameter values allowed).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub contains: Option<String>,
+    /// Regex the command's standard output (or the file) must match. Parameter values inside are literal.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub regex: Option<String>,
 }
@@ -339,7 +368,12 @@ impl Step {
                 .map(String::as_str),
         );
         t.extend(self.exec.iter().flatten().map(String::as_str));
-        t.extend(self.check.iter().flat_map(|c| c.exec.iter().chain(&c.regex)).map(String::as_str));
+        t.extend(
+            self.check
+                .iter()
+                .flat_map(|c| c.exec.iter().chain(&c.regex).chain(&c.file).chain(&c.contains))
+                .map(String::as_str),
+        );
         t.extend(self.args.values().map(String::as_str));
         for c in [&self.wait, &self.expect, &self.when].into_iter().flatten() {
             t.extend([&c.text, &c.gone].into_iter().flatten().map(String::as_str));
@@ -539,10 +573,26 @@ impl Profile {
         }
         let allowed: BTreeSet<&str> =
             self.app.tools.iter().chain(self.app.command.first()).map(String::as_str).collect();
+        let variants: BTreeSet<&str> =
+            self.app.identify.iter().flat_map(|i| i.variants.keys()).map(String::as_str).collect();
+        if let Some(i) = &self.app.identify {
+            if i.variants.is_empty() {
+                return Err("app.identify needs at least one variant".into());
+            }
+            for (v, re) in &i.variants {
+                if !valid_name(v) {
+                    return Err(format!("app.identify variant name '{v}'"));
+                }
+                Regex::new(re).map_err(|e| format!("app.identify.variants.{v}: {e}"))?;
+            }
+        }
         for (name, op) in &self.ops {
             let ctx = |e: String| format!("op '{name}': {e}");
             if !valid_name(name) {
                 return Err(ctx("invalid name".into()));
+            }
+            if let Some(v) = op.variants.iter().find(|v| !variants.contains(v.as_str())) {
+                return Err(ctx(format!("variant '{v}' is not declared in app.identify")));
             }
             if op.steps.is_empty() || op.steps.len() > MAX_STEPS {
                 return Err(ctx(format!("needs 1 to {MAX_STEPS} steps")));
@@ -598,7 +648,15 @@ impl Profile {
                         crate::keys::parse(key).map_err(ctx)?;
                     }
                 }
-                for argv in s.exec.iter().chain(s.check.iter().map(|c| &c.exec)) {
+                if let Some(c) = &s.check {
+                    if c.exec.is_empty() == c.file.is_none() {
+                        return Err(ctx("check: exactly one of `exec` or `file`".into()));
+                    }
+                    if c.file.is_none() && c.contains.is_some() {
+                        return Err(ctx("check: `contains` applies to `file`".into()));
+                    }
+                }
+                for argv in s.exec.iter().chain(s.check.iter().map(|c| &c.exec).filter(|e| !e.is_empty())) {
                     let prog = argv.first().ok_or_else(|| ctx("empty command".into()))?;
                     if prog.contains('{') || !allowed.contains(prog.as_str()) {
                         return Err(ctx(format!("'{prog}' is not in app.tools (programs exec steps may run)")));
@@ -645,6 +703,30 @@ impl Profile {
         self.states.iter().filter(|(_, s)| state_holds(s, rows)).map(|(n, _)| n.clone()).collect()
     }
 }
+
+/// Index of the argv entry that is one of `programs`: argv[0], or argv[1] after an interpreter or launcher
+/// (`python3 menu_app.py`). ponytail: two entries; `env A=b prog` is not recognised.
+pub fn program_index(argv: &[String], programs: &[&str]) -> Option<usize> {
+    argv.iter().take(2).position(|a| programs.contains(&prog_name(a)))
+}
+
+/// The strongest verification an operation can reach: `external` (a check program), `state` (verify),
+/// `observed` (it waits for or watches a change), `delivered`, or `none`.
+pub fn verifies(op: &OpDef) -> &'static str {
+    if op.steps.iter().any(|s| s.check.is_some()) {
+        "external"
+    } else if op.verify.is_some() {
+        "state"
+    } else if op.steps.iter().any(|s| s.wait.is_some() || s.expect.is_some() || s.select.is_some()) {
+        "observed"
+    } else if op.steps.iter().any(Step::sends_input) {
+        "delivered"
+    } else {
+        "none"
+    }
+}
+
+pub const LEVELS: [&str; 5] = ["none", "delivered", "observed", "state", "external"];
 
 pub fn prog_name(p: &str) -> &str {
     let base = p.rsplit(['/', '\\']).next().unwrap_or(p);
@@ -983,6 +1065,7 @@ pub fn compile(demos: &[Demo], description: &str, effect: Effect) -> Result<(OpD
         status: Some("candidate".into()),
         evidence: vec![format!("compiled from {} demonstration(s)", usable.len())],
         via: None,
+        variants: vec![],
     };
     Ok((op, notes))
 }

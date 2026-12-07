@@ -182,6 +182,7 @@ pub fn app(c: &mut Client, argv: Vec<String>) -> Res {
     let mut it = argv.into_iter();
     let app = it.next().ok_or(APP_USAGE)?;
     let (mut session, mut json_out, mut yes, mut candidate) = (None, false, false, false);
+    let (mut require, mut assume) = (None, false);
     let mut named = serde_json::Map::new();
     let mut pos = Vec::new();
     while let Some(a) = it.next() {
@@ -190,6 +191,8 @@ pub fn app(c: &mut Client, argv: Vec<String>) -> Res {
             "--json" => json_out = true,
             "--yes" | "-y" => yes = true,
             "--candidate" => candidate = true,
+            "--require" => require = Some(it.next().ok_or(APP_USAGE)?),
+            "--assume-compatible" => assume = true,
             "--help" | "-h" => {
                 println!("{APP_USAGE}");
                 return Ok(ExitCode::SUCCESS);
@@ -238,7 +241,8 @@ pub fn app(c: &mut Client, argv: Vec<String>) -> Res {
         session.ok_or_else(|| format!("no running session for {app}; start one with `atermon run -n {app} -- ...`"))?;
     let r = c.call(
         "app.run",
-        json!({ "session": session, "app": app, "op": op, "args": named, "confirm": yes, "candidate": candidate }),
+        json!({ "session": session, "app": app, "op": op, "args": named, "confirm": yes, "candidate": candidate,
+            "require": require, "assume_compatible": assume }),
     )?;
     if json_out {
         println!("{}", serde_json::to_string_pretty(&r)?);
@@ -254,6 +258,9 @@ pub fn app(c: &mut Client, argv: Vec<String>) -> Res {
         let n = r["steps"].as_array().map_or(0, Vec::len);
         if r["ok"] == true {
             eprintln!("ok · {} · {n} steps · verification: {}", op, r["verification"].as_str().unwrap_or("?"));
+            if let Some(c) = r["compatibility"].as_str() {
+                eprintln!("  matched: {c}");
+            }
         } else {
             let e = &r["error"];
             eprintln!(
@@ -263,6 +270,9 @@ pub fn app(c: &mut Client, argv: Vec<String>) -> Res {
             );
             if e["delivered"] == true {
                 eprintln!("input already reached {app}: the outcome is uncertain, and nothing was retried");
+            }
+            if let Some(h) = e["hint"].as_str() {
+                eprintln!("next: {h}");
             }
         }
     }
@@ -318,10 +328,11 @@ fn print_ops(d: &Value, session: Option<&str>) {
             None => String::new(),
         };
         println!(
-            "  {}({})  [{}{}{}]  {}",
+            "  {}({})  [{}, verifies: {}{}{}]  {}",
             o["name"].as_str().unwrap_or_default(),
             args.join(", "),
             o["effect"].as_str().unwrap_or_default(),
+            o["verifies"].as_str().unwrap_or("?"),
             if o["via"] == "command" { ", via command" } else { "" },
             if o["confirm"] == true { ", needs --yes" } else { "" },
             o["description"].as_str().unwrap_or_default(),

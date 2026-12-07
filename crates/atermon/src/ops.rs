@@ -31,7 +31,7 @@ struct Run {
 }
 
 fn fail(code: &str, message: impl Into<String>) -> p::OpError {
-    p::OpError { step: None, code: code.into(), message: message.into(), delivered: false }
+    p::OpError { step: None, code: code.into(), message: message.into(), delivered: false, hint: None }
 }
 
 impl Conn {
@@ -128,6 +128,13 @@ impl Conn {
             ));
         }
         let vals = apps::bind(&op, &r.args).map_err(|e| err(code::BAD_REQUEST, e))?;
+        let need = match r.require.as_deref() {
+            None => 0,
+            Some(l) => apps::LEVELS
+                .iter()
+                .position(|x| *x == l)
+                .ok_or_else(|| err(code::BAD_REQUEST, format!("require: one of {}", apps::LEVELS[1..].join(", "))))?,
+        };
         let writes = op.steps.iter().any(Step::sends_input);
         let s = self.session(&r.session, if writes { Need::Write } else { Need::Read })?;
         let mut run = Run::default();
@@ -139,7 +146,11 @@ impl Conn {
         let now = prof.states_on(&rows);
         let missing: Vec<_> = op.requires.iter().filter(|x| !now.contains(x)).cloned().collect();
         let present: Vec<_> = op.forbids.iter().filter(|x| now.contains(x)).cloned().collect();
-        let outcome = if !missing.is_empty() || !present.is_empty() {
+        let compat = self.compatibility(&prof, &r.op, &op, &s, r.assume_compatible).await;
+        run.res.compatibility = compat.as_ref().unwrap_or_else(|e| e).clone();
+        let outcome = if let Err(e) = compat {
+            Err(fail("incompatible", format!("{e}; nothing was sent")))
+        } else if !missing.is_empty() || !present.is_empty() {
             let mut why = Vec::new();
             if !missing.is_empty() {
                 why.push(format!("needs {}", missing.join(", ")));
@@ -167,6 +178,7 @@ impl Conn {
                         code: "verify".into(),
                         message: format!("the end state was not reached: {e}"),
                         delivered: run.delivered,
+                        hint: None,
                     })
                 }
             }
@@ -193,7 +205,80 @@ impl Conn {
             "none"
         }
         .into();
+        if let Some(e) = run.res.error.as_mut() {
+            e.hint = Some(hint(&e.code, e.delivered).into());
+        }
+        let got = apps::LEVELS.iter().position(|x| *x == run.res.verification).unwrap_or(0);
+        if run.res.ok && got < need {
+            run.res.ok = false;
+            run.res.error = Some(p::OpError {
+                step: None,
+                code: "unverified".into(),
+                message: format!(
+                    "reached '{}', required '{}' (this operation can reach '{}' at most)",
+                    run.res.verification,
+                    apps::LEVELS[need],
+                    apps::verifies(&op)
+                ),
+                delivered: run.delivered,
+                hint: None,
+            });
+        }
         to_value(run.res)
+    }
+
+    /// Is this session running the app the profile describes? Program name first; then, if the profile
+    /// declares `identify`, the program's own report of what it is (cached per session).
+    async fn compatibility(
+        &self,
+        prof: &Profile,
+        name: &str,
+        op: &OpDef,
+        s: &Session,
+        assume: bool,
+    ) -> Result<String, String> {
+        if assume {
+            return Ok("assumed by the caller (not checked)".into());
+        }
+        let programs = prof.programs();
+        let shown = s.argv.iter().take(2).map(|a| apps::prog_name(a)).collect::<Vec<_>>().join(" ");
+        let Some(at) = apps::program_index(&s.argv, &programs) else {
+            return Err(format!(
+                "this session runs `{shown}`, not {} (profile '{}'); pass assume_compatible to run it anyway",
+                programs.join(" or "),
+                prof.app.name
+            ));
+        };
+        let Some(id) = &prof.app.identify else {
+            return Ok(format!("program name `{}` (version not identified)", apps::prog_name(&s.argv[at])));
+        };
+        let cached = s.identity.lock().unwrap().get(&prof.app.name).cloned();
+        let (variant, line) = match cached {
+            Some(v) => v,
+            None => {
+                if !self.scope.admin {
+                    return Err("only the owner can identify the program (app.identify runs it)".into());
+                }
+                let v = identify(&s.argv[..=at], id).await;
+                s.identity.lock().unwrap().insert(prof.app.name.clone(), v.clone());
+                v
+            }
+        };
+        let Some(variant) = variant else {
+            return Err(format!(
+                "`{} {}` matched none of {} ({line})",
+                apps::prog_name(&s.argv[at]),
+                id.args.join(" "),
+                id.variants.keys().cloned().collect::<Vec<_>>().join(", ")
+            ));
+        };
+        if !op.variants.is_empty() && !op.variants.contains(&variant) {
+            return Err(format!(
+                "'{name}' was checked with {} only; this is {variant} ({line})",
+                op.variants.join(", ")
+            ));
+        }
+        Ok(format!("{variant} ({line})"))
     }
 
     fn run_steps<'a>(
@@ -320,6 +405,41 @@ impl Conn {
             let text = read_region(&rows, r).map_err(|e| fail("not_found", e))?;
             rep.detail = format!("{} lines", text.lines().count());
             run.res.returns.insert(st.into.clone().unwrap_or_else(|| "text".into()), json!(text));
+        } else if let Some(c) = st.check.as_ref().filter(|c| c.file.is_some()) {
+            self.admin("checking a file").map_err(|e| fail(&e.code, e.message))?;
+            let rel = apps::fill(c.file.as_deref().unwrap_or_default(), vals);
+            rep.detail = format!("file {rel}");
+            let path = scoped_file(s.cwd.as_deref(), &rel)?;
+            let esc = vals.iter().map(|(k, v)| (k.clone(), regex::escape(v))).collect();
+            let re = match &c.regex {
+                Some(r) => Some(
+                    regex::Regex::new(&format!("(?m){}", apps::fill(r, &esc)))
+                        .map_err(|e| fail("bad_profile", e.to_string()))?,
+                ),
+                None => None,
+            };
+            let want = c.contains.as_ref().map(|t| apps::fill(t, vals));
+            let deadline =
+                tokio::time::Instant::now() + Duration::from_millis(st.timeout_ms.unwrap_or(3000).min(120_000));
+            loop {
+                let why = match std::fs::metadata(&path) {
+                    Err(e) => format!("{rel}: {e}"),
+                    Ok(m) if m.len() > 1 << 20 => format!("{rel} is larger than 1 MiB"),
+                    Ok(_) => {
+                        let text = String::from_utf8_lossy(&std::fs::read(&path).unwrap_or_default()).to_string();
+                        match (&want, &re) {
+                            (Some(w), _) if !text.contains(w.as_str()) => format!("{rel} does not contain {w:?}"),
+                            (_, Some(r)) if !r.is_match(&text) => format!("{rel} does not match /{}/", r.as_str()),
+                            _ => break,
+                        }
+                    }
+                };
+                if tokio::time::Instant::now() >= deadline {
+                    return Err(fail("check_failed", why));
+                }
+                tokio::time::sleep(Duration::from_millis(200)).await;
+            }
+            run.external = true;
         } else if let Some(argv) = st.exec.as_ref().or(st.check.as_ref().map(|c| &c.exec)) {
             self.admin("running a command").map_err(|e| fail(&e.code, e.message))?;
             let argv = fill_argv(argv, vals)?;
@@ -412,7 +532,13 @@ impl Conn {
     ) -> p::SelectResult {
         let mut out = p::SelectResult { evidence: "none".into(), ..Default::default() };
         let done = |mut out: p::SelectResult, code: &str, msg: String| {
-            out.error = Some(p::OpError { step: None, code: code.into(), message: msg, delivered: out.keys_sent > 0 });
+            out.error = Some(p::OpError {
+                step: None,
+                code: code.into(),
+                message: msg,
+                delivered: out.keys_sent > 0,
+                hint: None,
+            });
             out
         };
         let Ok(mut o) = self.screen(s, None).await else { return done(out, "internal", "no screen".into()) };
@@ -697,6 +823,63 @@ fn decode(bytes: &[u8]) -> Vec<Step> {
     out
 }
 
+/// Run `argv` + `id.args` (no shell, 3 s) and match its output against the variants.
+async fn identify(argv: &[String], id: &apps::Identify) -> (Option<String>, String) {
+    let mut cmd = tokio::process::Command::new(&argv[0]);
+    cmd.args(&argv[1..]).args(&id.args).stdin(std::process::Stdio::null()).kill_on_drop(true);
+    let out = match tokio::time::timeout(Duration::from_secs(3), cmd.output()).await {
+        Ok(Ok(o)) => [o.stdout, o.stderr].concat(),
+        Ok(Err(e)) => return (None, format!("could not run it: {e}")),
+        Err(_) => return (None, "no answer within 3 s".into()),
+    };
+    let text = String::from_utf8_lossy(&out[..out.len().min(8192)]).to_string();
+    let line: String =
+        text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no output").chars().take(80).collect();
+    let v = id.variants.iter().find(|(_, re)| regex::Regex::new(re).is_ok_and(|r| r.is_match(&text)));
+    (v.map(|(k, _)| k.clone()), line)
+}
+
+/// A profile-named file, relative to the session's working directory and inside it: no absolute paths,
+/// no `..`. Checks read it; nothing is executed.
+fn scoped_file(cwd: Option<&std::path::Path>, rel: &str) -> Result<std::path::PathBuf, p::OpError> {
+    use std::path::Component;
+    let p = std::path::Path::new(rel);
+    if rel.is_empty() || !p.components().all(|c| matches!(c, Component::Normal(_) | Component::CurDir)) {
+        return Err(fail("bad_args", format!("check file {rel:?}: a relative path inside the session's directory")));
+    }
+    let cwd = cwd.ok_or_else(|| fail("check_failed", "the session's working directory is unknown"))?;
+    Ok(cwd.join(p))
+}
+
+/// A safe next step for a failed operation. Nothing here is done automatically.
+fn hint(code: &str, delivered: bool) -> &'static str {
+    match (code, delivered) {
+        ("incompatible", _) => {
+            "the session runs another program or version: check `atermon ls`; if you have confirmed the profile \
+             fits, rerun with --assume-compatible"
+        }
+        ("precondition", _) => {
+            "the app is not in a state this operation starts from: look (`atermon observe SESSION`), bring it \
+             there, then run it again"
+        }
+        ("bad_args", _) => "fix the arguments (`atermon APP` shows each operation's parameters); nothing was sent",
+        ("unverified", _) => {
+            "it ran, but only weaker evidence was available: check the outcome yourself, or use an operation \
+             that verifies more"
+        }
+        ("ambiguous", false) => "the target appears more than once: pass nth, or a profile with `within`",
+        ("check_failed", true) => {
+            "input reached the app, but the expected outcome was not found: inspect the app and the files \
+             before running it again (it may have done part of the work)"
+        }
+        (_, true) => {
+            "input already reached the app: look at it (`atermon observe SESSION`) before running anything \
+             again; repeating may repeat the effect"
+        }
+        (_, false) => "nothing was sent: look at the app (`atermon observe SESSION`), then run it again",
+    }
+}
+
 /// Row indices whose text differs (rows present in only one screen count as changed).
 fn changed_rows(a: &[String], b: &[String]) -> Vec<usize> {
     (0..a.len().max(b.len())).filter(|&i| a.get(i) != b.get(i)).collect()
@@ -920,9 +1103,15 @@ impl Conn {
             self.admin("reading a candidate profile")?;
         }
         let prof = apps::load(&r.app, r.candidate).map_err(|e| err(code::NOT_FOUND, e))?;
+        let mut compat: BTreeMap<String, String> = BTreeMap::new();
         let now = match &r.session {
             Some(k) => {
                 let s = self.session(k, Need::Read)?;
+                for (name, op) in &prof.ops {
+                    if let Err(e) = self.compatibility(&prof, name, op, &s, false).await {
+                        compat.insert(name.clone(), format!("incompatible: {e}"));
+                    }
+                }
                 Some(prof.states_on(&self.screen(&s, None).await?.text.unwrap_or_default()))
             }
             None => None,
@@ -940,6 +1129,7 @@ impl Conn {
                             .map(|x| format!("needs {x}"))
                             .chain(op.forbids.iter().filter(|x| now.contains(x)).map(|x| format!("not while {x}")))
                     })
+                    .chain(compat.get(name).cloned())
                     .collect();
                 json!({
                     "name": name, "description": op.description, "effect": op.effect.name(), "via": apps::via(op),
@@ -947,7 +1137,8 @@ impl Conn {
                     "requires": op.requires, "forbids": op.forbids,
                     "available": now.as_ref().map(|_| why.is_empty()), "why": why,
                     "confirm": op.effect.needs_confirm(), "status": op.status, "evidence": op.evidence,
-                    "commands": op.steps.iter().filter_map(|s| s.exec.as_ref().or(s.check.as_ref().map(|c| &c.exec))).collect::<Vec<_>>(),
+                    "verifies": apps::verifies(op), "variants": op.variants,
+                    "commands": op.steps.iter().filter_map(|s| s.exec.as_ref().or(s.check.as_ref().map(|c| &c.exec))).filter(|a| !a.is_empty()).collect::<Vec<_>>(),
                 })
             })
             .collect();
@@ -955,6 +1146,7 @@ impl Conn {
             "app": prof.app.name, "description": prof.app.description, "trusted": !r.candidate,
             "programs": prof.programs(), "tools": prof.app.tools, "tested_with": prof.app.tested_with,
             "provenance": prof.app.provenance, "limitations": prof.app.limitations,
+            "identify": prof.app.identify,
             "states": prof.states.iter().map(|(k, v)| json!({ "name": k, "description": v.description })).collect::<Vec<_>>(),
             "states_now": now, "ops": ops,
         }))

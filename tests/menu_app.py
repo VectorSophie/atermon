@@ -61,6 +61,9 @@ else:
     def read():
         return os.read(sys.stdin.fileno(), 1024)
 
+if "--version" in sys.argv:
+    print("menu_app 1.0 (test fixture)")
+    sys.exit(0)
 ITEMS = sys.argv[sys.argv.index("--items") + 1].split(",") if "--items" in sys.argv else [
     "alpha", "bravo", "charlie", "delta", "echo"]
 TICK = "--tick" in sys.argv

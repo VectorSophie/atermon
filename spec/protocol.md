@@ -107,7 +107,7 @@ event     {"event": "output", "session": "s1", ...}
 | `select` | `session`, `target`, `nth?`, `within?`, `next?`, `prev?`, `max_keys` (40, at most 200) | SelectResult (section 4b) |
 | `app.list` | `session?` | `apps[]`: `name`, `description`, `trusted`, `ops[]`, `matches_session` |
 | `app.describe` | `app`, `session?`, `candidate` (false) | Profile description with JSON Schemas and availability (section 4b) |
-| `app.run` | `session`, `app`, `op`, `args{}`, `confirm` (false), `candidate` (false) | OpResult (section 4b) |
+| `app.run` | `session`, `app`, `op`, `args{}`, `confirm` (false), `candidate` (false), `require?`, `assume_compatible` (false) | OpResult (section 4b) |
 | `app.save` | `app`, `toml`, `merge` (false) | `saved`, `trusted` (false), `ops[]`, `changed[]`, `note` (owner only) |
 | `record.start` | `session` | `recording`, `volatile_rows[]` (owner only) |
 | `record.stop` | `session`, `app?`, `op?`, `params{}`, `description?`, `effect?` | `steps[]`, `inputs[]`; with `app` and `op`: `op_toml`, `demonstrations`, `notes[]`, `inputs[]`, `saved` (owner only) |
@@ -264,18 +264,25 @@ Terminal output never becomes a profile: `app.save` and `record.stop` write *can
 uses only with `candidate: true`; a person promotes a candidate (`atermon profile trust`).
 
 `app.describe` result: `app`, `description`, `trusted`, `programs[]`, `provenance[]`, `limitations[]`,
-`tools[]`, `tested_with[]`, `states`, `states_now[]` (with `session`), `ops[]` of `name`, `description`,
-`effect`, `params` (JSON Schema), `positional[]`, `requires[]`, `forbids[]`, `confirm` (bool), `commands`
+`tools[]`, `tested_with[]`, `identify?`, `states`, `states_now[]` (with `session`), `ops[]` of `name`, `description`,
+`effect`, `params` (JSON Schema), `positional[]`, `requires[]`, `forbids[]`, `variants[]`, `verifies`, `confirm` (bool), `commands`
 (bool: runs programs), `via`, `status`, `evidence[]`, `available` (null without `session`), `why[]`.
 
-`app.run` checks before sending anything: the operation exists, `args` match the schema (types, enums,
+**Compatibility.** `app.run` first checks that the session runs the application the profile describes:
+its program (argv[0], or argv[1] after an interpreter) must be one of the profile's `programs`; if the
+profile declares `app.identify`, the program is run again with `identify.args` (default `--version`, no
+shell, 3 s, owner only, cached per session) and its output must match one of the named variants; an
+operation that lists `variants` runs only on those. Otherwise the result is `incompatible` and nothing is
+sent. `assume_compatible: true` skips the check, and the result's `compatibility` says so.
+
+`app.run` then checks before sending anything: the operation exists, `args` match the schema (types, enums,
 patterns, `max_len`; no control characters unless `multiline`), `requires`/`forbids` states hold. Effects are
 ordered `read < navigate < input < change < submit < destructive < authorize`; `destructive` and `authorize`
 need `confirm: true` on every call (`unauthorized` otherwise). An `op` step may not call a stronger operation.
 `exec` and `check` run a program from `app.tools` (or the app's own command) without a shell, in the session's
 working directory, owner only; an argument may not start with `-` unless its template does.
 
-**OpResult**: `app`, `op`, `ok`, `verification`, `steps[]` (`step`, `action`, `detail`, `ok`, `skipped`),
+**OpResult**: `app`, `op`, `ok`, `verification`, `compatibility` (how the session was matched), `steps[]` (`step`, `action`, `detail`, `ok`, `skipped`),
 `returns{}` (from `read`/`exec` steps), `error?`, `states[]` (after), `revision`. A failed operation is a
 result with `ok: false`, not a protocol error. `error`: `step`, `code`, `message`, `delivered` (whether input
 had reached the app). **Nothing is retried**: after `delivered: true` the outcome is unknown until observed.
@@ -288,9 +295,15 @@ had reached the app). **Nothing is retried**: after `delivered: true` the outcom
 | `state` | the profile's `verify` condition held afterwards |
 | `external` | a `check` program confirmed the effect outside the terminal (a file, `git`) |
 
+`require` (one of the levels above) makes a weaker outcome a failure: `ok: false`, `error.code`
+`unverified`, with the level reached. `app.describe` reports per operation the strongest level it can reach
+(`verifies`).
+
 | `error.code` | meaning |
 |---|---|
+| `incompatible` | the session's program is not the profile's, or not an identified variant the operation supports; nothing was sent |
 | `precondition` | a required state does not hold, or a forbidden one does; nothing was sent |
+| `unverified` | the run ended with weaker evidence than `require` asked for (input may have been delivered) |
 | `bad_args` | an argument failed validation (or would become a program option) |
 | `timeout` | a `wait` did not hold in time |
 | `ambiguous`, `no_progress`, `target_lost` | `select` could not establish the focus (below) |

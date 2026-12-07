@@ -5,13 +5,17 @@
 name = "vim"
 description = "Vim text editor"
 command = ["vim"]
-programs = ["vim", "vim.basic", "vi", "nvim"]
+programs = ["vim", "vim.basic", "vi"]
 tested_with = ["vim.basic 9.1 on Ubuntu 24.04 (atermon-dev:r2), 100x30"]
 provenance = ["authored by hand from the R6 experiments"]
 limitations = [
   "mode is read from the mode line: with 'noshowmode' set, insert mode is invisible and the states are wrong",
   "read returns screen rows, not the buffer: long files show only the visible part",
+  "Neovim is refused (identify): its defaults differ (e.g. 'nostartofline'), and append_line wrote the wrong text there",
 ]
+
+[app.identify]  # `vim --version`; on some systems `vim` is Neovim
+variants = { vim = '^VIM - Vi IMproved' }
 
 [states.insert]
 description = "Insert mode"
@@ -58,6 +62,18 @@ description = "Write the file"
 effect = "change"
 forbids = ["insert"]
 steps = [{ text = ":w" }, { keys = ["enter"] }, { wait = { regex = '\d+L, \d+B written' }, timeout_ms = 3000 }]
+
+[ops.add_line]
+description = "Add a line below the cursor and save; checked in the file on disk"
+effect = "change"
+params.file = { description = "the file vim is editing, relative to the session's directory", pattern = '[^\s]+' }
+params.text = { description = "one line of text" }
+forbids = ["insert"]
+steps = [
+  { op = "append_line", args = { text = "{text}" } },
+  { op = "save" },
+  { check = { file = "{file}", contains = "{text}" } },
+]
 
 [ops.quit]
 description = "Quit, discarding unsaved changes"

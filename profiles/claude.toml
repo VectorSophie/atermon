@@ -24,6 +24,9 @@ limitations = [
   "in auto mode a prompt can make Claude Code edit files: prompt is `submit`, not a read",
 ]
 
+
+[app.identify]  # `claude --version` prints e.g. 2.1.336 (Claude Code)
+variants = { claude = '\(Claude Code\)' }
 [states.generating]
 description = "An answer is being written"
 any = [{ regex = "esc to interrupt" }, { regex = '· ↓ \d+ tokens' }]
