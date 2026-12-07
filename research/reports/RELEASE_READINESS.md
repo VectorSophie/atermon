@@ -1,119 +1,59 @@
-# Release readiness: the complete stack (2026-12-07)
+# Release readiness: v0.2.0-rc.1 (2026-12-07)
 
-Nothing has been merged, tagged or published. This report covers the stack as it stands. Levels used below:
-**tested** (ran, here or on the lab host), **CI** (GitHub-hosted job, result read once), **expected**
-(from source, not run).
+State: the stack (#1–#8) and the release fix (#9) are merged into `main` with merge commits. `v0.2.0-rc.1` is
+tagged on `dec335d`. The release workflow made a **draft pre-release**. Nothing is published, nothing is
+uploaded to a registry, and the repository is still private.
 
-## The stack
+Levels: **tested** (ran here or on the lab host), **CI** (GitHub-hosted job), **checked** (artifact
+inspected, not run).
 
-| PR | branch → base | contents | CI |
-|---|---|---|---|
-| #1 | r1/runtime → main | runtime, protocol `atermon/0`, R0 research | earlier rounds |
-| #2 | r2/product → r1/runtime | packaging, shares, browser tests | earlier rounds |
-| #3 | r3/agent → r2/product | observation model, refs, act, MCP | earlier rounds |
-| #4 | r4/eval → r3/agent | agent evaluation and the fixes it forced | earlier rounds |
-| #5 | r5/alpha → r4/eval | native Windows, CI on three OSes, packaging, `0.1.0-rc.1` | earlier rounds |
-| #6 | r6/interfaces → r5/alpha | operations, profiles, learning, `web` optional | Linux, macOS, Windows pass (`b1a3ffd`) |
-| #7 | product/interface-engine → r6/interfaces | compatibility, `require`, file checks with baselines, outline, the fixes below | see "Platform results" |
-| #8 | product/restructure → product/interface-engine | docs by task, README, research archived, `profile check`, this report | Linux only (no `platforms` label) |
+## Release blockers resolved
 
-They merge in order (#1 first); each is based on the previous one. `0.1.0-rc.1` was prepared in #5 but never tagged.
-Operations, profiles, teaching and the outline (#6–#8) are in no release.
-
-## Review of this round
-
-| area | result |
+| blocker | resolution |
 |---|---|
-| Compatibility enforcement | Fixed: identification ran `--version` in the daemon's directory with a 3 s limit and could be stale. It now runs in the session's directory, with the session's own binary on Linux (`/proc/PID/exe`) and a 10 s limit; the cache key includes the identify rules. Limitation: a program is matched at `argv[0]`, or at `argv[1]` after any `argv[0]` (meant for `python3 app.py`), so `foo nano` counts as nano. |
-| Verification permissions | Confirmed: checks (program and file) need the owner's credential and are refused before anything is sent. Fixed: a file check could follow a symlink out of the session's directory. Fixed: the MCP adapter's `--allow-launch` gate read only an operation's own steps, so a program run by a nested operation passed it; nested operations are now included (test fails without the fix). |
-| Outcome claims | Fixed: a check that already held before the operation counted as proof. Each check is now read before the first step; afterwards it must hold and differ (more file matches, or different program output). Tests: pre-existing text fails, as does an editor that shows "written" without writing. Fixed: the advertised ceiling (`verifies`) disagreed with runs (`select` then Enter showed `observed`, runs report `delivered`). It is now computed the way a run computes it, and input after a check clears `external`. |
-| Recording attribution | Confirmed with tests: an input is credited with a change only if a non-volatile row or a highlight changed; volatile rows are learned at `record.start`. Limitation: a highlight on a row that changes by itself can still be credited to the last input. |
-| Profile trust | Confirmed: `app.save` and `learn` write candidates only; candidates run only with `--candidate`; `profile trust` shows the summary and needs `--yes`; terminal output never becomes a profile; nothing is promoted automatically. |
-| Colour-only revisions | Fixed: the alacritty engine did not bump the revision when only colours changed (a moved highlight), so waits and recording missed selection moves. Unit test `colour_only_change_is_dirty`; the flaky CI case went from 0/5 to 8/8. |
-| Agent input | Fixed: `act()` / MCP `terminal_act` passed a newline in typed text, which the app receives as Ctrl+J. In the cross-agent run, that triggered nano's Justify and joined three lines of a file. It is now refused with the key to use. Fixed: the `bad_args` hint said "nothing was sent" after earlier steps had been sent. |
+| Identity matched any `argv[1]` | Only these launches are recognised: the program itself, `env NAME=value ... program`, or a script run by a known interpreter (python*, py, node, ruby, perl, bash, sh). Anything else is refused as `incompatible` and nothing is sent. |
+| Version identification used the daemon's binary and environment | `--version` runs the session's own executable, resolved at spawn time with the session's PATH. It uses the session's environment and working directory and keeps arg0. It is refused if the file changed after the session started. |
+| Windows listener unbounded | At most 64 unauthenticated connections. Each is closed after 5 s without authentication, and closed at once after a failed hello. |
+| Profile validation silent about weak operations | Warnings for operations that type into the app with no precondition, and for effects nothing confirms. Each check also says what it proves and what it does not. Shown by `profile check`, `install` and `trust`, and returned to agents on save. |
+| Pre-release install instructions | The docs install from `releases/download/v0.2.0-rc.1/`. A release's installers default to their own tag, so they work when no stable release exists. |
+| History and artifacts | See `HISTORY_AUDIT.md`. Rewritten with approval; authorship kept. |
+| Found during artifact validation | `atermon-mcp` failed when no daemon was running yet, which is the documented first-time setup. It now starts the daemon (#9; the new test fails without the fix). |
 
-## First-time user pass
-
-README and docs were checked against the implementation by running them:
-
-- The README demonstration is a regenerated real transcript (`examples/teach.sh`; omissions marked). The
-  previous version combined two commands and ran Python against a session that had already exited.
-- The quick start now installs and trusts the vim profile before using it. The exact sequence was run on
-  Windows with Vim 9.1: `add_line` verified on disk.
-- Release archives now include `profiles/` (tar and zip checked on the lab).
-- `verification.md` had a program-check example that validation refuses; it is fixed. The version-pinning
-  example named a version that does not exist.
-- Internal terms removed from public surfaces: the `ponytail:` comment marker (now `simplification:`),
-  phase and experiment codes. `python3 dev/check-links.py`: 77 files, links ok.
-
-## Platform results (final tree)
+## Results on the final candidate
 
 | platform | level | result |
 |---|---|---|
-| Linux x86_64, ghostty and alacritty | tested, lab, `dev/full-suite.sh` at `e8cb15b` | ALL PASSED: unit, integration 13/13, agent 8/8, operations 15/15, Chromium 8/8, 44/44 real-app interactions, 40/40 exact reconnect, flood |
-| Linux, example profiles against real lazygit and vim | tested, lab | 14/14 as expected: stage, stage_cli and commit verified `external` with baseline checks; injection, precondition and confirmation refusals hold |
-| Windows 11 x86_64 (alacritty) | tested, local, Rust 1.99 | unit tests, `tests/windows.py` 9/9, `tests/apps.py` 15/15, clippy `-D warnings` clean |
-| macOS (`macos-15`) | CI | #6 pass; #7 pass at `24ac11a` (the head) |
-| Windows (GitHub runner) | CI | #6 pass; #7 pass at the head `24ac11a` |
-| Linux (GitHub runner) | CI | #6 pass; #7 pass at `24ac11a`; #8 pass at `e8cb15b`, the last code change (later commits: changelog and this report; their runs were in progress) |
-| Linux aarch64, musl | compiles (release workflow) | not run |
+| Linux x86_64, ghostty and alacritty | tested, lab, `dev/full-suite.sh` | ALL PASSED: unit, integration 13/13, agent 8/8, operations 15/15, Chromium 8/8, 44/44 real-app interactions, 40/40 exact reconnect, flood |
+| Linux, example profiles against real lazygit and vim | tested, lab | 14/14 as expected |
+| Linux, script identification | tested, lab | direct and `env` launches matched; `timeout` wrapper refused; a binary replaced after start was refused |
+| Windows 11 x86_64 | tested, local | `tests/windows.py` 9/9, `tests/apps.py` 15/15, unit tests, clippy clean |
+| Linux, macOS, Windows | CI on `main` at `dec335d` | ci pass; platforms (macOS 15, Windows 2025) pass |
+| Linux aarch64 musl, macOS x86_64/aarch64 | checked | binaries of the right format (ELF aarch64, Mach-O x86_64 and arm64); not run |
 
-`tests/agent.py` does not run on Windows: it needs POSIX shells and the `web` build. This is known and is why it is not
-in Windows CI.
+## Artifact validation (the downloaded draft)
 
-## Packaging
+- `SHA256SUMS` matches all 9 files. A corrupted archive is refused by both `install.sh` and `install.ps1`.
+- Every archive holds `atermon` (or `atermon.exe`), `LICENSE`, `LICENSE-APACHE`, `THIRD_PARTY_LICENSES.txt`,
+  `README.md` and `profiles/{claude,lazygit,vim}.toml`.
+- `install.sh` (lab) and `install.ps1` (Windows) default to `v0.2.0-rc.1`. Both were run end to end from a
+  loopback mirror, and the installed binary reports `atermon 0.2.0-rc.1`.
+- The bundled profiles validate with the released binaries.
+- The wheel `atermon-0.2.0rc1` (Apache-2.0) installs in a clean venv on both systems. `atermon-mcp` starts
+  from a cold machine, reports version `0.2.0rc1` and lists its 8 tools.
 
-- `release.yml` makes **draft** releases only; `-rc` tags become pre-release drafts. Artifacts: Linux
-  x86_64/aarch64 (musl, static), macOS, Windows zip, Python wheel, `install.sh` / `install.ps1` (SHA-256
-  checked), `THIRD_PARTY_LICENSES`, and `profiles/`.
-- Release binaries are built without `web` (no web server). Licences: runtime AGPL-3.0-only; protocol crate,
-  spec, SDKs and example profiles Apache-2.0.
-- Installers fetch `releases/latest`, which skips pre-releases: an RC needs `ATERMON_VERSION`.
-- Not done, by instruction: tag, release, package upload, visibility change.
+## Remaining limitations
 
-## Cross-agent demonstration (small)
+- A local user who holds 64 unauthenticated slots can delay the owner's clients for up to 5 s (Windows).
+- Identification is refused for launchers it does not recognise, by design.
+- `verifies` is a ceiling: it assumes conditional steps run.
+- Highlight attribution can credit a self-changing highlighted row to the last input. `select` in yazi is
+  `ambiguous`. Claude Code answers taller than the screen cannot be read from the screen.
+- macOS is tested in CI only. Linux aarch64 is built but not run. ConPTY mouse modes and the kitty keyboard
+  protocol are not characterised.
+- A PTY is not a sandbox.
+- The installers download from GitHub. They work only once the repository is public, or with authenticated
+  access.
 
-`research/results/cross-agent/`: Agent A (Qwen4-35B-A3B) taught `nano add_line`; Agent B (Qwen3-Coder-30B,
-fresh context) and a plain program reused it on other files and values.
+## Not done, awaiting approval
 
-- **Script:** `ok`, `external`, twice.
-- **Agent B from a changed screen (search prompt open), profile as taught:** the op had no states, so it ran
-  anyway. It wrote the text to the wrong line and saved; the check reported `check_failed` with input delivered.
-  Agent B's raw-key fallback then joined lines (the newline defect, now fixed).
-- **Same, with one state added in review:** the op was refused before anything was sent. Agent B finished by
-  hand, and did not go back to the op.
-- **Check relevance:** a `contains` check, prescribed by my teaching prompt, passed an op that inserted after
-  line 1. The last-line regex caught the wrong-line run. Neither catches the extra blank line the taught op adds.
-
-## Known defects (open)
-
-- Taught nano op: adds a blank line before the text on files ending with a newline (left as found; it is a
-  research result, not a shipped profile).
-- Program matching at `argv[1]` after any `argv[0]` (above).
-- Highlight-based attribution can credit a self-changing highlighted row to the last input.
-- Identification uses the daemon's environment: a session's own environment is not stored.
-- `verifies` assumes conditional steps run: it is a ceiling, not a promise (documented).
-- `select` in yazi: `ambiguous` (the focused name repeats in other panes); fails safely.
-- Claude Code: answers taller than the screen cannot be read from the screen (`ask` uses `claude -p`).
-
-## Remaining limitations (by design or not yet characterised)
-
-- A check proves only what it tests. External verification is as relevant as the profile author's check, and
-  the review step is the safeguard.
-- Operations without states run in any state. Profiles should declare the state they start from.
-  Agent-taught profiles often don't.
-- Agents' reports about their own work were partly wrong in this round and in earlier ones. Only operation
-  results and the files are evidence.
-- A PTY is not a sandbox. Windows: unauthenticated loopback connections are not capped; the endpoint file
-  relies on the profile directory's ACL. ConPTY mouse modes and the kitty keyboard protocol are not
-  characterised. macOS: CI only, no physical Mac. Linux aarch64: built, not run.
-
-## Before a release (needs approval)
-
-1. #7 is green on all three platforms. Add `platforms` to #8 if wanted (costs Actions minutes).
-2. Merge #1 → #8 in order, or squash the stack into `main`, whichever you prefer.
-3. Choose the version. Operations change the surface a lot compared with `0.1.0-rc.1`, so a new RC
-   (e.g. `v0.2.0-rc.1`) seems clearer than re-using rc.1. Then tag; the workflow makes a draft for you to publish.
-
-Not started, as agreed: behavioural state learning, native semantic providers, operation composition beyond
-nested ops, a broader profile ecosystem.
+Publishing the draft, uploading to PyPI or other registries, and changing repository visibility.

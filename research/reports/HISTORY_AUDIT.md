@@ -1,4 +1,4 @@
-# Repository and history audit (2026-12-07, before v0.2.0-rc.1)
+# Repository and history audit (2026-12-07, v0.2.0-rc.1)
 
 Scope: every object reachable from any ref (22 refs, 58 commits, 1,638 objects), all commit messages, the
 eight pull-request descriptions, and the members of the one archive in history
@@ -34,8 +34,14 @@ Tailscale appears as a documented product feature (serving over a tailnet), not 
 - Licence headers: every shipped source file now carries an SPDX identifier (runtime AGPL-3.0-only; protocol
   crate, spec, SDKs, profiles Apache-2.0), matching the crate manifests.
 
-## Open decision (history)
+## History rewrite (done, with the maintainer's approval)
 
-The tip is clean. Old blobs still contain the lab host name and workload names, and every commit carries the
-maintainer's personal email and, in 15 cases, a co-author trailer. Removing them means rewriting history (new
-commit IDs on every branch). That needs the maintainer's approval and is best done before the stack is merged.
+- Before the stack was merged, every branch was rewritten (`git filter-branch`). The lab host name and the
+  names of other workloads were replaced in all historical blobs. Co-author trailers and "Generated with"
+  lines were removed from every commit message.
+- Kept by the maintainer's choice: author and committer names, the personal email address, timestamps,
+  messages and commit structure.
+- Verified per branch: the same commit count, topology, identities and dates. Messages differ only in the
+  removed lines, and contents differ only in the substitutions. No infrastructure names or trailers remain.
+- A full backup bundle of the pre-rewrite refs is kept privately, outside the repository.
+- GitHub may keep the old commits reachable through cached pull-request refs until it garbage-collects them.
