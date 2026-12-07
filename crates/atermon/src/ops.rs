@@ -262,14 +262,23 @@ impl Conn {
             return Ok("assumed by the caller (not checked)".into());
         }
         let programs = prof.programs();
-        let shown = s.argv.iter().take(2).map(|a| apps::prog_name(a)).collect::<Vec<_>>().join(" ");
-        let Some(at) = apps::program_index(&s.argv, &programs) else {
+        let Some(l) = apps::launch(&s.argv) else {
             return Err(format!(
-                "this session runs `{shown}`, not {} (profile '{}'); pass assume_compatible to run it anyway",
+                "this session's command (`{}`) is not a recognised way of starting an application: the program \
+                 itself, `env NAME=value ... program`, or a script run by an interpreter; pass assume_compatible \
+                 to run it anyway",
+                s.argv.join(" ")
+            ));
+        };
+        let at = l.app;
+        if !programs.contains(&apps::prog_name(&s.argv[at])) {
+            return Err(format!(
+                "this session runs `{}`, not {} (profile '{}'); pass assume_compatible to run it anyway",
+                apps::prog_name(&s.argv[at]),
                 programs.join(" or "),
                 prof.app.name
             ));
-        };
+        }
         let Some(id) = &prof.app.identify else {
             return Ok(format!("program name `{}` (version not identified)", apps::prog_name(&s.argv[at])));
         };
@@ -282,7 +291,7 @@ impl Conn {
                 if !self.scope.admin {
                     return Err("only the owner can identify the program (app.identify runs it)".into());
                 }
-                let v = identify(&s.argv[..=at], s.pid, s.cwd.clone(), id).await;
+                let v = identify(s, &l, id).await;
                 s.identity.lock().unwrap().insert(key, v.clone());
                 v
             }
@@ -860,19 +869,21 @@ impl Conn {
 /// Run `argv` + `id.args` (no shell, 10 s, in the session's directory) and match its output against the
 /// variants. On Linux, when the program is the session's own process, the binary it actually runs
 /// (`/proc/PID/exe`) is asked, not whatever the name resolves to now.
-async fn identify(
-    argv: &[String],
-    pid: Option<u32>,
-    cwd: Option<std::path::PathBuf>,
-    id: &apps::Identify,
-) -> (Option<String>, String) {
-    let exe = pid
-        .filter(|_| cfg!(target_os = "linux") && argv.len() == 1)
-        .and_then(|p| std::fs::read_link(format!("/proc/{p}/exe")).ok())
-        .map_or_else(|| std::ffi::OsString::from(&argv[0]), |p| p.into_os_string());
-    let mut cmd = tokio::process::Command::new(exe);
-    cmd.args(&argv[1..]).args(&id.args).stdin(std::process::Stdio::null()).kill_on_drop(true);
-    if let Some(d) = cwd {
+/// Runs the session's own executable (as resolved when it started, refused if the file changed since)
+/// with the session's environment and directory: `program --version`, or `interpreter script --version`.
+async fn identify(s: &Session, l: &apps::Launch, id: &apps::Identify) -> (Option<String>, String) {
+    let Some(exe) = &s.exe else {
+        return (None, "the session's program file was not found when it started".into());
+    };
+    if apps::Exe::of(exe.path.clone()).as_ref() != Some(exe) {
+        return (None, "the program file changed since the session started (updated?): its version is unknown".into());
+    }
+    let mut cmd = tokio::process::Command::new(&exe.path);
+    #[cfg(unix)]
+    cmd.arg0(&s.argv[l.exe]); // multi-call binaries (vi, busybox) look at argv[0]
+    cmd.args(&s.argv[l.exe + 1..=l.app]).args(&id.args).env_remove("ATERMON_SOCKET").envs(&s.env);
+    cmd.envs(l.env.iter().map(|(k, v)| (k, v))).stdin(std::process::Stdio::null()).kill_on_drop(true);
+    if let Some(d) = &s.cwd {
         cmd.current_dir(d);
     }
     let out = match tokio::time::timeout(Duration::from_secs(10), cmd.output()).await {

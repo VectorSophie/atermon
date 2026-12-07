@@ -113,6 +113,11 @@ pub struct Session {
     tx: mpsc::Sender<Msg>,
     /// Working directory the app was started in (`exec` steps of operations run there).
     pub cwd: Option<std::path::PathBuf>,
+    /// Variables set for the app on top of the daemon's environment (identification uses the same).
+    pub env: std::collections::BTreeMap<String, String>,
+    /// The executed file, resolved with the session's PATH when it started (`None`: not found, or a command
+    /// whose launch is not recognised).
+    pub exe: Option<crate::apps::Exe>,
     /// `record.start`: every client's input, with the screen it was sent on.
     pub recording: std::sync::Mutex<Option<Vec<crate::apps::DemoEvent>>>,
     /// Rows seen changing with no input when recording started (clocks, counters): a change there is not
@@ -136,19 +141,29 @@ impl Session {
         let argv = if params.argv.is_empty() { vec![default_shell()] } else { params.argv.clone() };
         let mut cmd = CommandBuilder::new(&argv[0]);
         cmd.args(&argv[1..]);
-        cmd.env("TERM", "xterm-256color");
-        cmd.env("COLORTERM", "truecolor");
-        cmd.env("ATERMON_SESSION", &id);
         cmd.env_remove("ATERMON_SOCKET"); // apps inside should not inherit a test socket override implicitly
-        for (k, v) in &params.env {
-            cmd.env(k, v);
-        }
+        let mut env: std::collections::BTreeMap<String, String> =
+            [("TERM", "xterm-256color"), ("COLORTERM", "truecolor")]
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .into();
+        env.insert("ATERMON_SESSION".into(), id.clone());
+        env.extend(params.env.clone());
         // set PWD too: shells and file managers (nnn, ranger) trust it over getcwd()
         let cwd = params.cwd.clone().map(std::path::PathBuf::from).or_else(|| std::env::current_dir().ok());
         if let Some(c) = &cwd {
-            cmd.env("PWD", c);
+            env.insert("PWD".into(), c.to_string_lossy().into_owned());
             cmd.cwd(c);
         }
+        for (k, v) in &env {
+            cmd.env(k, v);
+        }
+        let exe = crate::apps::launch(&argv)
+            .and_then(|l| {
+                let wrapped = l.env.iter().rev().find(|(k, _)| k == "PATH").map(|(_, v)| v.into());
+                let path = wrapped.or_else(|| env.get("PATH").map(Into::into)).or_else(|| std::env::var_os("PATH"));
+                crate::apps::resolve(&argv[l.exe], path.as_deref(), cwd.as_deref())
+            })
+            .and_then(crate::apps::Exe::of);
         let mut child =
             pair.slave.spawn_command(cmd).map_err(|e| err(code::BAD_REQUEST, format!("spawn {}: {e}", argv[0])))?;
         drop(pair.slave); // otherwise the master never sees EOF/EIO when the child exits
@@ -218,6 +233,8 @@ impl Session {
             status: status_rx,
             tx,
             cwd,
+            env,
+            exe,
             recording: std::sync::Mutex::new(None),
             volatile_rows: std::sync::Mutex::new(Vec::new()),
             identity: Default::default(),
