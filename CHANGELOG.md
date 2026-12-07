@@ -11,8 +11,12 @@ Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` ga
 - `require`: a run ending with weaker evidence than asked fails as `unverified`. `describe` shows the
   strongest level each operation can reach.
 - File checks (`check = { file, contains | regex }`), read-only and inside the session's directory.
-  `vim add_line` is verified on disk.
+  `vim add_line` is verified on disk. A check is read before the operation too: afterwards it must hold
+  and differ from that reading, so text that was already in the file proves nothing.
 - Failed operations carry a `hint`: a safe next step, never taken automatically.
+- `act()` / MCP `terminal_act` refuse a newline in typed text (the app receives Ctrl+J, not Enter).
+- The verification an operation can reach is worked out as a run computes it (`select` then Enter is
+  `delivered`); `describe` lists programs run by nested operations, so `--allow-launch` gates them too.
 - Recording: inputs are attributed to the screen changes they caused (slow apps, back-to-back input,
   screens that update by themselves, colour-only selection moves).
 
@@ -29,7 +33,7 @@ Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` ga
   limits it to one panel.
 - Learning: `atermon learn` records a demonstration and compiles it into a candidate operation; agents can
   propose operations with `atermon-mcp --teach`. Both stay candidates until `atermon profile trust`.
-- `atermon profile list|show|install|trust|remove|dir`.
+- `atermon profile list|show|install|check|trust|remove|dir`. Release archives include `profiles/`.
 - Example profiles: Claude Code, lazygit, vim (`profiles/`).
 - Safety: destructive and authorize operations need confirmation on every call; no automatic retries; a
   parameter can never become a program option; an operation that would ignore a declared parameter is refused.
