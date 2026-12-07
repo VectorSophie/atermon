@@ -1247,4 +1247,3 @@ steps = [{ keys = ["a"] }, { wait = { text = "a" } }]
         assert_eq!((v("pick"), v("go"), v("late"), v("wrap")), ("delivered", "observed", "delivered", "observed"));
     }
 }
-
