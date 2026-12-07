@@ -55,7 +55,7 @@ README and docs were checked against the implementation by running them:
 | Windows 11 x86_64 (alacritty) | tested, local, Rust 1.99 | unit tests, `tests/windows.py` 9/9, `tests/apps.py` 15/15, clippy `-D warnings` clean |
 | macOS (`macos-15`) | CI | #6 pass; #7 pass at `24ac11a` (the head) |
 | Windows (GitHub runner) | CI | #6 pass; #7 pass at `27f477f`; at the head `24ac11a` still running when this was written |
-| Linux (GitHub runner) | CI | #6 pass; #7 pass at `24ac11a`; #8 pass at `e8cb15b`, the head (docs only since) running |
+| Linux (GitHub runner) | CI | #6 pass; #7 pass at `24ac11a`; #8: earlier heads passed; runs at `e8cb15b` and the head still running when this was written |
 | Linux aarch64, musl | compiles (release workflow) | not run |
 
 `tests/agent.py` does not run on Windows: it needs POSIX shells and the `web` build. This is known and is why it is not
