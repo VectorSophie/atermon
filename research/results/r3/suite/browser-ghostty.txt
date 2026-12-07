@@ -1,0 +1,10 @@
+ok    full link renders the session and typing reaches the app (302 ms)
+ok    browser screen equals the daemon's snapshot (vim, alt screen, Unicode) (215 ms)
+ok    two clients: control moves between desktop and phone (1024 ms)
+ok    phone key bar: Ctrl then c interrupts, arrows recall history (842 ms)
+ok    view-only share: streams output, ignores input, cannot pick other sessions (1504 ms)
+ok    write share can type; real mouse click in mc reaches the app (198 ms)
+ok    Fit resizes the application to the browser window (351 ms)
+ok    bad links: missing token and wrong token say so (210 ms)
+
+8/8 passed

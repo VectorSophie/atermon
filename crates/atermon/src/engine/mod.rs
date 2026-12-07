@@ -39,8 +39,14 @@ pub trait Engine {
     fn size(&self) -> (u16, u16);
     /// Visible rows, trailing blanks trimmed.
     fn text(&mut self) -> Vec<String>;
+    /// Per visible row: soft-wrapped into the next one.
+    fn wrapped(&mut self) -> Vec<bool>;
     /// VT that recreates the state on a blank terminal of the same size.
     fn vt(&mut self) -> String;
+    /// Every visible cell with its style (`crate::view`). Fields an engine cannot provide stay empty.
+    fn grid(&mut self) -> crate::view::Grid;
+    /// Up to `max` scrollback lines above the screen, oldest first, trailing blanks trimmed.
+    fn history(&mut self, max: usize) -> Vec<String>;
     fn cursor(&mut self) -> Cursor;
     fn modes(&self) -> Modes;
     fn title(&self) -> String;
@@ -110,6 +116,26 @@ mod tests {
             f.feed(vt.as_bytes());
             assert_eq!(f.text(), e.text(), "{} vt roundtrip text", e.name());
             assert_eq!(f.cursor(), e.cursor(), "{} vt roundtrip cursor", e.name());
+        }
+    }
+
+    #[test]
+    fn grid_styles_and_history() {
+        for mut e in engines() {
+            e.feed(b"\x1b[7mse\x1b[0m \x1b[1;4;38;5;196mx\x1b[0m\x1b[48;2;1;2;3m \x1b[0m\x1b]8;;https://a.b\x1b\\L\x1b]8;;\x1b\\");
+            let g = e.grid();
+            let c = &g.rows[0].cells;
+            assert!(c[0].style.inverse && c[0].text == "s", "{} {:?}", e.name(), c[0]);
+            assert!(c[3].style.bold && c[3].style.underline.as_deref() == Some("single"), "{} {:?}", e.name(), c[3]);
+            assert_eq!(c[3].style.fg.as_deref(), Some("196"), "{}", e.name());
+            assert_eq!(c[4].style.bg.as_deref(), Some("#010203"), "{}", e.name());
+            assert_eq!(c[5].style.link.as_deref(), Some("https://a.b"), "{}", e.name());
+            assert_eq!(g.rows[0].text(), "se x L", "{}", e.name());
+            // erase with a background colour: both engines report it on the blank cells
+            e.feed(b"[44m[K[0m");
+            assert_eq!(e.grid().rows[0].cells[9].style.bg.as_deref(), Some("4"), "{} erased bg", e.name());
+            e.feed(b"\r\n1\r\n2\r\n3\r\n4\r\n5");
+            assert_eq!(e.history(2), vec!["se x L", "1"], "{}", e.name());
         }
     }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 use super::{Engine, MouseButton, MouseSpec};
 use crate::keys::{KeySpec, Mods, Named};
+use crate::view::{Cell, Grid, Row};
 use atermon_protocol::{Cursor, Modes, MouseAction};
 use libghostty_vt::{
     Terminal,
@@ -9,10 +10,56 @@ use libghostty_vt::{
     key,
     mode::Mode,
     mouse,
+    point::{Coordinate, Point},
     render::{CellIterator, Dirty, RenderState, RowIterator},
     report::SizeReportSize,
-    screen::{CellWide, Screen},
+    screen::{CellContentTag, CellSemanticContent, CellWide, RowSemanticPrompt, Screen},
+    style::{StyleColor, Underline},
+    terminal::CursorStyle,
 };
+
+fn gcolor(c: StyleColor) -> Option<String> {
+    match c {
+        StyleColor::None => None,
+        StyleColor::Palette(i) => Some(i.0.to_string()),
+        StyleColor::Rgb(c) => Some(format!("#{:02x}{:02x}{:02x}", c.r, c.g, c.b)),
+    }
+}
+
+fn gstyle(s: libghostty_vt::style::Style) -> atermon_protocol::Style {
+    atermon_protocol::Style {
+        fg: gcolor(s.fg_color),
+        bg: gcolor(s.bg_color),
+        underline_color: gcolor(s.underline_color),
+        bold: s.bold,
+        dim: s.faint,
+        italic: s.italic,
+        blink: s.blink,
+        inverse: s.inverse,
+        invisible: s.invisible,
+        strike: s.strikethrough,
+        overline: s.overline,
+        underline: match s.underline {
+            Underline::None => None,
+            Underline::Single => Some("single"),
+            Underline::Double => Some("double"),
+            Underline::Curly => Some("curly"),
+            Underline::Dotted => Some("dotted"),
+            Underline::Dashed => Some("dashed"),
+            _ => None,
+        }
+        .map(String::from),
+        link: None,
+    }
+}
+
+fn link_at(t: &Terminal<'_>, x: u16, y: u32) -> Option<String> {
+    let r = t.grid_ref(Point::Viewport(Coordinate { x, y })).ok()?;
+    let mut buf = vec![0u8; 4096];
+    let n = r.hyperlink_uri(&mut buf).ok()?;
+    buf.truncate(n.min(buf.len()));
+    Some(String::from_utf8_lossy(&buf).into_owned()).filter(|s| !s.is_empty())
+}
 
 const CELL_W: u32 = 10;
 const CELL_H: u32 = 20;
@@ -246,6 +293,16 @@ impl Engine for Ghostty {
         out
     }
 
+    fn wrapped(&mut self) -> Vec<bool> {
+        let snap = self.rs.update(&self.t).expect("render update");
+        let mut rows = self.rows_it.update(&snap).expect("rows");
+        let mut out = Vec::new();
+        while let Some(row) = rows.next() {
+            out.push(row.raw_row().and_then(|r| r.is_wrapped()).unwrap_or(false));
+        }
+        out
+    }
+
     fn vt(&mut self) -> String {
         let mut f = Formatter::new(&self.t).expect("formatter");
         // palette omitted: ~5.6 KB of defaults per snapshot (R0 E2); apps that recolour the palette lose it on resync.
@@ -257,6 +314,96 @@ impl Engine for Ghostty {
         let n = f.format_buf(&mut buf).unwrap_or(0);
         buf.truncate(n);
         String::from_utf8_lossy(&buf).into_owned()
+    }
+
+    fn grid(&mut self) -> Grid {
+        let cols = self.t.cols().unwrap_or(0);
+        let snap = self.rs.update(&self.t).expect("render update");
+        let cursor_style = snap.cursor_visual_style().ok().and_then(|s| match s {
+            CursorStyle::Bar => Some("bar"),
+            CursorStyle::Block => Some("block"),
+            CursorStyle::Underline => Some("underline"),
+            CursorStyle::BlockHollow => Some("block_hollow"),
+            _ => None,
+        });
+        let mut out = Grid { cols, rows: Vec::new(), cursor_style, cursor: None };
+        let mut rows = self.rows_it.update(&snap).expect("rows");
+        let mut y = 0u32;
+        while let Some(row) = rows.next() {
+            let raw = row.raw_row().ok();
+            let mut r = Row {
+                wrapped: raw.and_then(|x| x.is_wrapped().ok()).unwrap_or(false),
+                prompt: match raw.and_then(|x| x.semantic_prompt().ok()) {
+                    Some(RowSemanticPrompt::Prompt) => Some("prompt"),
+                    Some(RowSemanticPrompt::Continuation) => Some("continuation"),
+                    _ => None,
+                },
+                cells: Vec::with_capacity(cols as usize),
+            };
+            let mut cells = self.cells_it.update(row).expect("cells");
+            let mut x = 0u16;
+            while let Some(cell) = cells.next() {
+                let raw = cell.raw_cell().ok();
+                let wide = raw.and_then(|c| c.wide().ok());
+                if !matches!(wide, Some(CellWide::SpacerTail | CellWide::SpacerHead)) {
+                    let g = cell.graphemes().unwrap_or_default();
+                    let mut style = cell.style().map(gstyle).unwrap_or_default();
+                    // a blank cell erased with a colour stores it as content, not style
+                    match raw.and_then(|c| c.content_tag().ok()) {
+                        Some(CellContentTag::BgColorPalette) => {
+                            style.bg = raw.and_then(|c| c.bg_color_palette().ok()).map(|i| i.0.to_string())
+                        }
+                        Some(CellContentTag::BgColorRgb) => {
+                            style.bg = raw
+                                .and_then(|c| c.bg_color_rgb().ok())
+                                .map(|c| format!("#{:02x}{:02x}{:02x}", c.r, c.g, c.b))
+                        }
+                        _ => {}
+                    }
+                    if raw.and_then(|c| c.has_hyperlink().ok()).unwrap_or(false) {
+                        style.link = link_at(&self.t, x, y);
+                    }
+                    r.cells.push(Cell {
+                        col: x,
+                        width: if matches!(wide, Some(CellWide::Wide)) { 2 } else { 1 },
+                        text: if g.is_empty() { " ".into() } else { g.into_iter().collect() },
+                        style,
+                        sem: match raw.and_then(|c| c.semantic_content().ok()) {
+                            Some(CellSemanticContent::Input) => Some("input"),
+                            Some(CellSemanticContent::Prompt) => Some("prompt"),
+                            _ => None,
+                        },
+                    });
+                }
+                x += 1;
+            }
+            out.rows.push(r);
+            y += 1;
+        }
+        out
+    }
+
+    fn history(&mut self, max: usize) -> Vec<String> {
+        let n = self.t.scrollback_rows().unwrap_or(0);
+        let cols = self.t.cols().unwrap_or(0);
+        let mut buf = ['\0'; 32];
+        (n.saturating_sub(max)..n)
+            .map(|y| {
+                let mut s = String::new();
+                for x in 0..cols {
+                    let Ok(r) = self.t.grid_ref(Point::History(Coordinate { x, y: y as u32 })) else { continue };
+                    if matches!(r.cell().and_then(|c| c.wide()), Ok(CellWide::SpacerTail | CellWide::SpacerHead)) {
+                        continue;
+                    }
+                    match r.graphemes(&mut buf) {
+                        Ok(k) if k > 0 => s.extend(&buf[..k.min(buf.len())]),
+                        _ => s.push(' '),
+                    }
+                }
+                s.truncate(s.trim_end().len());
+                s
+            })
+            .collect()
     }
 
     fn cursor(&mut self) -> Cursor {
@@ -320,7 +467,7 @@ impl Engine for Ghostty {
             .map_err(|e| e.to_string())?;
         let mut ev = mouse::Event::new().map_err(|e| e.to_string())?;
         ev.set_action(match m.action {
-            MouseAction::Press => mouse::Action::Press,
+            MouseAction::Press | MouseAction::Click => mouse::Action::Press, // the session splits Click
             MouseAction::Release => mouse::Action::Release,
             MouseAction::Move => mouse::Action::Motion,
         })

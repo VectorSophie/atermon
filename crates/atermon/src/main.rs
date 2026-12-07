@@ -7,6 +7,7 @@ mod keys;
 mod queries;
 mod server;
 mod session;
+mod view;
 mod web;
 
 use atermon_protocol::{
@@ -116,6 +117,19 @@ enum Cmd {
         /// Print the VT snapshot instead of text
         #[arg(long)]
         vt: bool,
+        #[arg(long)]
+        json: bool,
+    },
+    /// What an agent sees: numbered rows plus elements (highlights, boxes, key hints, ...) with refs.
+    /// Refs belong to one connection, so they cannot be reused by a later CLI call.
+    Observe {
+        session: String,
+        /// Also show up to N scrollback lines
+        #[arg(long)]
+        history: Option<u32>,
+        /// Include styled spans
+        #[arg(long)]
+        spans: bool,
         #[arg(long)]
         json: bool,
     },
@@ -390,6 +404,15 @@ fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
                         s.argv.join(" ")
                     );
                 }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Cmd::Observe { session, history, spans, json } => {
+            let o = c.observe(p::ObserveParams { session, history, spans, render: !json, ..Default::default() })?;
+            if json {
+                println!("{}", serde_json::to_string_pretty(&o)?);
+            } else {
+                print!("{}", o.view.unwrap_or_default());
             }
             Ok(ExitCode::SUCCESS)
         }
