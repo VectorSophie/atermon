@@ -40,6 +40,8 @@ The raw views remain, because the outline drops detail. [observation](../observa
 
 ## Open questions
 
+Investigated in [research/notes/product-investigations.md](../../research/notes/product-investigations.md).
+
 - A daemon-less path for short-lived scripts (an in-process session through the same `serve()`), without a
   second runtime.
 - The browser client as a separate extension rather than a build feature.
