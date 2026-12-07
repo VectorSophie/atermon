@@ -5,10 +5,10 @@
 usage: ATERMON_BIN=target/debug/atermon python3 tests/agent.py [name filter...]   (Linux)
 Ground truth comes from tests/menu_app.py, whose state is known after every key.
 """
-import json, os, subprocess, sys, time
+import json, os, subprocess, sys, tempfile, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from integration import ENV, SHELL, atermon, check, cli, expect_error, results, shell, web_base  # noqa: E402
+from integration import BIN, ENV, SHELL, atermon, check, cli, expect_error, results, shell, web_base  # noqa: E402
 
 MCP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sdk", "python", "atermon_mcp.py")
 APP = ["python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "menu_app.py")]
@@ -221,8 +221,9 @@ def t_osc133_prompts():
 class Mcp:
     """An MCP client speaking to the adapter over stdio, as an agent host would."""
 
-    def __init__(self, *args):
-        self.p = subprocess.Popen(["python3", MCP, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    def __init__(self, *args, env=None):
+        self.p = subprocess.Popen(["python3", MCP, *args], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+                                  env=env)
         self.n = 0
         init = self.rpc("initialize", protocolVersion="2025-06-18", capabilities={}, clientInfo={"name": "t", "version": "0"})
         assert init["capabilities"] == {"tools": {}} and "untrusted" in init["instructions"], init
@@ -319,6 +320,21 @@ def t_mcp_adapter():
     c.remove(s)
 
 
+def t_mcp_first_use():
+    """`claude mcp add atermon -- atermon-mcp` on a machine where no daemon runs yet: the adapter starts one."""
+    d = tempfile.mkdtemp(prefix="atermon-mcp-")
+    os.symlink(BIN, os.path.join(d, "atermon"))
+    env = dict(os.environ, ATERMON_SOCKET=os.path.join(d, "run", "s.sock"), PATH=d + os.pathsep + os.environ["PATH"])
+    m = Mcp(env=env)
+    try:
+        assert "terminal_observe" in m.names(), "tools listed after starting the daemon"
+        text, err = m.tool("terminal_sessions")
+        assert not err, text
+    finally:
+        m.close()
+        subprocess.run([BIN, "shutdown"], env=env, capture_output=True, timeout=30)
+
+
 if __name__ == "__main__":
     cli("ls")  # autostarts the daemon
     for name, fn in [
@@ -330,6 +346,7 @@ if __name__ == "__main__":
         ("shell: scrollback history, OSC 8 link, hidden input", t_shell_history_hidden_input_links),
         ("OSC 133 prompts (ghostty) or nothing (alacritty)", t_osc133_prompts),
         ("MCP adapter: tools by scope, refs, guarded act, launch permission", t_mcp_adapter),
+        ("MCP adapter on first use starts the daemon", t_mcp_first_use),
     ]:
         if sys.argv[1:] and not any(a in fn.__name__ for a in sys.argv[1:]):
             continue
