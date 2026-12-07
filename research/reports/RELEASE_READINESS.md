@@ -54,8 +54,8 @@ README and docs were checked against the implementation by running them:
 | Linux, example profiles against real lazygit and vim | tested, lab | 14/14 as expected: stage, stage_cli and commit verified `external` with baseline checks; injection, precondition and confirmation refusals hold |
 | Windows 11 x86_64 (alacritty) | tested, local, Rust 1.99 | unit tests, `tests/windows.py` 9/9, `tests/apps.py` 15/15, clippy `-D warnings` clean |
 | macOS (`macos-15`) | CI | #6 pass; #7 pass at `24ac11a` (the head) |
-| Windows (GitHub runner) | CI | #6 pass; #7 pass at `27f477f`; at the head `24ac11a` still running when this was written |
-| Linux (GitHub runner) | CI | #6 pass; #7 pass at `24ac11a`; #8: earlier heads passed; runs at `e8cb15b` and the head still running when this was written |
+| Windows (GitHub runner) | CI | #6 pass; #7 pass at the head `24ac11a` |
+| Linux (GitHub runner) | CI | #6 pass; #7 pass at `24ac11a`; #8 pass at `e8cb15b`, the last code change (later commits: changelog and this report; their runs were in progress) |
 | Linux aarch64, musl | compiles (release workflow) | not run |
 
 `tests/agent.py` does not run on Windows: it needs POSIX shells and the `web` build. This is known and is why it is not
@@ -110,7 +110,7 @@ fresh context) and a plain program reused it on other files and values.
 
 ## Before a release (needs approval)
 
-1. Read the final CI on #7 and #8 (and add `platforms` to #8 if wanted; that costs Actions minutes).
+1. #7 is green on all three platforms. Add `platforms` to #8 if wanted (costs Actions minutes).
 2. Merge #1 → #8 in order, or squash the stack into `main`, whichever you prefer.
 3. Choose the version. Operations change the surface a lot compared with `0.1.0-rc.1`, so a new RC
    (e.g. `v0.2.0-rc.1`) seems clearer than re-using rc.1. Then tag; the workflow makes a draft for you to publish.
