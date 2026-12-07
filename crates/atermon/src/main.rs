@@ -316,6 +316,15 @@ fn main() -> ExitCode {
 type Res = Result<ExitCode, Box<dyn std::error::Error>>;
 
 fn run_daemon(socket: PathBuf, web: Option<p::WebParams>) -> Res {
+    // Whether Ctrl+C is ignored is inherited by child processes. `ensure_daemon` starts us in a new process
+    // group, which ignores it (some launchers do the same), and every session inherited that: no app could be
+    // interrupted. Restore normal handling for the apps we start; each still decides for itself. The detached
+    // daemon has no console, so this does not make the daemon itself stop on Ctrl+C.
+    #[cfg(windows)]
+    // SAFETY: changes only this process's inheritable ignore-Ctrl+C flag.
+    unsafe {
+        windows_sys::Win32::System::Console::SetConsoleCtrlHandler(None, 0);
+    }
     // sessions run on their own actor threads; the async side only shuffles messages
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(4).enable_all().build()?;
     rt.block_on(async move {

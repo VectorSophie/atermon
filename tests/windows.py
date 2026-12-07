@@ -162,6 +162,99 @@ def t_attach_console():
     c.remove("viewer")
 
 
+PY = [sys.executable, "-u", "-c"]
+PS_ARGV = ["powershell.exe", "-NoLogo", "-NoProfile", "-NoExit", "-Command", "function prompt { 'PS> ' }"]
+
+
+def _interrupt(c, s, ready, then, timeout=5):
+    c.wait(s, regex=ready, timeout=10)
+    time.sleep(0.5)  # the command is running, not just echoed
+    c.input(s, keys=["ctrl+c"])
+    c.wait(s, regex=then, timeout=timeout)
+
+
+def t_ctrl_c_interrupts():
+    """Ctrl+C reaches console apps. The daemon starts in a new process group, which ignores Ctrl+C; its
+    sessions inherited that until 0.1.1, so nothing could be interrupted."""
+    c = atermon.connect(name="t")
+    daemon_before = c.list()
+    endpoint_before = open(EP, encoding="utf-8").read()  # a restarted daemon writes a new token
+    other =c.create(PY + ["import time\nprint('OTHER-UP')\ntime.sleep(120)"], name="bystander")
+    c.wait(other, text="OTHER-UP", timeout=10)
+    s = c.create(PY + ["import time\nprint('UP')\ntry:\n time.sleep(60)\nexcept KeyboardInterrupt:\n print('KBI')"])
+    _interrupt(c, s, "UP", "KBI")
+    c.wait(s, exit=True, timeout=5)
+    s = c.create(CMD)
+    c.wait(s, text=">", timeout=10)
+    c.input(s, text="ping -n 60 127.0.0.1\r")
+    _interrupt(c, s, r"127\.0\.0\.1", r"(?m)^>\s*\z")  # ping stopped, cmd itself survived
+    s = c.create(PS_ARGV)
+    c.wait(s, regex=r"(?m)^PS>", timeout=15)
+    c.input(s, text="Start-Sleep 60\r")
+    _interrupt(c, s, r"Start-Sleep 60", r"(?m)^PS>\s*\z")
+    c.input(s, text="'still-' + 'alive'\r")
+    c.wait(s, regex=r"(?m)^still-alive", timeout=5)
+    # the bystander and the daemon are untouched
+    assert not c.info(other)["exited"], c.info(other)
+    assert "OTHER-UP" in c.text(other)
+    assert {x["id"] for x in daemon_before} <= {x["id"] for x in atermon.connect(name="t2").list()}
+    assert open(EP, encoding="utf-8").read() == endpoint_before, "same daemon"
+    c.remove(other)
+
+
+def t_ctrl_c_app_behaviour():
+    """Apps keep their own Ctrl+C behaviour: handled, ignored on purpose, or read as a key in raw mode."""
+    c = atermon.connect(name="t")
+    # the REPL: Ctrl+C stops the running statement, the REPL stays. (Not a half-typed line: Python 3.13's
+    # new REPL on Windows keeps the typed text after Ctrl+C, the basic REPL clears it; app behaviour either way.)
+    s = c.create([sys.executable, "-q", "-i"])
+    c.wait(s, text=">>>", timeout=10)
+    c.input(s, text="import time; time.sleep(60)\r")
+    _interrupt(c, s, "sleep", "KeyboardInterrupt")
+    c.input(s, text="6*7\r")
+    c.wait(s, regex=r"(?m)^42$", timeout=5)
+    c.remove(s)
+    s = c.create(PY + ["import signal, time\nsignal.signal(signal.SIGINT, lambda *a: print('HANDLED'))\n"
+                       "print('UP')\nfor _ in range(100): time.sleep(0.1)\nprint('FINISHED')"])
+    _interrupt(c, s, "UP", "HANDLED")
+    assert not c.info(s)["exited"], "a handler keeps the program running"
+    c.remove(s)
+    s = c.create(PY + ["import ctypes, time\nctypes.windll.kernel32.SetConsoleCtrlHandler(None, True)\n"
+                       "print('UP')\ntime.sleep(2)\nprint('IGNORED-ON-PURPOSE')"])
+    c.wait(s, text="UP", timeout=10)
+    c.input(s, keys=["ctrl+c"])
+    c.wait(s, text="IGNORED-ON-PURPOSE", timeout=10)  # an app that opts out still does
+    c.remove(s)
+    # raw mode (editors, TUIs): Ctrl+C is a key, 0x03, not a signal
+    raw = ("import ctypes, msvcrt\nk = ctypes.windll.kernel32\nh = k.GetStdHandle(-10)\nm = ctypes.c_uint()\n"
+           "k.GetConsoleMode(h, ctypes.byref(m))\nk.SetConsoleMode(h, m.value & ~0x1 & ~0x2 & ~0x4)\n"
+           "print('RAW')\nch = msvcrt.getwch()\nprint('KEY', ord(ch))")
+    s = c.create(PY + [raw])
+    c.wait(s, text="RAW", timeout=10)
+    c.input(s, keys=["ctrl+c"])
+    c.wait(s, text="KEY 3", timeout=5)
+    c.remove(s)
+
+
+def t_ctrl_c_through_attach():
+    """A human pressing Ctrl+C in `atermon attach` (a real console, raw mode) interrupts the app, not the
+    attach client."""
+    c = atermon.connect(name="t")
+    c.create(PY + ["import time\nprint('TARGET-UP')\ntry:\n time.sleep(60)\nexcept KeyboardInterrupt:\n"
+                   " print('TARGET-KBI')\n time.sleep(30)"], name="target")
+    c.wait("target", text="TARGET-UP", timeout=10)
+    c.create([BIN, "attach", "target"], name="viewer2", cols=80, rows=24, env={"ATERMON_SOCKET": EP})
+    c.wait("viewer2", text="TARGET-UP", timeout=15)
+    c.input("viewer2", keys=["ctrl+c"])
+    c.wait("target", text="TARGET-KBI", timeout=5)
+    time.sleep(0.5)
+    assert not c.info("viewer2")["exited"], "the attach client survives Ctrl+C"
+    c.input("viewer2", data=b"\x1d")
+    c.wait("viewer2", exit=True, timeout=10)
+    c.remove("viewer2")
+    c.remove("target")
+
+
 def t_kill_rm():
     assert "does not exist on Windows" in cli("kill", "cmd2", "--signal", "INT").stderr
     assert cli("kill", "cmd2").returncode == 0
