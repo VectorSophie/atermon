@@ -18,7 +18,7 @@ the lab's own vLLM on an internal Docker network with no route to the internet (
 | container | GPU | from (UTC) | to (UTC) | GPU-hours | what |
 |---|---|---|---|---|---|
 | `atermon-vllm-r6` (ours) | 0 | 2026-12-06 15:58:18 | 2026-12-06 16:46:08 | 0.80 | Qwen3-Coder-30B-A3B FP8: Claude Code's backend, and Agent B in E10 E |
-| `shared-qwen4` (the lab's, use-only) | (theirs) | shared | shared | not ours | Qwen4-35B-A3B: Agent A (teaching) |
+| shared Qwen4 server (the lab's, use-only) | (theirs) | shared | shared | not ours | Qwen4-35B-A3B: Agent A (teaching) |
 
 GPU 1 was in use by other work throughout and was never touched. GPU 0 was free before `atermon-vllm-r6` started
 (the stopped `atermon-vllm` from R4 was kept, not removed) and is free again (`gpu-log.txt` on the lab).
@@ -35,5 +35,5 @@ Claude Code's own requests to its backend are not counted (they are the applicat
 ## Containers created (all `atermon-*`, stopped at the end, kept for reproduction)
 
 `atermon-vllm-r6` (research/experiments/e10-operations/vllm-internal.sh), `atermon-r6-claude`
-(claude-box.sh), network `atermon-r6-net` (internal). Not touched: `atermon-demo`, `shared-qwen4`, `atermon-vllm`,
-the other-workloads containers, llama-local's configuration.
+(claude-box.sh), network `atermon-r6-net` (internal). Not touched: `atermon-demo`, the shared Qwen4 server, `atermon-vllm`,
+the host's other workloads and their configuration.

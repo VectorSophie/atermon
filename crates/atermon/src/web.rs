@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! WebSocket transport + the browser client. Same protocol as the local socket, one JSON message per
 //! text frame. Secure by default: loopback only, Host/Origin checked (DNS rebinding, cross-site pages),
 //! token required in the first message (never in the URL query, never in Referer).

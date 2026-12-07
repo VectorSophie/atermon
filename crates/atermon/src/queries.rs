@@ -1,6 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Terminal queries an application sends, which the host's engine already answers. Stripped from the
-//! output streamed to renderer clients so their terminals don't answer a second time (R0: "the host must
-//! not forward a client's answers"). Patterns come from the R0 E1 query census.
+//! output streamed to renderer clients so their terminals don't answer a second time (research: "the host must
+//! not forward a client's answers"). Patterns come from the terminal query census (research/experiments/e1-traces).
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use regex::bytes::Regex;
@@ -22,7 +23,7 @@ static QUERIES: LazyLock<Regex> = LazyLock::new(|| {
     .expect("valid regex")
 });
 
-// ponytail: per-chunk regex; a query split across two PTY reads slips through (rare: queries are a
+// simplification: per-chunk regex; a query split across two PTY reads slips through (rare: queries are a
 // few bytes and usually written in one call). Carry a tail across chunks if that ever shows up.
 pub fn strip(data: &[u8]) -> Cow<'_, [u8]> {
     QUERIES.replace_all(data, &b""[..])

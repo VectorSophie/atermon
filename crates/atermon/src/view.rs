@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Atermon View: other representations of the engine's authoritative screen state, computed in the
 //! host so every client (CLI, SDK, MCP, browser) gets the same answer. No LLM, no vision model, no
 //! per-application parsers. Every element says how it was found (`evidence`, see `p::Element`).
@@ -705,7 +706,7 @@ pub fn render(o: &p::Observation, detail: Option<&str>, region: Option<[u16; 2]>
     }
     let _ = write!(s, " cursor r{} c{}{}", o.cursor.row, o.cursor.col, if o.cursor.visible { "" } else { " hidden" });
     if let Some(w) = &o.cursor_word {
-        let _ = write!(s, " on {:?}", w.chars().take(40).collect::<String>()); // E9: models miscount columns
+        let _ = write!(s, " on {:?}", w.chars().take(40).collect::<String>()); // agent evaluation: models miscount columns
     }
     if !o.title.is_empty() {
         let _ = write!(s, " title {:?}", o.title);
@@ -723,7 +724,7 @@ pub fn render(o: &p::Observation, detail: Option<&str>, region: Option<[u16; 2]>
     let rows: Vec<(u16, &str)> = match (&o.text, &o.changes) {
         (Some(t), _) => t.iter().enumerate().map(|(i, r)| (i as u16, r.as_str())).collect(),
         (None, Some(c)) => {
-            // say it: models read a missing row as "changed" (E9: "cheese is unchecked" when it was not)
+            // say it: models read a missing row as "changed" (agent evaluation: "cheese is unchecked" when it was not)
             let _ = writeln!(
                 s,
                 "-- {} rows changed since rev {} (rows not listed are unchanged) --",
@@ -756,7 +757,7 @@ pub fn render(o: &p::Observation, detail: Option<&str>, region: Option<[u16; 2]>
         }
         if let (true, Some(sp)) = (detail == "full", &o.spans) {
             for (col, si, txt) in sp.rows.get(r as usize).into_iter().flatten() {
-                // ponytail: blank runs stay quoted; a "[N blank]" count measured no smaller (E9 verbosity)
+                // simplification: blank runs stay quoted; a "[N blank]" count measured no smaller (agent evaluation, verbosity)
                 if *si != 0 {
                     let _ = writeln!(s, "   ~c{col} {:?} {}", txt, style_str(&sp.styles[*si]));
                 }

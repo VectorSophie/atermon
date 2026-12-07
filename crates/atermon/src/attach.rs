@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! `atermon attach`: this terminal becomes one more client of the session. Snapshot first, then the
 //! live stream (queries stripped: the host already answered them), raw keystrokes forwarded as input.
 //! Works over any transport the client supports (local socket, `--remote ssh://...`).
@@ -210,7 +211,7 @@ pub fn run(mut c: Client, session: &str, read_only: bool, take: bool) -> Result<
         std::thread::spawn(move || {
             let mut last = local;
             loop {
-                std::thread::sleep(Duration::from_millis(250)); // ponytail: poll instead of a SIGWINCH handler
+                std::thread::sleep(Duration::from_millis(250)); // simplification: poll instead of a SIGWINCH handler
                 let now = terminal_size();
                 if now != last
                     && controlling.load(Ordering::Relaxed)

@@ -2,7 +2,7 @@
 //! the local socket, the SSH/stdio bridge and the WebSocket transport.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// ponytail: the share/network items are used only by the optional `web` feature; CI lints with it on
+// simplification: the share/network items are used only by the optional `web` feature; CI lints with it on
 #![cfg_attr(not(feature = "web"), allow(dead_code))]
 
 #[path = "ops.rs"]
@@ -23,7 +23,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinHandle;
 
-/// Resource limits. ponytail: fixed defaults, overridable by env; a config file when someone needs one.
+/// Resource limits. simplification: fixed defaults, overridable by env; a config file when someone needs one.
 pub struct Limits {
     pub sessions: usize,
     pub network_connections: usize,
@@ -59,6 +59,7 @@ pub struct Daemon {
     sessions: RwLock<Vec<Arc<Session>>>,
     next_session: AtomicU64,
     next_client: AtomicU64,
+    unauthenticated: AtomicUsize,
     next_share: AtomicU64,
     /// Full-access bearer token for network clients. Only ever handed out over the local socket.
     pub token: String,
@@ -88,6 +89,7 @@ impl Daemon {
             sessions: RwLock::new(Vec::new()),
             next_session: AtomicU64::new(1),
             next_client: AtomicU64::new(1),
+            unauthenticated: AtomicUsize::new(0),
             next_share: AtomicU64::new(1),
             token: random_token(),
             local_token: random_token(),
@@ -328,6 +330,11 @@ impl Refs {
 }
 
 /// Serve one client. `inbound` yields one JSON request per item; `out` receives one JSON message per item.
+/// Local-token connections (Windows) that have not authenticated yet: at most this many at a time, each for at
+/// most AUTH_TIMEOUT.
+const MAX_UNAUTHENTICATED: usize = 64;
+const AUTH_TIMEOUT: Duration = Duration::from_secs(5);
+
 pub async fn serve(daemon: Arc<Daemon>, trust: Trust, mut inbound: mpsc::Receiver<String>, out: mpsc::Sender<String>) {
     let mut c = Conn {
         daemon,
@@ -342,10 +349,20 @@ pub async fn serve(daemon: Arc<Daemon>, trust: Trust, mut inbound: mpsc::Receive
         release_after_response: None,
         refs: HashMap::new(),
     };
+    // The Windows loopback port is open to every local user: connections without the token are bounded, must
+    // authenticate within AUTH_TIMEOUT, and are closed after a failed hello.
+    let mut pending = matches!(c.trust, Trust::LocalToken);
+    if pending && c.daemon.unauthenticated.fetch_add(1, Ordering::Relaxed) >= MAX_UNAUTHENTICATED {
+        c.daemon.unauthenticated.fetch_sub(1, Ordering::Relaxed);
+        return;
+    }
+    let deadline = tokio::time::sleep(AUTH_TIMEOUT);
+    tokio::pin!(deadline);
     loop {
         let line = tokio::select! {
             l = inbound.recv() => match l { Some(l) => l, None => break },
             _ = revoked(&mut c.revoked) => break, // share revoked or expired: drop the connection
+            _ = &mut deadline, if pending => break,
         };
         if line.trim().is_empty() {
             continue;
@@ -377,13 +394,23 @@ pub async fn serve(daemon: Arc<Daemon>, trust: Trust, mut inbound: mpsc::Receive
             }
             continue;
         }
+        let hello = req.method == "hello";
         let res = c.handle(req).await;
         if c.out.send(encode(&respond(id, res))).await.is_err() {
             break;
         }
+        if pending && c.client.is_some() {
+            pending = false;
+            c.daemon.unauthenticated.fetch_sub(1, Ordering::Relaxed);
+        } else if pending && hello {
+            break; // wrong token: the reply went out, the connection closes
+        }
         if let Some(go) = c.release_after_response.take() {
             let _ = go.send(());
         }
+    }
+    if pending {
+        c.daemon.unauthenticated.fetch_sub(1, Ordering::Relaxed);
     }
     for (_, (s, task)) in c.attached.drain() {
         task.abort();
@@ -923,7 +950,7 @@ pub async fn listen_local(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result
         ));
     }
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
-    // ponytail: the file inherits the profile directory's ACL; an explicit owner-only DACL if ATERMON_SOCKET
+    // simplification: the file inherits the profile directory's ACL; an explicit owner-only DACL if ATERMON_SOCKET
     // ever needs to point at a shared directory.
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, format!("{}\n{}\n", listener.local_addr()?, daemon.local_token))?;

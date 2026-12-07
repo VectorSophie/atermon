@@ -58,7 +58,7 @@ Every Atermon number is reported next to:
 - **Show your own failures.** Report the expected-vs-actual for every failure, and fix expectations only with a cited spec reason. E2b did this three times (1049 cursor save, DECSC/DECRC, NFC/NFD).
 - **No single correct answer means no grade.** Unicode cluster widths are recorded as a divergence table, not pass/fail.
 - **Majority vote only between independent implementations.** xterm and xterm11 count as one vote family, and the voter set is listed in every result.
-- **Kernel or timing dependent results:** at least 20 trials per cell, with medians and p90 reported, plus the host spec. E3 and E5 ran in Docker on `LAB` (Ubuntu 24.04 container, x86_64). Note CPU contention: do not run benchmarks concurrently.
+- **Kernel or timing dependent results:** at least 20 trials per cell, with medians and p90 reported, plus the host spec. E3 and E5 ran in Docker on the lab host (Ubuntu 24.04 container, x86_64). Note CPU contention: do not run benchmarks concurrently.
 - **Token counts** use a named tokenizer (o200k_base via tiktoken 0.8.0), labelled as an approximation for other models.
 
 ## Scenario format

@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
 # usage: r1build.sh <cargo args...>   (runs inside ~/atermon-lab/r1 on the lab host)
 cd "$HOME/atermon-lab/r1" || exit 1
 exec docker run --rm --init --user "$(id -u):$(id -g)" -e HOME=/tmp/h \

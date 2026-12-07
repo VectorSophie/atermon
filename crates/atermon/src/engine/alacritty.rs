@@ -161,7 +161,7 @@ impl Engine for Alacritty {
 
     fn feed(&mut self, data: &[u8]) {
         self.p.advance(&mut self.t, data);
-        // ponytail: flush synchronized updates immediately; ghostty handles 2026 properly.
+        // simplification: flush synchronized updates immediately; ghostty handles 2026 properly.
         if self.p.sync_timeout().sync_timeout().is_some() {
             self.p.stop_sync(&mut self.t);
         }
@@ -175,7 +175,7 @@ impl Engine for Alacritty {
         if let Some(t) = self.l.0.lock().unwrap().1.take() {
             self.title = t;
         }
-        // ponytail: hash text+styles+cursor+modes+title instead of alacritty's damage API; O(screen) per batch.
+        // simplification: hash text+styles+cursor+modes+title instead of alacritty's damage API; O(screen) per batch.
         // Styles count: a selection that moves by colour alone is a visible change (and must move the revision
         // that guards input).
         use std::hash::{Hash, Hasher};

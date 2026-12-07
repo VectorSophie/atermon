@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Install atermon on Windows from GitHub releases into %LOCALAPPDATA%\atermon\bin, verifying the SHA-256 checksum.
-#   irm https://github.com/VectorSophie/atermon/releases/latest/download/install.ps1 | iex
-# env: ATERMON_VERSION (tag, default latest), ATERMON_BIN_DIR, ATERMON_BASE_URL (mirror)
+#   irm https://github.com/VectorSophie/atermon/releases/download/TAG/install.ps1 | iex
+# env: ATERMON_VERSION (tag; default: the release this script came from, or `latest` from a checkout),
+#      ATERMON_BIN_DIR, ATERMON_BASE_URL (mirror)
 $ErrorActionPreference = 'Stop'
 $repo = 'VectorSophie/atermon'
 $version = if ($env:ATERMON_VERSION) { $env:ATERMON_VERSION } else { 'latest' }

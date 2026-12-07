@@ -1,0 +1,4 @@
+The text editor nano runs in the Atermon session "editor", editing todo.md in the session's working directory.
+Add the line "- book dentist" at the end of todo.md and make sure it is saved to disk. Leave nano running.
+If Atermon already knows operations for this application, use them. When finished, call done and say what
+was confirmed and how.

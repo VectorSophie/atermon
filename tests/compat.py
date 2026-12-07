@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""R1 compatibility run: real, unmodified apps driven through the atermon protocol.
+"""Compatibility run: real, unmodified apps driven through the atermon protocol.
 
 For each app:
   1. launch it in a session and interact through `input`/`wait` only, exactly as any client would;
   2. reconnect check: take the attach snapshot's VT, replay it into a fresh session of the same size,
-     and compare text rows, cursor and alt-screen with the original (the R0 E6 property, end to end).
+     and compare text rows, cursor and alt-screen with the original (reconnect fidelity, end to end).
 
 usage: ATERMON_BIN=target/release/atermon python3 tests/compat.py [out.json] [app ...]
 Coding agents run to their first screen only: no login, no API calls.
@@ -85,7 +85,7 @@ S = [
      [("wait", {"text": "Atermon test page"}), ("check",), ("text", "q"), ("wait", {"text": "exit w3m"}), ("text", "y"), ("exit",)]),
     ("ncdu", "cli", ["ncdu", "."], {},
      [("wait", {"regex": "(?i)disk usage"}), ("check",), ("text", "q"), ("exit",)]),
-    # R2 interaction cases: mouse, resize, Unicode, bracketed paste
+    # interaction cases: mouse, resize, Unicode, bracketed paste
     ("mc-click", "mouse", ["mc", "-u"], {},
      [("wait", {"text": "Quit"}, 15), ("wait", {"quiet_ms": 300}), ("click", "Quit"), ("exit",)]),
     ("htop-click", "mouse", ["htop"], {},

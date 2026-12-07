@@ -27,7 +27,11 @@ Python: `lg = atermon.app("lazygit"); lg.stage(file="README.md")`. MCP: `app_ops
 
 Nothing the terminal shows ever becomes a profile. An agent can *propose* operations (`app_teach`), a
 demonstration can be *compiled*, but both land as candidates; a person trusts them. An imported profile is a
-candidate too. `atermon profile trust` prints what the profile can do (effects, programs it runs) first.
+candidate too. `atermon profile trust` prints what the profile can do (effects, programs it runs) first,
+and warnings that validation does not refuse: operations that type into the app with no `requires` or
+`forbids` (they run from any screen, so a prompt left open receives their keys), operations whose effect
+nothing confirms, and what each check proves and does not (`contains` proves the text occurs more often, not
+where). `atermon profile check FILE` shows the same without installing; agents see them when they save.
 
 ## Format
 
@@ -94,49 +98,16 @@ templated. In a `check` regex a value is inserted as literal text (escaped).
 
 Any step can carry `when = { ... }` (skipped unless the condition holds) and `timeout_ms`.
 
-## Running: what is guaranteed
-
-- **Compatibility first**: the session must run one of `programs`; with `[app.identify]`, the program's own
-  `--version` output must match a variant (Vim and Neovim look alike on screen: the vim profile refuses
-  Neovim). Otherwise `incompatible`, nothing sent. `--assume-compatible` overrides, and the result says so.
-
-- **Before sending anything**: the op exists, arguments validate, `requires`/`forbids` hold. A failure here
-  says `nothing was sent`.
-- **Effects** are ordered; `destructive` and `authorize` need explicit confirmation on every call (`--yes`,
-  `confirm=True`, the MCP adapter's `--allow-confirm`). Programs (`exec`, `check`) need the owner and are
-  offered to agents only with `--allow-launch`.
-- **Verification** is reported, never assumed: `none`, `delivered`, `observed`, `state`, `external`.
-  `--require external` (`require="external"`) turns anything weaker into a failure (`unverified`);
-  `atermon APP` shows the strongest level each operation can reach.
-- **No retries.** If a step fails after input reached the app, the result says so (`delivered: true`) and
-  stops: whether the app acted is unknown until someone looks.
-
 ## `select`
 
 `select` finds the target text, presses the navigation keys (default down/up) and watches which highlight or
 pointer moves. The one that moves is the focus, and its style is remembered for the session. It reverses when
 it overshoots, and stops when nothing moves (`no_progress`, e.g. a popup scrolls instead), when the text is
 visible several times (`ambiguous`: use `nth`, or `within = "Panel title"`), or after `max_keys`. It never
-presses Enter, and works without knowing the app (E10 C: 10 of 12 real-app cases, the 2 others stopped
+presses Enter, and works without knowing the app (10 of 12 real-app cases, the 2 others stopped
 correctly).
 
-## Learning by demonstration
+## More
 
-```sh
-atermon learn lazygit                                         # start recording (anyone's input: attach, send, an agent)
-#   ...do the task once by hand...
-atermon learn lazygit --stop --app lazygit --op stage --param file=README.md --effect change
-```
-
-The compiler turns the recording into a candidate: values you name become `{file}`; navigation that ended on
-a named value becomes `select = "{file}"` (so it works when the list changes); text that differs between two
-demonstrations becomes a parameter; waits come from the states or text that appeared. One demonstration gives
-weak waits (it says so in its notes); a second one with other values fixes them. If the demonstration does not
-show how a named value is chosen (it was already selected), compiling fails rather than producing an operation
-that ignores its argument.
-
-## Teaching by an agent
-
-With `atermon-mcp --teach`, an agent gets `app_teach` (save candidate operations as TOML) and `app_record`.
-It tests them with `app_run candidate=true`. The result is still a candidate: E10's taught Claude Code profile
-needed three review repairs before it was reliable (see `profiles/claude.toml` provenance).
+Running and what each result guarantees: [verification](verification.md). Adding operations by demonstration or
+by an agent: [teaching](teaching.md).

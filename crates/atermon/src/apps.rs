@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 //! Application profiles: what Atermon knows about one application, as an inspectable TOML file.
 //!
 //! A profile names the app's interface **states** (recognised from the screen) and its **operations**:
@@ -620,7 +621,7 @@ impl Profile {
                     used.insert(r);
                 }
             }
-            // an argument no step uses would be accepted and silently ignored (E10: a demonstration in which the
+            // an argument no step uses would be accepted and silently ignored (operations experiments: a demonstration in which the
             // item was already selected compiled to "press Enter", whatever item was asked for)
             for t in op.steps.iter().flat_map(Step::templates) {
                 used.extend(template_refs(t).unwrap_or_default());
@@ -704,10 +705,80 @@ impl Profile {
     }
 }
 
-/// Index of the argv entry that is one of `programs`: argv[0], or argv[1] after an interpreter or launcher
-/// (`python3 menu_app.py`). ponytail: two entries; `env A=b prog` is not recognised.
+/// How a session's command starts its application. Recognised, and nothing else: the program itself
+/// (`nano notes.txt`); `env NAME=value ... program`; a script run by a known interpreter (`python3 app.py`;
+/// an interpreter followed by an option, or by nothing, is the interpreter itself). `exe` is the argv entry
+/// that is executed, `app` the one a profile's `programs` must name, `env` the wrapper's assignments.
+/// `None`: not recognised (`env` with options), so the application is not identified.
+#[derive(Debug, PartialEq)]
+pub struct Launch {
+    pub exe: usize,
+    pub app: usize,
+    pub env: Vec<(String, String)>,
+}
+
+/// Interpreters whose first argument is the application (any `python*` too).
+pub const INTERPRETERS: &[&str] = &["py", "node", "nodejs", "ruby", "perl", "bash", "sh"];
+
+pub fn launch(argv: &[String]) -> Option<Launch> {
+    let (mut exe, mut env) = (0, Vec::new());
+    if prog_name(argv.first()?) == "env" {
+        exe = 1;
+        while let Some((k, v)) =
+            argv.get(exe).and_then(|a| a.split_once('=')).filter(|(k, _)| !k.is_empty() && !k.starts_with('-'))
+        {
+            env.push((k.to_string(), v.to_string()));
+            exe += 1;
+        }
+        if argv.get(exe).is_none_or(|a| a.starts_with('-')) {
+            return None; // env's own options, or no program
+        }
+    }
+    let name = prog_name(&argv[exe]);
+    let interp = name.starts_with("python") || INTERPRETERS.contains(&name);
+    let app = match argv.get(exe + 1) {
+        Some(a) if interp && !a.starts_with('-') => exe + 1,
+        _ => exe,
+    };
+    Some(Launch { exe, app, env })
+}
+
+/// Index of the argv entry naming the application, if it is one of `programs` (see [`launch`]).
 pub fn program_index(argv: &[String], programs: &[&str]) -> Option<usize> {
-    argv.iter().take(2).position(|a| programs.contains(&prog_name(a)))
+    launch(argv).map(|l| l.app).filter(|&i| programs.contains(&prog_name(&argv[i])))
+}
+
+/// The file a command name runs, looked up as a spawn does: a path relative to `cwd`; a bare name in
+/// `path` (with Windows' executable extensions).
+pub fn resolve(
+    name: &str,
+    path: Option<&std::ffi::OsStr>,
+    cwd: Option<&std::path::Path>,
+) -> Option<std::path::PathBuf> {
+    let p = std::path::Path::new(name);
+    if p.components().count() > 1 {
+        return Some(cwd.map_or_else(|| p.to_path_buf(), |c| c.join(p))).filter(|f| f.is_file());
+    }
+    let exts: &[&str] = if cfg!(windows) { &[".exe", ".com", ".cmd", ".bat", ""] } else { &[""] };
+    std::env::split_paths(path?)
+        .flat_map(|d| exts.iter().map(move |e| d.join(format!("{name}{e}"))))
+        .find(|f| f.is_file())
+}
+
+/// A session's executable as it was when the session started: identification runs this file, and refuses
+/// when it has changed since (an update installed while the app runs).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Exe {
+    pub path: std::path::PathBuf,
+    len: u64,
+    modified: Option<std::time::SystemTime>,
+}
+
+impl Exe {
+    pub fn of(path: std::path::PathBuf) -> Option<Exe> {
+        let m = std::fs::metadata(&path).ok()?;
+        Some(Exe { len: m.len(), modified: m.modified().ok(), path })
+    }
 }
 
 /// The strongest verification an operation can reach (`none`, `delivered`, `observed`, `state`,
@@ -761,6 +832,46 @@ pub fn commands(prof: &Profile, op: &OpDef) -> Vec<Vec<String>> {
     let mut out = Vec::new();
     walk(prof, op, &mut out, 0);
     out
+}
+
+/// What a reviewer should know that validation does not refuse: state-changing operations that start from
+/// any screen, operations whose effect nothing confirms, and what each check proves and does not.
+pub fn warnings(prof: &Profile) -> Vec<String> {
+    let mut w = Vec::new();
+    for (n, op) in &prof.ops {
+        // only operations that type into the app: programs and nested operations carry their own conditions
+        let changes = op.effect >= Effect::Change && op.steps.iter().any(Step::sends_input);
+        if changes && op.requires.is_empty() && op.forbids.is_empty() {
+            w.push(format!(
+                "{n}: {} with no `requires` or `forbids`: it runs from any screen, and its input goes wherever \
+                 the app is (a prompt or menu left open)",
+                op.effect.name()
+            ));
+        }
+        let v = verifies(prof, op);
+        if changes && matches!(v, "none" | "delivered") {
+            w.push(format!("{n}: nothing confirms its effect (verifies: {v}); add a wait, a `verify` or a check"));
+        }
+        for c in op.steps.iter().filter_map(|s| s.check.as_ref()) {
+            let what = match (&c.file, &c.contains, &c.regex) {
+                (Some(f), Some(t), _) => format!(
+                    "{f} contains {t:?} more often than before the operation: not where, and not that nothing \
+                     else changed"
+                ),
+                (Some(f), None, Some(r)) => {
+                    format!("/{r}/ matches {f} more often than before the operation: nothing else about the file")
+                }
+                (Some(f), None, None) => format!("{f} exists: nothing about its content"),
+                (None, _, r) => format!(
+                    "`{}` succeeds and its output{} differs from before the operation: not what the difference is",
+                    c.exec.join(" "),
+                    r.as_ref().map(|r| format!(" (matching /{r}/)")).unwrap_or_default()
+                ),
+            };
+            w.push(format!("{n}: its check proves only that {what}"));
+        }
+    }
+    w
 }
 
 pub const LEVELS: [&str; 5] = ["none", "delivered", "observed", "state", "external"];
@@ -1262,5 +1373,51 @@ steps = [{ keys = ["a"] }, { wait = { text = "a" } }]
         .unwrap();
         let v = |n: &str| verifies(&p, &p.ops[n]);
         assert_eq!((v("pick"), v("go"), v("late"), v("wrap")), ("delivered", "observed", "delivered", "observed"));
+    }
+
+    #[test]
+    fn launch_recognises_only_known_patterns() {
+        let l = |a: &[&str]| {
+            launch(&a.iter().map(|s| s.to_string()).collect::<Vec<_>>()).map(|l| (l.exe, l.app, l.env.len()))
+        };
+        assert_eq!(l(&["nano", "f"]), Some((0, 0, 0)));
+        assert_eq!(l(&["/usr/bin/python3", "menu_app.py"]), Some((0, 1, 0)));
+        assert_eq!(l(&["C:\\Python\\python.exe", "menu_app.py"]), Some((0, 1, 0)));
+        assert_eq!(l(&["python3", "-u", "menu_app.py"]), Some((0, 0, 0))); // the interpreter itself
+        assert_eq!(l(&["env", "A=b", "C=d", "nano"]), Some((3, 3, 2)));
+        assert_eq!(l(&["env", "A=b", "python3", "x.py"]), Some((2, 3, 1)));
+        assert_eq!(l(&["foo", "nano"]), Some((0, 0, 0))); // an unknown launcher is the program: not nano
+        assert_eq!(l(&["env", "-i", "nano"]), None);
+        assert_eq!(l(&["env", "A=b"]), None);
+        let v = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(program_index(&v(&["foo", "nano"]), &["nano"]), None);
+        assert_eq!(program_index(&v(&["sudo", "nano"]), &["nano"]), None);
+        assert_eq!(program_index(&v(&["env", "TERM=x", "nano", "f"]), &["nano"]), Some(2));
+    }
+
+    #[test]
+    fn warnings_name_missing_preconditions_and_what_checks_prove() {
+        let p = parse(
+            r#"
+[app]
+name = "w"
+[states.edit]
+all = ["Write Out"]
+[ops.loose]
+description = "types from any screen"
+effect = "change"
+steps = [{ keys = ["a"] }, { check = { file = "f", contains = "a" } }]
+[ops.guarded]
+description = "starts from the editing screen"
+effect = "change"
+requires = ["edit"]
+steps = [{ keys = ["a"] }, { wait = { text = "a" } }]
+"#,
+        )
+        .unwrap();
+        let w = warnings(&p).join("\n");
+        assert!(w.contains("loose: change with no `requires`"), "{w}");
+        assert!(w.contains("loose: its check proves only that f contains \"a\" more often"), "{w}");
+        assert!(!w.contains("guarded"), "{w}");
     }
 }

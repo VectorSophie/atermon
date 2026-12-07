@@ -117,7 +117,7 @@ impl Ghostty {
             .and_then(|e| e.with_on_device_attributes())
             .and_then(|e| e.with_on_size())
             .expect("register effects");
-        // ponytail: bounded scrollback for every session; make configurable when someone needs more.
+        // simplification: bounded scrollback for every session; make configurable when someone needs more.
         t.set_scrollback_max_lines(Some(10_000)).ok();
         Ghostty {
             t,
@@ -305,7 +305,7 @@ impl Engine for Ghostty {
 
     fn vt(&mut self) -> String {
         let mut f = Formatter::new(&self.t).expect("formatter");
-        // palette omitted: ~5.6 KB of defaults per snapshot (R0 E2); apps that recolour the palette lose it on resync.
+        // palette omitted: ~5.6 KB of defaults per snapshot (engine benchmark, research/experiments/e2-engines); apps that recolour the palette lose it on resync.
         f.set_format(Format::Vt)
             .and_then(|f| f.set_trim(false))
             .and_then(|f| f.set_extras(Extras::ALL - Extras::PALETTE))

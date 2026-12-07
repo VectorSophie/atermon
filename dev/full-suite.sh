@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
 # Full suite (R2-R6) on both engines. Run inside atermon-dev:r2 from the workspace root (dev/b.sh sh dev/full-suite.sh OUT).
 # Builds once with both engines; ATERMON_ENGINE picks one at runtime.
 set -u

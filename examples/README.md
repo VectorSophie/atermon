@@ -35,5 +35,5 @@ atermon web notes                          # and watch, or take over, in the bro
 ## Browser screenshots
 
 `screenshots.mjs` opens one Midnight Commander session in desktop Chromium through the full link and in an
-emulated iPhone 13 through a view-only share link (Playwright). Output: `docs/img/desktop-mc.png`,
-`docs/img/phone-mc.png`.
+emulated iPhone 13 through a view-only share link (Playwright). Output: `research/reports/img/desktop-mc.png`,
+`research/reports/img/phone-mc.png`.

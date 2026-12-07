@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Minimal blocking client. Transports: the local Unix socket, or any child process speaking the protocol
 //! on stdio, typically `ssh host atermon bridge` (remote access with SSH's authentication).
 //! Events that arrive while waiting for a response are queued for [`Client::next_event`].

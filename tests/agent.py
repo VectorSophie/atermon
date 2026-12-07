@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-only
-"""R3 checks: observation (elements with evidence), refs and locators, region guards, diffs, act().
+"""Agent interface: observation (elements with evidence), refs and locators, region guards, diffs, act().
 
 usage: ATERMON_BIN=target/debug/atermon python3 tests/agent.py [name filter...]   (Linux)
 Ground truth comes from tests/menu_app.py, whose state is known after every key.
@@ -117,7 +117,7 @@ def t_act_stops_on_failure():
     assert "bravo" in v and "rows changed since rev" in v, v
     r = c.act(s, [{"keys": ["j"], "count": 3}])  # an invented field is refused, not silently dropped
     assert (r["completed"], r["error"]["code"]) == (0, "bad_request") and "count" in r["error"]["message"], r
-    # keys and wait in one step: the keys are sent, then the wait (E9 round 2 sent nothing and said "delivered")
+    # keys and wait in one step: the keys are sent, then the wait (an earlier version sent nothing and said "delivered")
     r = c.act(s, [{"keys": ["k"], "wait": {"text": "selected=0"}}])
     assert r["completed"] == 1 and r["error"] is None and "selected=0" in r["observation"]["view"], r
     for _ in range(5):  # a key with no wait step: act must still report the app's redraw, not a stale screen
@@ -147,7 +147,7 @@ def t_act_step_combinations():
     ok({"click": {"find": "alpha"}}, 0)
     ok({"click": {"find": "echo"}, "wait": {"text": "clicked echo"}}, 4)
     ok({"wait": {"text": "selected=4"}}, 4)  # a wait alone sends nothing
-    ok({"keys": ["k"], "wait": {"text": "selected=3", "timeout": 5}}, 3)  # timeout inside the wait (E9 crash)
+    ok({"keys": ["k"], "wait": {"text": "selected=3", "timeout": 5}}, 3)  # timeout inside the wait (once a crash)
     ok({"keys": ["j"], "wait": {"text": "selected=4"}, "timeout": 5}, 4)
     ok({"keys": ["k"], "target": {"find": "delta"}, "wait": {"text": "selected=3"}}, 3)
     ok({"keys": ["k"], "expect_revision": c.observe(s)["revision"], "wait": {"text": "selected=2"}}, 2)

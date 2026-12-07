@@ -20,7 +20,7 @@ cat > "$XDG_CONFIG_HOME/opencode/opencode.json" <<EOF
   "tools": {"bash": false, "edit": false, "write": false, "patch": false, "webfetch": false, "read": false,
             "glob": false, "grep": false, "list": false, "task": false, "todowrite": false, "todoread": false},
   "mcp": {"atermon": {"type": "local", "enabled": true,
-    "command": ["python3", "/work/r1/integrations/mcp/atermon_mcp.py", "--transcript", "$LOG"]}}
+    "command": ["python3", "/work/r1/sdk/python/atermon_mcp.py", "--transcript", "$LOG"]}}
 }
 EOF
 cd /tmp/h && exec opencode run --pure --model "local/$MODEL" "$@"

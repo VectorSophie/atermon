@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Native Windows host: the parts of integration.py and agent.py that do not depend on a POSIX shell.
 usage: ATERMON_BIN=target\\debug\\atermon.exe python tests/windows.py      (Windows; a fresh daemon in a temp dir)"""
-import json, os, socket, subprocess, sys, tempfile
+import json, os, select, socket, subprocess, sys, tempfile, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "sdk", "python"))
@@ -53,11 +53,23 @@ def t_token_required():
         f.flush()
         r = json.loads(f.readline())
         assert r["error"]["code"] == "unauthorized", r
-        f.write(b'{"id":2,"method":"session.list"}\n')
-        f.flush()
-        r = json.loads(f.readline())
-        assert r.get("error"), r  # nothing works before a successful hello
+        assert f.readline() == b"", "a failed hello closes the connection"
         s.close()
+    # unauthenticated connections: bounded (64), and closed if silent for 5 s
+    # (which of the 65 is over the bound depends on task scheduling, so watch them all)
+    socks = [socket.create_connection((host, int(port))) for _ in range(65)]
+    closed, t0 = {}, time.monotonic()
+    while len(closed) < 65 and time.monotonic() - t0 < 12:
+        ready, _, _ = select.select([s for s in socks if s not in closed], [], [], 0.2)
+        for s in ready:
+            if s.recv(1) == b"":
+                closed[s] = time.monotonic() - t0
+    early = sorted(t for t in closed.values() if t < 2)
+    assert len(early) == 1, f"over the bound: one closed at once, got {len(early)}"
+    assert len(closed) == 65 and max(closed.values()) >= 4, "silent ones closed after the authentication timeout"
+    for s in socks:
+        s.close()
+    assert cli("ls").returncode == 0, "the owner still connects"
 
 
 def t_shell_io():

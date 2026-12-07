@@ -1,8 +1,34 @@
 # Changelog
 
-## Unreleased (R6, branch `r6/interfaces`)
+## 0.2.0-rc.1
 
 Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` gains methods; no meaning changed.
+
+**Reliability of operations**
+- Compatibility: a profile runs only against its own programs, started as the program itself,
+  `env NAME=value ... program`, or a script run by a known interpreter (nothing else is guessed); `[app.identify]` matches the
+  `--version` output of the session's own executable (with the session's environment; refused if the file
+  changed since the session started) to named variants, and operations can be limited to variants. Otherwise `incompatible`,
+  nothing sent. The Vim profile no longer claims Neovim.
+- Profile warnings (`profile check`, `trust`, and to agents on save): operations that type into the app with
+  no precondition, effects nothing confirms, and what each check proves and does not.
+- Windows: the loopback listener keeps at most 64 unauthenticated connections, closes them after 5 s, and
+  closes a connection after a failed hello.
+- `require`: a run ending with weaker evidence than asked fails as `unverified`. `describe` shows the
+  strongest level each operation can reach.
+- File checks (`check = { file, contains | regex }`), read-only and inside the session's directory.
+  `vim add_line` is verified on disk. A check is read before the operation too: afterwards it must hold
+  and differ from that reading, so text that was already in the file proves nothing.
+- Failed operations carry a `hint`: a safe next step, never taken automatically.
+- `act()` / MCP `terminal_act` refuse a newline in typed text (the app receives Ctrl+J, not Enter).
+- The verification an operation can reach is worked out as a run computes it (`select` then Enter is
+  `delivered`); `describe` lists programs run by nested operations, so `--allow-launch` gates them too.
+- Recording: inputs are attributed to the screen changes they caused (slow apps, back-to-back input,
+  screens that update by themselves, colour-only selection moves).
+
+**Perception**
+- `observe` `detail: outline`: panels, the focus labelled by how it is known, visible key hints, and the
+  operations available now. `atermon actions APP`.
 
 **Operations and profiles**
 - Application profiles (TOML, `docs/profiles.md`): states, and operations with parameters (JSON Schema),
@@ -13,7 +39,7 @@ Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` ga
   limits it to one panel.
 - Learning: `atermon learn` records a demonstration and compiles it into a candidate operation; agents can
   propose operations with `atermon-mcp --teach`. Both stay candidates until `atermon profile trust`.
-- `atermon profile list|show|install|trust|remove|dir`.
+- `atermon profile list|show|install|check|trust|remove|dir`. Release archives include `profiles/`.
 - Example profiles: Claude Code, lazygit, vim (`profiles/`).
 - Safety: destructive and authorize operations need confirmation on every call; no automatic retries; a
   parameter can never become a program option; an operation that would ignore a declared parameter is refused.
@@ -27,7 +53,7 @@ Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` ga
   `--allow-confirm`; an agent's wait timeouts are capped at 120 s.
 
 
-## 0.1.0-rc.1 (unreleased)
+## 0.1.0-rc.1 (prepared, never published)
 
 First public release candidate. Protocol `atermon/0` (draft: may still change).
 
@@ -52,11 +78,11 @@ cover one session; they are view-only by default, can expire, and can be revoked
 - `act`: several steps per call, with accurate reports of what was delivered.
 - MCP server `atermon-mcp` (in the Python package). Starting programs and forcing control are off by default.
 
-**Evaluation:** [docs/research/agent-evaluation.md](docs/research/agent-evaluation.md).
+**Evaluation:** [research/notes/agent-evaluation.md](research/notes/agent-evaluation.md).
 - With the full toolset, two local models needed about 0.6× the turns of plain text and keys on successful runs of the same task.
 - Higher success rates and lower token or time costs were not established.
 
-**Security:** [docs/security.md](docs/security.md). Since R4:
+**Security:** [docs/security.md](docs/security.md). Since the agent evaluation:
 - MCP transcripts are created owner-only.
 - Share links can be passed to the MCP server in `$ATERMON_URL`, so they stay off command lines.
 - Session sizes are bounded at creation, as they already were on resize.

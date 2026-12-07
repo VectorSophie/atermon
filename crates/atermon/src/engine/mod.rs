@@ -1,5 +1,5 @@
 //! The authoritative terminal state. One engine per session, owned by that session's actor
-//! thread (libghostty-vt is not thread-safe). See docs/decisions/0002.
+//! thread (libghostty-vt is not thread-safe). See docs/design/decisions/0002.
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use crate::keys::KeySpec;

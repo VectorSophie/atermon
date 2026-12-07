@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 //! Atermon protocol v0 (`atermon/0`): message types shared by the host and every client.
 //!
 //! Wire format (see `spec/protocol.md`): one JSON object per line on a local socket,
@@ -119,7 +120,7 @@ pub struct HelloResult {
     pub server: String,
     pub client_id: u64,
     pub capabilities: Vec<String>,
-    /// What this connection may do. Absent from pre-R2 hosts (treat as full access).
+    /// What this connection may do. Absent from hosts older than 0.1 (treat as full access).
     #[serde(default)]
     pub scope: Option<Scope>,
 }
@@ -463,7 +464,7 @@ pub struct RevokeParams {
     pub session: Option<String>,
 }
 
-// ---------- observation (R3) ----------
+// ---------- observation ----------
 
 fn is_false(b: &bool) -> bool {
     !*b
@@ -634,7 +635,7 @@ pub struct FindResult {
     pub ambiguous: bool,
 }
 
-/// Experimental (`experimental.inspect`): kernel-level hints. Never certainty; see R0 E3.
+/// Experimental (`experimental.inspect`): kernel-level hints. Never certainty (research/experiments/e3-input-wait).
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct Inspect {
     pub foreground_pid: Option<i32>,
@@ -644,7 +645,7 @@ pub struct Inspect {
     pub quiet_ms: u64,
 }
 
-// ---- R6: application operations (`app.*`), navigation (`select`), demonstrations (`record.*`) ----
+// ---- application operations (`app.*`), navigation (`select`), demonstrations (`record.*`) ----
 
 /// `app.list`. With `session`, `matches` says which profiles identify that session's program.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

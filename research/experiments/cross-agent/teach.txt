@@ -1,0 +1,33 @@
+The text editor nano runs in the Atermon session "nano", editing the file notes.txt in the session's working
+directory. Atermon has no profile for nano yet, and you do not know how this nano is set up.
+
+Teach Atermon ONE reusable operation for the application "nano":
+- add_line(file, text): add `text` as a new LAST line of the file being edited, save it to disk, and stay in
+  nano. `file` is the name of the file being edited, used only for the check.
+
+Requirements:
+- The operation must work wherever the cursor is when it starts.
+- End it with a check step that confirms the result on disk: the text must now be the file's last line.
+  { check = { file = "{file}", regex = '^{text}\n?\z' } }
+  (in `regex`, a parameter value is matched literally; the check must also differ from a reading taken
+  before the operation, so a line that was already there proves nothing)
+- Give it effect = "change".
+
+Method: observe the screen; try keys with terminal_act; when you know how it works, save the operation with
+app_teach (TOML) and test it with app_run candidate=true and a text of your choice; fix and save again until
+the test passes; then call done with a short summary.
+
+Profile syntax example:
+[app]
+name = "nano"
+description = "..."
+programs = ["nano"]
+[ops.example]
+description = "..."
+effect = "change"
+params.text = { description = "..." }
+steps = [
+  { keys = ["ctrl+x"] },
+  { text = "{text}" },
+  { wait = { text = "something", timeout_ms = 3000 } },
+]
