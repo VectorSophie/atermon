@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, RwLock, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::{broadcast, mpsc, watch};
@@ -279,7 +279,10 @@ struct Conn {
     trust: Trust,
     scope: Scope,
     attached: HashMap<String, (Arc<Session>, JoinHandle<()>)>,
-    touched: HashMap<String, Arc<Session>>,
+    /// Sessions this connection used, to release its input control when it closes. Weak: a removed session
+    /// must not stay alive (its PTY, threads and, on Windows, the processes in its console) while an idle
+    /// client is still connected.
+    touched: HashMap<String, Weak<Session>>,
     waits: Arc<AtomicUsize>,
     revoked: Option<watch::Receiver<bool>>,
     /// Released after the attach response is sent: events never overtake their attach response.
@@ -417,7 +420,7 @@ pub async fn serve(daemon: Arc<Daemon>, trust: Trust, mut inbound: mpsc::Receive
         s.clients.fetch_sub(1, Ordering::Relaxed);
     }
     if let Some(client) = c.client {
-        for s in c.touched.values() {
+        for s in c.touched.values().filter_map(Weak::upgrade) {
             s.client_gone(client);
         }
     }
@@ -446,7 +449,7 @@ impl Conn {
             }
             _ => {}
         }
-        self.touched.insert(s.id.clone(), s.clone());
+        self.touched.insert(s.id.clone(), Arc::downgrade(&s));
         Ok(s)
     }
 
@@ -585,6 +588,7 @@ impl Conn {
                 let r: p::SessionRef = parse(params)?;
                 let s = self.session(&r.session, Need::Owner)?;
                 self.detach(&s);
+                self.refs.remove(&s.id);
                 self.daemon.remove(&s);
                 Ok(json!({}))
             }

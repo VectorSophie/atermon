@@ -258,6 +258,34 @@ def t_ctrl_c_through_attach():
     c.remove("target")
 
 
+def _pings(tag):
+    ps = (f"@(Get-CimInstance Win32_Process -Filter \"Name='PING.EXE'\" | "
+          f"Where-Object {{ $_.CommandLine -like '*{tag}*' }}).Count")
+    return int(subprocess.run(["powershell.exe", "-NoProfile", "-Command", ps], capture_output=True,
+                              text=True).stdout.strip() or 0)
+
+
+def t_rm_ends_the_console_while_clients_stay_connected():
+    """`rm` closes the session's console, ending the processes in it (a grandchild ping), even while the
+    connection that removed it and another that observed it stay open. Each connection kept a strong
+    reference to every session it touched until 0.1.1, so the console and its processes outlived `rm`."""
+    c, idle = atermon.connect(name="t"), atermon.connect(name="idle-agent")
+    s = c.create(["cmd.exe", "/c", "ping -n 300 127.0.0.77"])
+    c.wait(s, text="127.0.0.77", timeout=15)
+    idle.observe(s)
+    assert _pings("127.0.0.77") == 1
+    c.remove(s)
+    for _ in range(10):
+        time.sleep(1)
+        if _pings("127.0.0.77") == 0:
+            break
+    else:
+        subprocess.run(["taskkill", "/F", "/IM", "PING.EXE"], capture_output=True)
+        raise AssertionError("ping outlived rm")
+    c.close()
+    idle.close()
+
+
 def t_regex_logical_lines():
     """A regex matches rows (unchanged); `logical` matches a line the terminal soft-wrapped."""
     c = atermon.connect(name="t")
