@@ -710,19 +710,39 @@ pub fn program_index(argv: &[String], programs: &[&str]) -> Option<usize> {
     argv.iter().take(2).position(|a| programs.contains(&prog_name(a)))
 }
 
-/// The strongest verification an operation can reach: `external` (a check program), `state` (verify),
-/// `observed` (it waits for or watches a change), `delivered`, or `none`.
-pub fn verifies(op: &OpDef) -> &'static str {
-    if op.steps.iter().any(|s| s.check.is_some()) {
-        "external"
-    } else if op.verify.is_some() {
-        "state"
-    } else if op.steps.iter().any(|s| s.wait.is_some() || s.expect.is_some() || s.select.is_some()) {
-        "observed"
-    } else if op.steps.iter().any(Step::sends_input) {
-        "delivered"
-    } else {
-        "none"
+/// The strongest verification an operation can reach (`none`, `delivered`, `observed`, `state`,
+/// `external`), worked out the way a run computes it: input clears what was seen before it; a `select`
+/// watches its own keys; a wait or expect after input observes it; a check after the last input confirms it
+/// externally; `verify` confirms the end state. Nested operations are followed. Conditional steps are
+/// assumed to run, so this is a ceiling, not a promise.
+pub fn verifies(prof: &Profile, op: &OpDef) -> &'static str {
+    #[derive(Default)]
+    struct F {
+        delivered: bool,
+        observed: bool,
+        external: bool,
+    }
+    fn walk(prof: &Profile, op: &OpDef, f: &mut F, depth: usize) {
+        for st in &op.steps {
+            if st.sends_input() {
+                (f.delivered, f.observed, f.external) = (true, st.select.is_some(), false);
+            } else if st.wait.is_some() || st.expect.is_some() {
+                f.observed |= f.delivered;
+            } else if st.check.is_some() {
+                f.external = true;
+            } else if let Some(sub) = st.op.as_ref().and_then(|n| prof.ops.get(n)).filter(|_| depth < MAX_DEPTH) {
+                walk(prof, sub, f, depth + 1);
+            }
+        }
+    }
+    let mut f = F::default();
+    walk(prof, op, &mut f, 0);
+    match (f.external, op.verify.is_some(), f.observed, f.delivered) {
+        (true, ..) => "external",
+        (_, true, ..) => "state",
+        (_, _, true, _) => "observed",
+        (_, _, _, true) => "delivered",
+        _ => "none",
     }
 }
 
@@ -1192,4 +1212,39 @@ steps = [
         let d = demo_from_events(&ev, &["chose charlie".into()], &["charlie".into()], None, &BTreeMap::new());
         assert_eq!(d.steps[0].keys.as_ref().map(Vec::len), Some(2));
     }
+
+    #[test]
+    fn verifies_follows_the_last_input() {
+        let p = parse(
+            r#"
+[app]
+name = "v"
+tools = ["git"]
+[ops.pick]
+description = "select, then Enter: Enter is not watched"
+effect = "change"
+steps = [{ select = "x" }, { keys = ["enter"] }]
+[ops.go]
+description = "select alone watches its keys"
+effect = "navigate"
+steps = [{ select = "x" }]
+[ops.late]
+description = "input after the check is not confirmed by it"
+effect = "change"
+steps = [{ keys = ["a"] }, { check = { exec = ["git", "status"] } }, { keys = ["b"] }]
+[ops.wrap]
+description = "a nested op that waits"
+effect = "change"
+steps = [{ op = "typed" }]
+[ops.typed]
+description = "keys, then a wait"
+effect = "change"
+steps = [{ keys = ["a"] }, { wait = { text = "a" } }]
+"#,
+        )
+        .unwrap();
+        let v = |n: &str| verifies(&p, &p.ops[n]);
+        assert_eq!((v("pick"), v("go"), v("late"), v("wrap")), ("delivered", "observed", "delivered", "observed"));
+    }
 }
+
