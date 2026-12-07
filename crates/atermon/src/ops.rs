@@ -923,12 +923,17 @@ impl Conn {
         }
     }
 
-    /// Bounded waits, while recording: until rows that were stable without input change after the last
+    /// Bounded waits, while recording: until rows that were stable without input (or the highlights) change after the last
     /// input (500 ms at most; an input may have no visible effect), then until the screen is quiet (60 ms,
     /// 500 ms at most). Marks the last event `attributed` accordingly.
     async fn settle_previous(&self, s: &Session) {
-        let prev = s.recording.lock().unwrap().as_ref().and_then(|r| r.last().map(|e| (e.rev, e.before.clone())));
-        if let Some((mut seen, before)) = prev {
+        let prev = s
+            .recording
+            .lock()
+            .unwrap()
+            .as_ref()
+            .and_then(|r| r.last().map(|e| (e.rev, e.before.clone(), e.focus.clone())));
+        if let Some((mut seen, before, focus)) = prev {
             let volatile = s.volatile_rows.lock().unwrap().clone();
             let end = Instant::now() + Duration::from_millis(500);
             let mut hit = false;
@@ -942,7 +947,12 @@ impl Conn {
                 self.wait_any(s, vec![p::Condition { quiet_ms: Some(30), ..Default::default() }], 100).await;
                 let Ok(o) = self.screen(s, None).await else { break };
                 seen = o.revision;
-                if !changed_rows(&before, &o.text.unwrap_or_default()).iter().all(|r| volatile.contains(r)) {
+                // a selection move is often colour only (dialog, whiptail): a moved highlight counts too
+                let learned = s.focus_bg.lock().unwrap().clone();
+                let now: Vec<String> = highlights(&o, learned.as_deref()).into_iter().map(|h| h.text).collect();
+                if now != focus
+                    || !changed_rows(&before, &o.text.unwrap_or_default()).iter().all(|r| volatile.contains(r))
+                {
                     hit = true;
                     break;
                 }
@@ -1096,6 +1106,43 @@ impl Conn {
         Ok(
             json!({ "apps": apps, "dir": if self.scope.admin { Some(apps::dir().display().to_string()) } else { None } }),
         )
+    }
+
+    /// For an outline: the trusted profile whose program this session runs, its states now, and which
+    /// operations are available. Empty when no profile matches.
+    pub(super) async fn outline_ops(&mut self, s: &Session) -> String {
+        use std::fmt::Write as _;
+        let Some(prof) = apps::list()
+            .into_iter()
+            .filter(|(_, cand)| !cand)
+            .filter_map(|(n, _)| apps::load(&n, false).ok())
+            .find(|p| apps::program_index(&s.argv, &p.programs()).is_some())
+        else {
+            return "operations: no installed profile for this program (`atermon profile list`)\n".into();
+        };
+        let r = p::AppDescribeParams { app: prof.app.name.clone(), session: Some(s.id.clone()), candidate: false };
+        let Ok(d) = self.app_describe(r).await else { return String::new() };
+        let mut out = String::new();
+        let now: Vec<&str> = d["states_now"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+        let _ = writeln!(
+            out,
+            "profile {} · state: {}",
+            prof.app.name,
+            if now.is_empty() { "none recognised".to_string() } else { now.join(", ") }
+        );
+        for o in d["ops"].as_array().into_iter().flatten() {
+            let args: Vec<&str> = o["positional"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let why: Vec<&str> = o["why"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let _ = writeln!(
+                out,
+                "  {}({}) {}{}",
+                o["name"].as_str().unwrap_or_default(),
+                args.join(", "),
+                if why.is_empty() { "available".to_string() } else { format!("unavailable: {}", why.join("; ")) },
+                if o["confirm"] == true { " · needs confirmation" } else { "" },
+            );
+        }
+        out
     }
 
     pub(super) async fn app_describe(&mut self, r: p::AppDescribeParams) -> Result<Value, ErrorBody> {

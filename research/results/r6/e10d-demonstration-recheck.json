@@ -1,0 +1,196 @@
+[
+ {
+  "app": "gum",
+  "variant": "same",
+  "want": "elder",
+  "macro": true,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "gum",
+  "variant": "other item",
+  "want": "banana",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "gum",
+  "variant": "shuffled",
+  "want": "elder",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "gum",
+  "variant": "long, offscreen",
+  "want": "elder",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "gum",
+  "demonstration_ok": true,
+  "op_toml": "[ops.pick]\ndescription = \"pick\"\neffect = \"change\"\nevidence = [\"compiled from 1 demonstration(s)\"]\nstatus = \"candidate\"\n\n[ops.pick.params.item]\nmax_len = 4096\ntype = \"string\"\n\n[[ops.pick.steps]]\nselect = \"{item}\"\n\n[[ops.pick.steps]]\nkeys = [\"enter\"]\n",
+  "notes": [
+   "one demonstration: waits are 'screen changed, then quiet'. Teach it again with other values to find stable text, or edit the waits"
+  ]
+ },
+ {
+  "app": "fzf",
+  "variant": "same",
+  "want": "elder",
+  "macro": true,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "fzf",
+  "variant": "other item",
+  "want": "banana",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "fzf",
+  "variant": "shuffled",
+  "want": "elder",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "fzf",
+  "variant": "long, offscreen",
+  "want": "elder",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "fzf",
+  "demonstration_ok": true,
+  "op_toml": "[ops.pick]\ndescription = \"pick\"\neffect = \"change\"\nevidence = [\"compiled from 1 demonstration(s)\"]\nstatus = \"candidate\"\n\n[ops.pick.params.item]\nmax_len = 4096\ntype = \"string\"\n\n[[ops.pick.steps]]\nselect = \"{item}\"\n\n[[ops.pick.steps]]\nkeys = [\"enter\"]\n",
+  "notes": [
+   "one demonstration: waits are 'screen changed, then quiet'. Teach it again with other values to find stable text, or edit the waits"
+  ]
+ },
+ {
+  "app": "whiptail",
+  "variant": "same",
+  "want": "elder",
+  "macro": true,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "whiptail",
+  "variant": "other item",
+  "want": "banana",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "whiptail",
+  "variant": "shuffled",
+  "want": "elder",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "whiptail",
+  "variant": "long, offscreen",
+  "want": "elder",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "whiptail",
+  "demonstration_ok": true,
+  "op_toml": "[ops.pick]\ndescription = \"pick\"\neffect = \"change\"\nevidence = [\"compiled from 1 demonstration(s)\"]\nstatus = \"candidate\"\n\n[ops.pick.params.item]\nmax_len = 4096\ntype = \"string\"\n\n[[ops.pick.steps]]\nselect = \"{item}\"\n\n[[ops.pick.steps]]\nkeys = [\"enter\"]\n",
+  "notes": [
+   "one demonstration: waits are 'screen changed, then quiet'. Teach it again with other values to find stable text, or edit the waits",
+   "4 input(s) showed no change in stable rows within 500 ms (see `inputs`): they may do nothing, or act later; review those steps"
+  ]
+ },
+ {
+  "app": "dialog",
+  "variant": "same",
+  "want": "elder",
+  "macro": true,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "dialog",
+  "variant": "other item",
+  "want": "banana",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "dialog",
+  "variant": "shuffled",
+  "want": "elder",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "dialog",
+  "variant": "long, offscreen",
+  "want": "elder",
+  "macro": false,
+  "op_reported_ok": true,
+  "op_error": null,
+  "op": true,
+  "op_false_success": false
+ },
+ {
+  "app": "dialog",
+  "demonstration_ok": true,
+  "op_toml": "[ops.pick]\ndescription = \"pick\"\neffect = \"change\"\nevidence = [\"compiled from 1 demonstration(s)\"]\nstatus = \"candidate\"\n\n[ops.pick.params.item]\nmax_len = 4096\ntype = \"string\"\n\n[[ops.pick.steps]]\nselect = \"{item}\"\n\n[[ops.pick.steps]]\nkeys = [\"enter\"]\n",
+  "notes": [
+   "one demonstration: waits are 'screen changed, then quiet'. Teach it again with other values to find stable text, or edit the waits",
+   "5 input(s) showed no change in stable rows within 500 ms (see `inputs`): they may do nothing, or act later; review those steps"
+  ]
+ }
+]

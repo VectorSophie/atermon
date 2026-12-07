@@ -207,8 +207,13 @@ every client gets the same answer. **Observation**:
 - `view?` (`render: true`): the observation as compact text for language models. Added in R4, both
   optional and affecting only `view`:
   - `detail`: `brief` (rows only; a full screen without row numbers; no elements), `normal`
-    (rows plus elements), `full` (normal plus each row's styled runs). Absent: `brief` for a
-    normal-screen session with no elements, otherwise `normal`. Any other value is `bad_request`.
+    (rows plus elements), `full` (normal plus each row's styled runs), `outline` (panels nested by
+    containment with their lines, cropped to the panel; repeated lines counted; long lists shortened around
+    the highlight; the focus labelled `focus (seen moving with navigation keys)` only when its style is the
+    one `select` saw move in this session, otherwise `highlighted`; text outside panels; visible key hints,
+    marked as not verified; then the matching installed profile's states and available operations).
+    Absent: `brief` for a normal-screen session with no elements, otherwise `normal`. Any other value is
+    `bad_request`.
   - `rows: [top, bottom]` (inclusive, zero-based): the view shows only those rows and the elements in
     them, and says so. The structured fields are unaffected.
   - With `since_last`, the view's header states that rows it does not list are unchanged;

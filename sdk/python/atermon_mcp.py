@@ -52,10 +52,12 @@ TOOLS = [
          "element says how it was found: derived (exact from cell styles/glyphs), heuristic (text pattern), app "
          "(the application declared it). since_last=true returns only rows changed since your previous observe. "
          "detail: brief (rows only), normal (rows and elements), full (also every styled run: exact colours and "
-         "attributes); default brief for a plain command line, normal for full-screen apps. rows=[top, bottom] "
+         "attributes), outline (panels with their items, the focus and how it is known, visible key hints, and "
+         "the installed profile's operations available now: the most compact view of a full-screen app); default "
+         "brief for a plain command line, normal for full-screen apps. rows=[top, bottom] "
          "shows only that region: use it with detail=full to inspect part of a busy screen. Row numbers are screen rows counted from 0, not the application's own line numbers.",
          {"session": SESSION, "since_last": {"type": "boolean"},
-          "detail": {"type": "string", "enum": ["brief", "normal", "full"]},
+          "detail": {"type": "string", "enum": ["brief", "normal", "full", "outline"]},
           "rows": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
           "history": {"type": "integer", "description": "also include up to N scrollback lines"}}, ["session"]),
     tool("terminal_find",

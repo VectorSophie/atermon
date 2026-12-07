@@ -5,6 +5,7 @@
 usage: ATERMON_BIN=target/debug/atermon python3 tests/apps.py   (Linux, macOS, Windows; private endpoint and profile dir)
 """
 import json, os, shutil, subprocess, sys, tempfile, time
+sys.stdout.reconfigure(errors="backslashreplace")  # a legacy Windows console code page must not hide a failure
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "sdk", "python"))
 import atermon  # noqa: E402
@@ -155,6 +156,21 @@ def t_select_misleading_and_wrapping():
         c.remove(s)
 
 
+
+def t_outline():
+    with atermon.connect() as c:
+        s = menu(c)
+        v = c.observe(s, render=True, detail="outline")["view"]
+        assert "▸ Items" in v and "alpha  ← highlighted (likely the selection: not confirmed)" in v, v
+        assert "keys shown on screen (not verified to work): F1 Help" in v, v
+        assert "profile menu" in v and "choose(item) available" in v and "delete(item) available · needs confirmation" in v, v
+        assert c.select(s, "delta")["ok"]
+        v = c.observe(s, render=True, detail="outline")["view"]
+        assert "delta  ← focus (seen moving with navigation keys)" in v and "alpha  ←" not in v, v
+        assert cli("actions", "menu") == cli("menu")
+        c.remove(s)
+
+
 def t_read_and_command_ops():
     with atermon.connect() as c:
         s = menu(c)
@@ -231,7 +247,7 @@ def t_record_slow_and_live_apps():
     """Recording must read each screen after the app reacted to the previous input: a slow app, rapid
     back-to-back inputs, and a counter redrawn every 100 ms (whose changes are not the input's)."""
     with atermon.connect() as c:
-        for extra in (["--delay", "200"], ["--delay", "200", "--tick"]):
+        for extra in (["--delay", "200"], ["--delay", "200", "--tick"], ["--delay", "200", "--quiet-status"]):
             s = menu(c, *extra)
             st = c.record_start(s)
             if "--tick" in extra:
@@ -347,6 +363,7 @@ if __name__ == "__main__":
         ("preconditions send nothing; arguments are validated", t_preconditions_and_args),
         ("destructive operations need confirm on every call", t_destructive_needs_confirm),
         ("select: misleading highlights, wrapping lists, ambiguity", t_select_misleading_and_wrapping),
+        ("outline: panels, focus labelled by evidence, available operations", t_outline),
         ("read and command operations; external verification", t_read_and_command_ops),
         ("learn: a demonstration becomes a candidate op", t_learn_from_demonstration),
         ("learn: two demonstrations turn changing text into a parameter", t_learn_parameterises_typed_text),

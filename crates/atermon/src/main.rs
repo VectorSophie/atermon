@@ -261,6 +261,17 @@ enum Cmd {
         #[arg(long)]
         effect: Option<String>,
     },
+    /// What an application can do: its operations, parameters, verification, and which are available now
+    Actions {
+        app: String,
+        /// The session to check availability against (default: the one running the app)
+        #[arg(long, short)]
+        session: Option<String>,
+        #[arg(long)]
+        candidate: bool,
+        #[arg(long)]
+        json: bool,
+    },
     /// Application profiles: what Atermon knows about apps and their operations
     #[command(subcommand)]
     Profile(cli_apps::ProfileCmd),
@@ -485,6 +496,13 @@ fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
             Err(format!("`atermon {}` needs a build with the web feature (cargo build --features web)", argv[0]).into())
         }
         Cmd::App(argv) => cli_apps::app(&mut c, argv),
+        Cmd::Actions { app, session, candidate, json } => {
+            let flags = [(candidate, "--candidate"), (json, "--json")];
+            let mut argv = vec![app];
+            argv.extend(session.into_iter().flat_map(|s| ["--session".to_string(), s]));
+            argv.extend(flags.iter().filter(|(on, _)| *on).map(|(_, f)| f.to_string()));
+            cli_apps::app(&mut c, argv)
+        }
         Cmd::Learn { session, stop, app, op, param, description, effect } => {
             cli_apps::learn(&mut c, session, stop, app, op, param, description, effect)
         }

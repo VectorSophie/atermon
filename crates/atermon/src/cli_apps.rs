@@ -174,8 +174,7 @@ pub fn learn(
     Ok(ExitCode::SUCCESS)
 }
 
-const APP_USAGE: &str =
-    "usage: atermon APP [OP [ARGS...]] [--session S] [--name=value ...] [--yes] [--candidate] [--json]";
+const APP_USAGE: &str = "usage: atermon APP [OP [ARGS...]] [--session S] [--name=value ...] [--yes] [--require LEVEL]      [--assume-compatible] [--candidate] [--json]";
 
 /// `atermon <app> [op] [args...]`
 pub fn app(c: &mut Client, argv: Vec<String>) -> Res {
