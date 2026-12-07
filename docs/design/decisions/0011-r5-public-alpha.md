@@ -23,7 +23,7 @@ It asked for polish over new features, and no new evaluation phase.
 2. **Windows releases use the alacritty engine** until libghostty-vt has been built and checked on Windows. The CI job tries it without blocking.
 3. **Signals on Windows are TERM, KILL and HUP, all meaning terminate.** Others are refused with `unsupported` rather than emulated.
 4. **Cross-platform CI is opt-in per PR** (the `platforms` label) and runs on `main`. macOS minutes cost 10× and Windows 2× on a private repository. The Linux suite still runs on every PR.
-5. **The MCP adapter ships in the Python package** as `atermon-mcp`. The old path, `integrations/mcp/atermon_mcp.py`, is a shim, so existing client configs keep working.
+5. **The MCP adapter ships in the Python package** as `atermon-mcp`. The old path, `sdk/python/atermon_mcp.py`, is a shim, so existing client configs keep working.
 6. **Installers verify checksums** on every platform (`install.sh`, `install.ps1`). Drafts for `-rc` tags are marked pre-release, which is why the installers need `ATERMON_VERSION` for an RC.
 7. **Demonstrations are scripted and reproducible** (`examples/demo.py` on an unmodified vim). The real-model demonstrations from R4 remain the evidence of agent behaviour. The scripted agent shows the interface, not model quality.
 8. **The README reports the evaluation as measured:**

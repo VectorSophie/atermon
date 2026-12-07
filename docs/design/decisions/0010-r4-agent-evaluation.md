@@ -11,7 +11,7 @@ it?
 - Do the utilities help success, effort, or both?
 - What breaks?
 
-The evaluation is E9, in `docs/research/agent-evaluation.md`.
+The evaluation is E9, in `research/notes/agent-evaluation.md`.
 
 ## Decisions
 

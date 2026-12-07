@@ -6,7 +6,7 @@
 
 **Evidence base:**
 - Source reading of 8 direct competitors, 10 infrastructure projects and about 15 adjacent tools at pinned commits (`research/revisions.md`).
-- Seven lab experiments, E1–E7 (`docs/research/findings.md`, `research/results/`).
+- Seven lab experiments, E1–E7 (`research/notes/findings.md`, `research/results/`).
 - A 77-app corpus (`benchmarks/corpus/apps.json`).
 
 Throughout, **A/S/T** mark claims that are advertised, verified in source, or tested in the lab.
@@ -42,7 +42,7 @@ Atermon's contribution is points 2–6 as **a protocol plus a reference runtime*
 
 ## 3. How do existing implementations address it?
 
-The full analysis is in `docs/research/competitor-analysis.md` and `prior-art.md`. They fall into three families:
+The full analysis is in `research/notes/competitor-analysis.md` and `prior-art.md`. They fall into three families:
 
 - **Agent drivers** (agent-tty, terminal-control, terminal-use, headless-terminal, agent-tui, npcterm and others):
   - a PTY plus a headless emulator (increasingly libghostty-vt);
@@ -108,7 +108,7 @@ provide-uterm already has roles, leases and resume tokens, but inside a very lar
 
 **Why not fork an agent driver?** They are single-controller, their protocols are theirs, and the useful ideas (capability negotiation, encoders from state, composable waits) are small to re-implement.
 
-**Why libghostty-vt?** It came first on fidelity, inspection, serialization, encoders and speed (`docs/research/backend-evaluation.md`), with a stable C ABI and a browser build. The costs are Zig 0.17 in the build, no thread safety, and the native snapshot format being unstable across versions.
+**Why libghostty-vt?** It came first on fidelity, inspection, serialization, encoders and speed (`research/notes/backend-evaluation.md`), with a stable C ABI and a browser build. The costs are Zig 0.17 in the build, no thread safety, and the native snapshot format being unstable across versions.
 
 **Why Rust?** portable-pty with ConPTY, tokio and rustls, bindgen to the C ABI, and the strongest prior art is Rust. Zig was considered and remains possible. This needs owner confirmation.
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # E7: install competitors into /work/research/tools (inside the lab container, as the host uid).
-# Versions pinned to what R0 examined; see docs/research/competitor-analysis.md.
+# Versions pinned to what R0 examined; see research/notes/competitor-analysis.md.
 set -x
 T=/work/research/tools; mkdir -p $T/bin; export HOME=/tmp/h; mkdir -p $HOME
 export CARGO_HOME=/work/research/.cargo-home PATH=$T/bin:$T/node/bin:$PATH

@@ -2,7 +2,7 @@
 
 Where each utility lives, and why. Protocol = `spec/protocol.md` (every client gets it, enforced by the
 host atomically with the session state). SDK = `sdk/python/atermon.py` (composition of protocol calls).
-MCP = `integrations/mcp/atermon_mcp.py`.
+MCP = `sdk/python/atermon_mcp.py`.
 
 | utility | where | notes |
 |---|---|---|

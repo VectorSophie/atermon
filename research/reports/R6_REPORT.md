@@ -1,6 +1,6 @@
 # R6 report: terminal intelligence and programmable interfaces
 
-Branch `r6/interfaces`. Decision record: ADR 0012. Format: `docs/profiles.md`. Prior art: `docs/research/r6-operations.md`.
+Branch `r6/interfaces`. Decision record: ADR 0012. Format: `docs/profiles.md`. Prior art: `research/notes/r6-operations.md`.
 Evidence: `research/results/r6/` (E10). Spend: `research/results/r6/resources.md` (USD 0, 0.8 GPU-hours).
 Marks: **[tested]** we ran it and checked the outcome independently; **[run]** we ran it, outcome as reported
 by Atermon; **[src]/[doc]** read in source or docs. All model runs used local models; sample sizes are small
@@ -27,7 +27,7 @@ SDKs > MCP > profiles > remote.
 
 ## 3. What external projects taught us
 
-Details and revisions: `docs/research/r6-operations.md`, `research/revisions.md` (26 repositories).
+Details and revisions: `research/notes/r6-operations.md`, `research/revisions.md` (26 repositories).
 - **OpenAdapt** [doc] reached the same core conclusions independently: compile demonstrations into
   deterministic replays, no retry after an uncertain write, report how each write was checked. It is the
   closest prior art; we do not claim the idea is new.

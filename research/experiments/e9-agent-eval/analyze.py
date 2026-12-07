@@ -86,7 +86,7 @@ def calls(r, root):
 
 
 def category(r, aff):
-    """Root cause of a failed run. Rules in order; documented in docs/research/agent-evaluation.md."""
+    """Root cause of a failed run. Rules in order; documented in research/notes/agent-evaluation.md."""
     crash = str(r.get("crash") or "")
     d = set(aff.get((r["model"], r["task"], r["cond"], r["rep"]), []))
     if "HTTPError" in crash:

@@ -4,7 +4,7 @@
 
 ## Context
 
-The brief asks for a comparison of four architectures. The evidence comes from competitor source (`docs/research/competitor-analysis.md`), prior art, and experiments E2–E6.
+The brief asks for a comparison of four architectures. The evidence comes from competitor source (`research/notes/competitor-analysis.md`), prior art, and experiments E2–E6.
 
 | | A. Standalone runtime + embedded emulator | B. Built on a multiplexer (tmux) | C. Extend an existing automation tool | D. Protocol layer over multiple backends |
 |---|---|---|---|---|

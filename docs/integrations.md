@@ -12,7 +12,7 @@ SDK and the browser.
 # local daemon (same user)
 pipx install ./sdk/python            # from a checkout, or the .whl from a release
 claude mcp add atermon -- atermon-mcp
-# without installing: python3 /path/to/atermon/sdk/python/atermon_mcp.py (the old integrations/mcp path still works)
+# without installing: python3 /path/to/atermon/sdk/python/atermon_mcp.py
 # a daemon on another machine, over SSH (atermon must be installed there)
 atermon-mcp --ssh devbox
 # one shared session only (a share link from `atermon share`); a view-only link gives no input tools.

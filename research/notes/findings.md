@@ -19,7 +19,7 @@ Failures and my own mistakes are listed with each result.
 - 12 of 26 enabled mouse reporting.
 - 15 of 26 enabled bracketed paste.
 - btop and yazi used synchronized output (2026).
-- Per-app details: `results/e1-traces/*.census.json` and `docs/research/application-taxonomy.md`.
+- Per-app details: `results/e1-traces/*.census.json` and `research/notes/application-taxonomy.md`.
 
 **Failures and caveats:**
 - pyte, the recorder's own live screen, crashed on vim's `CSI > 4;2 m`. The crash is caught and logged.
@@ -29,7 +29,7 @@ Failures and my own mistakes are listed with each result.
 
 ## E2 / E2b: engine comparison
 
-See `docs/research/backend-evaluation.md`.
+See `research/notes/backend-evaluation.md`.
 
 **Headline:** libghostty-vt matched the majority on 75/75 real-app checkpoints and passed 18/18 spec fixtures. Its VT round-trip was 75/75, and it was the fastest (178 MB/s).
 
@@ -68,7 +68,7 @@ Per-scenario table: `results/e3-input-wait/run2.json`.
 
 ## E4: observation cost
 
-See `docs/research/protocol-research.md` §1.
+See `research/notes/protocol-research.md` §1.
 
 **Agents:** rendered text costs 12,082 tokens over 75 checkpoints; raw bytes cost 93,993 (7.8×). Diffs (14,808) don't beat the full screen at 80×24.
 

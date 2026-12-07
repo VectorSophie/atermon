@@ -76,7 +76,7 @@ c.wait(s, regex=r"(?m)^42$")
 
 What Atermon knows about an application is a **profile**: a TOML file listing its screens (states) and its
 operations, each with parameters (a JSON Schema), preconditions, an effect class (read ... submit, destructive),
-how its result is verified, and where it came from. Examples ship in [`profiles/`](profiles/):
+how its result is verified, and where it came from. Examples ship in [`profiles/`](profiles):
 [Claude Code](profiles/claude.toml) (taught by an agent, then reviewed), [lazygit](profiles/lazygit.toml),
 [vim](profiles/vim.toml). Format: [docs/profiles.md](docs/profiles.md).
 
@@ -123,7 +123,7 @@ session s1 rev 11 56x12 mouse cursor r8 c18 on "OK"
 - **People stay in charge.** Anyone watching can take control (in the browser: **Take control**). The agent is then refused, and by default its tools offer no way to take control back.
 
 What this does for agents, measured with two local models (Qwen4-35B-A3B and DeepSeek V4.1 Flash) on 13 real TUI
-tasks, 5 of them held out ([report](docs/research/agent-evaluation.md)):
+tasks, 5 of them held out ([report](research/notes/agent-evaluation.md)):
 - **Fewer interactions:** on successful runs of the same task, the full toolset needed **0.59× and 0.63× the turns** of plain screen text and keys. The same held on the held-out tasks (0.52×, 0.58×).
 - **Success rates:** higher in most comparisons, but **not established** at this sample size.
 - **Tokens and time:** not consistently reduced. Each turn carries a larger observation.
@@ -131,7 +131,7 @@ tasks, 5 of them held out ([report](docs/research/agent-evaluation.md)):
 
 ## What we measured (R6, local models, no hosted APIs)
 
-From [docs/R6_REPORT.md](docs/R6_REPORT.md). Small samples; read the report before quoting a number.
+From [docs/R6_REPORT.md](research/reports/R6_REPORT.md). Small samples; read the report before quoting a number.
 - **An agent taught Claude Code** (Qwen4-35B-A3B, 40 turns): 3 states and 5 operations, then a different model
   (Qwen3-Coder) and a plain Python program reused them in fresh sessions. Review found three defects first.
 - **Reuse is cheaper:** with operations, 2–3 turns and ~4.5–7.5k tokens per task; with generic terminal tools,
@@ -159,8 +159,8 @@ Details: [docs/security.md](docs/security.md).
 ## Learn more
 
 - [Profiles and operations](docs/profiles.md); [user guide](docs/guide.md): scripting, remote access, limits.
-- [Protocol](spec/protocol.md); [Python SDK](sdk/python/README.md); [MCP adapter](integrations/mcp/README.md).
-- [R6 report](docs/R6_REPORT.md); [agent evaluation](docs/research/agent-evaluation.md); [platforms](docs/research/platforms.md); [research and decisions](docs/R0_REPORT.md).
+- [Protocol](spec/protocol.md); [Python SDK](sdk/python/README.md); [MCP adapter](docs/integrations.md).
+- [R6 report](research/reports/R6_REPORT.md); [agent evaluation](research/notes/agent-evaluation.md); [platforms](research/notes/platforms.md); [research and decisions](research/reports/R0_REPORT.md).
 
 ## License
 

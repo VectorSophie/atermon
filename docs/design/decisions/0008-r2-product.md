@@ -66,7 +66,7 @@ R1 left gaps:
    - Not done: distro packages, Homebrew, crates.io publishing. Add them when users ask; the tarball is
      what those would wrap.
 
-7. **Windows: client platform for now.** See `docs/research/platforms.md`. Porting the daemon is five
+7. **Windows: client platform for now.** See `research/notes/platforms.md`. Porting the daemon is five
    contained `cfg` modules (pipe listener, detach, signals, console raw mode, inspect), with no protocol
    change. ConPTY fidelity is the open risk.
 

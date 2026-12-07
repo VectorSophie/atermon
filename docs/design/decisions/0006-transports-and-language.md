@@ -2,7 +2,7 @@
 
 **Status:** accepted (R0 approved by the owner; R1 deviations in ADR 0007).
 
-## Transports (see `docs/research/protocol-research.md`)
+## Transports (see `research/notes/protocol-research.md`)
 
 | order | transport | notes |
 |---|---|---|

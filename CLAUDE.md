@@ -2,7 +2,7 @@
 
 Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessible to humans, agents and software (`atermon expose -- nvim`). Licences: runtime **AGPL-3.0-only**; protocol spec, `atermon-protocol` crate and SDKs **Apache-2.0**.
 
-**Status:** R0 (research) and R1 (minimal runtime, PR #1) approved. R2 (installable, shareable, tested in real browsers) is on `r2/product`; R3 (agent interface) on `r3/agent`; R4 (agent evaluation, approved) on `r4/eval`; R5 (public alpha, release candidate `0.1.0-rc.1`) on `r5/alpha`; R6 (operations and profiles) on `r6/interfaces`. Decisions: ADR 0007 (R1), 0008 (R2), 0009 (R3), 0010 (R4), 0011 (R5), 0012 (R6). R6 report: `docs/R6_REPORT.md`.
+**Status:** R0 (research) and R1 (minimal runtime, PR #1) approved. R2 (installable, shareable, tested in real browsers) is on `r2/product`; R3 (agent interface) on `r3/agent`; R4 (agent evaluation, approved) on `r4/eval`; R5 (public alpha, release candidate `0.1.0-rc.1`) on `r5/alpha`; R6 (operations and profiles) on `r6/interfaces`. Decisions: ADR 0007 (R1), 0008 (R2), 0009 (R3), 0010 (R4), 0011 (R5), 0012 (R6). R6 report: `research/reports/R6_REPORT.md`.
 
 ## Story and principles
 
@@ -15,7 +15,7 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
   - reuse proven engines;
   - don't inflate novelty, and don't dismiss useful ideas because prior art exists.
 
-## Current findings (R0, details in docs/research/findings.md)
+## Current findings (R0, details in research/notes/findings.md)
 
 - The PTY + headless emulator + MCP/CLI + wait/snapshot pattern is a commodity (15+ tools). What's missing is shared sessions with control leases, revision-guarded input with delivery evidence, and a versioned protocol with a conformance suite.
 - Engine: libghostty-vt led on every axis measured (75/75 real-app checkpoints, 18/18 spec fixtures, 75/75 VT round-trip, 178 MB/s, mode-aware encoders).
@@ -48,7 +48,7 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 - `tests/browser.mjs`: Playwright + Chromium, desktop and iPhone profiles; screenshots with an output dir argument.
 - `tests/soak.py`: latency and daemon RSS over time. `dev/full-suite.sh OUT`: fmt, clippy, unit, integration, compat, browser, flood on both engines.
 - Packaging: `.github/workflows/{ci,release}.yml` (release = draft, never auto-published), `install.sh` (SHA-256 checked), `about.toml` + `dev/licenses/` (THIRD_PARTY_LICENSES), `sdk/python/pyproject.toml`.
-- Docs for users: `docs/guide.md`. Platform status: `docs/research/platforms.md`.
+- Docs for users: `docs/guide.md`. Platform status: `research/notes/platforms.md`.
 - `dev/Dockerfile.r2` → image `atermon-dev:r2` (Playwright 1.57.0 Chromium, musl targets, screen/w3m/ncdu). `dev/b.sh` is the lab wrapper (copy it to `~/atermon-lab/r1/b.sh`).
 - Actions minutes come from the owner's quota (repo is private; macOS = 10x). CI is Linux-only; only a `v*` tag runs macOS. Don't push tags without asking.
 
@@ -56,13 +56,13 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 
 - `crates/atermon/src/view.rs`: the observation model (grid → elements, refs' cell checks, rendered view). The only place screen structure is computed; adapters stay thin.
 - Protocol: `observe`, `find`, `input`/`mouse` `target` (ref, span, `{find, nth}`), `mouse` `click`, error `ambiguous`. Refs live in `Conn.refs` (per connection and session).
-- `Engine::grid()/history()/wrapped()` on both engines; differences are absent fields, not equalised (`docs/research/terminal-semantics.md`).
+- `Engine::grid()/history()/wrapped()` on both engines; differences are absent fields, not equalised (`research/notes/terminal-semantics.md`).
 - Evidence levels on every element: `physical`, `derived`, `heuristic`, `app`. Never report an inference at a higher level.
-- SDK `act()` and MCP `terminal_act`: steps, stop at first failure, not atomic. `integrations/mcp/atermon_mcp.py`: stdio, stdlib, Apache-2.0.
+- SDK `act()` and MCP `terminal_act`: steps, stop at first failure, not atomic. `sdk/python/atermon_mcp.py`: stdio, stdlib, Apache-2.0.
 - `tests/agent.py` (with `tests/menu_app.py`, a deterministic TUI): observe, refs, targets, redraw guard, act, MCP. In CI and full-suite.
 - E8 (`research/experiments/e8-agent-observation`): representation sizes with tiktoken (installed at `~/atermon-lab/r1/.pylib`; `PYTHONPATH=/work/r1/.pylib TIKTOKEN_CACHE_DIR=/work/r1/.tiktoken`). Measures data, not agents: don't claim agent success from it.
 
-## R4 additions (agent evaluation; ADR 0010, docs/research/agent-evaluation.md)
+## R4 additions (agent evaluation; ADR 0010, research/notes/agent-evaluation.md)
 
 - E9 (`research/experiments/e9-agent-eval/`): `harness.py` runs tasks × conditions (text, rich, full) × reps against an OpenAI-compatible **local** endpoint (it refuses others). `lab.sh NAME args` runs it on the host network. `summarize.py`, `analyze.py` (dev vs held-out, paired, bootstrap, failure causes) and `affected.py` (runs hit by frozen-code defects) process the results.
 - Local models only, by decision. Models on the lab: our `atermon-vllm` (Qwen3-Coder, GPU 0, port 8015), the lab's `shared-qwen4` (port 8014, use only), and DeepSeek V4.1 Flash on GPU 0 via `research/experiments/e9-agent-eval/ds-server.sh` (llama-local's llama-server, port 8042; llama-local's own config untouched). GPU 0 fits one of vLLM or DeepSeek at a time.
@@ -76,8 +76,8 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 - Windows host: loopback TCP plus a local token in `%LOCALAPPDATA%\atermon\endpoint` (`Trust::LocalToken`, `server::listen_local`); `kill_pid` and `signal_number` in `session.rs`; console raw mode in `attach.rs`. Windows builds use `--no-default-features --features alacritty`.
 - `tests/windows.py`: run on Windows (`ATERMON_BIN=target\release\atermon.exe python tests\windows.py`). The local toolchain here is Rust 1.99 (`cargo +1.99`).
 - CI: `.github/workflows/platforms.yml` (macOS and Windows) runs on `main` and on PRs labelled `platforms`. Adding the label costs Actions minutes: ask first.
-- The MCP adapter lives in `sdk/python/atermon_mcp.py` (console script `atermon-mcp`); `integrations/mcp/atermon_mcp.py` is a shim.
-- Release: Windows zip, Python wheel and `install.ps1`; `-rc` tags become pre-release drafts. `examples/demo.py` holds the four demonstrations; `examples/screenshots.mjs` produces the README images (lab, Playwright).
+- The MCP adapter lives in `sdk/python/atermon_mcp.py` (console script `atermon-mcp`); `sdk/python/atermon_mcp.py` is a shim.
+- Release: Windows zip, Python wheel and `install.ps1`; `-rc` tags become pre-release drafts. `examples/demo.py` holds the four demonstrations; `dev/screenshots.mjs` produces the README images (lab, Playwright).
 - User-facing security model: `docs/security.md`. Changelog: `CHANGELOG.md`.
 
 ## R6 additions (operations and profiles; ADR 0012, docs/profiles.md)
@@ -105,9 +105,9 @@ Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Car
 
 ## Layout
 
-- `docs/R0_REPORT.md`: answers, roadmap, GO/NO-GO decisions. Start here.
-- `docs/research/*.md`: evidence (competitors, fundamentals, engines, taxonomy, protocol, security, licensing, findings).
-- `docs/decisions/NNNN-*.md`: ADRs. 0001–0006 are accepted from R0; 0007 records the R1 implementation decisions.
+- `research/reports/R0_REPORT.md`: answers, roadmap, GO/NO-GO decisions. Start here.
+- `research/notes/*.md`: evidence (competitors, fundamentals, engines, taxonomy, protocol, security, licensing, findings).
+- `docs/design/decisions/NNNN-*.md`: ADRs. 0001–0006 are accepted from R0; 0007 records the R1 implementation decisions.
 - `benchmarks/corpus/apps.json`: 77-app compatibility corpus. `benchmarks/methodology.md`: how to measure.
 - `research/experiments/eN-*`: reproducible experiments. `research/results/`: their outputs. `research/revisions.md`: every external commit examined.
 - `assets/brand/`: branding. Do not modify.
@@ -122,7 +122,7 @@ Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Car
 - A PTY is not a sandbox. Do not describe it as one.
 - No LLM dependency in the core runtime. No promises of universal semantic understanding.
 - Don't write a custom terminal emulator. The engine is libghostty-vt (ADR 0002).
-- Do not copy code from repos without a licence (compoundingtech/pty, hty) or with an unclear licence (provide-uterm, agent-tui). Read them only. See `docs/research/licensing.md`.
+- Do not copy code from repos without a licence (compoundingtech/pty, hty) or with an unclear licence (provide-uterm, agent-tui). Read them only. See `research/notes/licensing.md`.
 - When reporting results, separate **advertised / verified in source / tested**. Fix test expectations only with a cited spec reason.
 
 ## Gotchas learned in R0

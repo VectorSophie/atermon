@@ -7,7 +7,7 @@
 R2 gave agents rendered text at a revision. Text loses what TUIs mostly communicate with: colour and
 layout. In E8, plain text showed the selected item in 3 of 10 menus. Agents also had no way to say
 "act on *that*" other than coordinates or a whole-screen revision guard, which starves on apps that
-redraw continuously. Research on browser and terminal automation (`docs/research/interface-automation.md`)
+redraw continuously. Research on browser and terminal automation (`research/notes/interface-automation.md`)
 showed refs, strict locators and diffs are the patterns agents use well elsewhere.
 
 ## Decisions
@@ -19,7 +19,7 @@ showed refs, strict locators and diffs are the patterns agents use well elsewher
 
 2. **Evidence is part of the data.** Each element says `physical`, `derived`, `heuristic` or `app`.
    A highlight is reported as "differently coloured", never as "selected". Engine differences are
-   reported as absent fields, not equalised (`docs/research/terminal-semantics.md`).
+   reported as absent fields, not equalised (`research/notes/terminal-semantics.md`).
 
 3. **Deterministic only.** No LLM, no vision model, no learned classifier in the runtime. Heuristics are
    a few regular expressions, labelled as heuristics.

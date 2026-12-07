@@ -7,7 +7,7 @@ B=${ATERMON_BIN:-target/debug/atermon}
 $B daemon >/dev/null 2>&1 &
 sleep 1
 $B run -d -n menu -- python3 tests/menu_app.py >/dev/null
-MCP="python3 $(pwd)/integrations/mcp/atermon_mcp.py"
+MCP="python3 $(pwd)/sdk/python/atermon_mcp.py"
 cd "$HOME"
 echo "== claude $(claude --version 2>&1 | head -1)"
 claude mcp add atermon -- $MCP >/dev/null 2>&1

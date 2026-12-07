@@ -17,7 +17,7 @@ tarball from the releases page: it contains the binary, the licences and `THIRD_
 
 From source: Rust 1.96+ and Zig 0.17 (for libghostty-vt), then `cargo install --path crates/atermon`.
 Without Zig: `cargo install --path crates/atermon --no-default-features --features alacritty`
-(fallback engine; see [platforms](research/platforms.md)).
+(fallback engine; see [platforms](../research/notes/platforms.md)).
 
 Windows 10/11 (x86_64), in PowerShell:
 
@@ -26,7 +26,7 @@ irm https://github.com/VectorSophie/atermon/releases/latest/download/install.ps1
 ```
 
 This installs `%LOCALAPPDATA%\atermon\bin\atermon.exe` after checking the SHA-256 sum. The Windows build hosts
-console applications natively through ConPTY. It uses the fallback engine; see [platforms](research/platforms.md).
+console applications natively through ConPTY. It uses the fallback engine; see [platforms](../research/notes/platforms.md).
 Signals other than TERM/KILL do not exist there.
 
 Python SDK and MCP server: `pipx install <atermon-*.whl from the release>`, or `pipx install ./sdk/python`
@@ -70,7 +70,7 @@ r5 c2-30 "bravo"`, boxes, key hints, checkboxes), each marked with how it was fo
 see which one moved.
 
 For MCP clients (Claude Code, Codex, opencode), use the adapter in
-[`integrations/mcp`](../integrations/mcp/README.md):
+[`docs/integrations.md`](integrations.md):
 
 ```sh
 claude mcp add atermon -- atermon-mcp        # installed with the Python package

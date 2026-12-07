@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // Screenshots for the README: one Midnight Commander session in a desktop browser (full link) and on a phone
-// (view-only share link). usage: ATERMON_BIN=target/release/atermon node examples/screenshots.mjs OUT_DIR
+// (view-only share link). usage: ATERMON_BIN=target/release/atermon node dev/screenshots.mjs OUT_DIR
 // Needs Playwright and mc. Runs in a throwaway directory so nothing about the host appears.
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";

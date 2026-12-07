@@ -4,7 +4,7 @@
 
 ## Context
 
-See `docs/research/backend-evaluation.md`. libghostty-vt 1.0.2 led on:
+See `research/notes/backend-evaluation.md`. libghostty-vt 1.0.2 led on:
 - real-app fidelity (75/75 rows and cursor);
 - spec fixtures (18/18), tied with xterm.js;
 - VT round-trip (75/75);

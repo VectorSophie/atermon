@@ -60,5 +60,5 @@ LLM at run time. It also asked to remove what does not serve that (browser, web 
 - `atermon/0` gains methods (`app.*`, `select`, `record.*`) and no meanings change. `share.*` and `web.start`
   exist only in web builds (the `share` capability says so).
 - Profiles need maintenance when applications change; `tested_with` and `limitations` say what was checked.
-- The evidence (E10, `docs/R6_REPORT.md`) shows operations are cheaper for agents and reusable by programs,
+- The evidence (E10, `research/reports/R6_REPORT.md`) shows operations are cheaper for agents and reusable by programs,
   and also that agent-taught operations needed human review before they were reliable.

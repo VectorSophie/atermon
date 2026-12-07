@@ -4,7 +4,7 @@ One stdlib-only module for the `atermon/0` protocol. Apache-2.0.
 
 ```sh
 pip install "git+https://github.com/VectorSophie/atermon#subdirectory=sdk/python"   # or copy atermon.py
-# also installs `atermon-mcp`, the MCP server (see integrations/mcp/README.md)
+# also installs `atermon-mcp`, the MCP server (see docs/integrations.md)
 ```
 
 ```python

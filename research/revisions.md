@@ -81,7 +81,7 @@ Uzaaft/libghostty-rs 36a4ddd5f96aaf0138ea00915cfa5616620b531f 2026-12-02
 ## R3 (2026-12-04)
 
 Reference repositories, shallow clones in `~/atermon-lab/r3/refs` (outside the repo), read for
-`docs/research/interface-automation.md`. No code was copied.
+`research/notes/interface-automation.md`. No code was copied.
 
 | repository | commit | date | licence (from its licence file) |
 |---|---|---|---|
@@ -118,7 +118,7 @@ Reference repositories, shallow clones in `~/atermon-lab/r3/refs` (outside the r
 
 ## R6 (2026-12-06)
 
-Cloned shallow to `~/atermon-lab/r6-repos` (outside the repo) for `docs/research/r6-operations.md`. Read only;
+Cloned shallow to `~/atermon-lab/r6-repos` (outside the repo) for `research/notes/r6-operations.md`. Read only;
 no code copied.
 
 | Repository | Revision | Date | Licence |

@@ -5,7 +5,7 @@
 ## Context
 
 - No surveyed tool except provide-uterm arbitrates control. terminal-use and ttyd let everyone type at once.
-- E5 Part A measured stale-screen actions and the effect of a revision guard (see `docs/research/findings.md`).
+- E5 Part A measured stale-screen actions and the effect of a revision guard (see `research/notes/findings.md`).
 - E5 Part B showed that `TIOCINQ` on a held slave fd distinguishes "app read it" (about 1 ms) from "app busy, still queued". It does not see partial canonical lines.
 
 ## Decision

@@ -52,7 +52,7 @@ cover one session; they are view-only by default, can expire, and can be revoked
 - `act`: several steps per call, with accurate reports of what was delivered.
 - MCP server `atermon-mcp` (in the Python package). Starting programs and forcing control are off by default.
 
-**Evaluation:** [docs/research/agent-evaluation.md](docs/research/agent-evaluation.md).
+**Evaluation:** [research/notes/agent-evaluation.md](research/notes/agent-evaluation.md).
 - With the full toolset, two local models needed about 0.6× the turns of plain text and keys on successful runs of the same task.
 - Higher success rates and lower token or time costs were not established.
 
