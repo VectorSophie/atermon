@@ -89,7 +89,7 @@ templated. In a `check` regex a value is inserted as literal text (escaped).
 | `expect = { ... }` | like wait, but checked once | |
 | `read = { rows, after, before, inclusive, history }` | returns text: below the **last** line matching `after`, above the next line matching `before` | `into` (name in `returns`) |
 | `exec = ["git", "add", "--", "{file}"]` | runs a program from `tools`, no shell, owner only | `into`, `timeout_ms` |
-| `check = { exec = [...], regex = '...' }` | external verification; polled until `timeout_ms` (3 s) | `timeout_ms` |
+| `check = { exec = [...], regex = '...' }` or `{ file = '...', contains = '...' }` | external verification: read before the operation and after; passes only if it holds and changed (more matches in the file; different program output). Polled until `timeout_ms` (3 s) | `timeout_ms` |
 | `op = "prompt"` | another operation of the same profile (not a stronger one) | `args = { text = "{text}" }` |
 
 Any step can carry `when = { ... }` (skipped unless the condition holds) and `timeout_ms`.

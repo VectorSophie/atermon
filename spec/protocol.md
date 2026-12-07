@@ -286,6 +286,10 @@ ordered `read < navigate < input < change < submit < destructive < authorize`; `
 need `confirm: true` on every call (`unauthorized` otherwise). An `op` step may not call a stronger operation.
 `exec` and `check` run a program from `app.tools` (or the app's own command) without a shell, in the session's
 working directory, owner only; an argument may not start with `-` unless its template does.
+A `check` (a program, or `file` with `contains`/`regex`) is read once before the operation's first step and
+must then hold **and differ from that reading**: a file must match more times than before, a program's
+output must have changed. A condition that was already true is `check_failed` ("already true before the
+operation"), never `external`. A `file` must stay inside the session's directory, symlinks included.
 
 **OpResult**: `app`, `op`, `ok`, `verification`, `compatibility` (how the session was matched), `steps[]` (`step`, `action`, `detail`, `ok`, `skipped`),
 `returns{}` (from `read`/`exec` steps), `error?`, `states[]` (after), `revision`. A failed operation is a
