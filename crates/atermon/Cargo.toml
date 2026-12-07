@@ -9,6 +9,8 @@ rust-version.workspace = true
 
 [features]
 default = ["ghostty"]
+# Optional browser client and share links (R6: not part of the default, local-first product).
+web = ["dep:axum", "dep:futures-util"]
 # Authoritative engine: libghostty-vt (needs Zig 0.17 at build time; set GHOSTTY_SOURCE_DIR to build offline).
 ghostty = ["dep:libghostty-vt"]
 # Fallback engine for platforms where libghostty cannot be built (no mode-aware kitty keyboard / mouse encoders).
@@ -19,12 +21,13 @@ atermon-protocol = { path = "../atermon-protocol" }
 serde.workspace = true
 serde_json.workspace = true
 base64.workspace = true
-tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
-axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal", "process"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "ws"], optional = true }
 clap = { version = "4", features = ["derive", "env"] }
 portable-pty = "0.9"
 regex = "1"
-futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+toml = "0.9"
+futures-util = { version = "0.3", default-features = false, features = ["sink"], optional = true }
 getrandom = "0.3"
 libghostty-vt = { git = "https://github.com/uzaaft/libghostty-rs", rev = "36a4ddd5f96aaf0138ea00915cfa5616620b531f", optional = true }
 alacritty_terminal = { version = "=0.26.0", optional = true }

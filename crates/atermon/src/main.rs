@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! atermon: launch a terminal application once, then use it from terminals, browsers and programs.
 
+mod apps;
 mod attach;
+mod cli_apps;
 mod engine;
 mod keys;
 mod queries;
 mod server;
 mod session;
 mod view;
+#[cfg(feature = "web")]
 mod web;
 
 use atermon_protocol::{
@@ -191,12 +194,14 @@ enum Cmd {
     },
     /// Resize a session
     Resize { session: String, cols: u16, rows: u16 },
+    #[cfg(feature = "web")]
     /// Start the browser client and print a full-access link (optionally opening one session)
     Web {
         session: Option<String>,
         #[command(flatten)]
         web: WebArgs,
     },
+    #[cfg(feature = "web")]
     /// Share ONE session: prints a link and token that grant access to that session only
     Share {
         session: String,
@@ -209,8 +214,10 @@ enum Cmd {
         #[command(flatten)]
         web: WebArgs,
     },
+    #[cfg(feature = "web")]
     /// List active shares
     Shares,
+    #[cfg(feature = "web")]
     /// Revoke a share by id, or every share of a session (connected viewers are disconnected)
     Unshare { target: String },
     /// Speak the protocol on stdin/stdout (used by `--remote` over SSH)
@@ -219,8 +226,50 @@ enum Cmd {
     Inspect { session: String },
     /// Stop the daemon and all sessions
     Shutdown,
+    /// Move the app's own highlight onto a visible item with its navigation keys (never presses Enter)
+    Select {
+        session: String,
+        target: String,
+        #[arg(long)]
+        nth: Option<usize>,
+        /// Only inside the panel (box) whose title contains this text
+        #[arg(long)]
+        within: Option<String>,
+        /// Key that moves forward (default down; right when the item is on the highlight's row)
+        #[arg(long)]
+        next: Option<String>,
+        #[arg(long)]
+        prev: Option<String>,
+        #[arg(long, default_value_t = 40)]
+        max_keys: u32,
+    },
+    /// Teach an operation by demonstration: start recording a session's input, then --stop to compile it
+    Learn {
+        session: String,
+        #[arg(long)]
+        stop: bool,
+        #[arg(long)]
+        app: Option<String>,
+        #[arg(long)]
+        op: Option<String>,
+        /// A value used in the demonstration that should become a parameter: name=value
+        #[arg(long)]
+        param: Vec<String>,
+        #[arg(long)]
+        description: Option<String>,
+        /// read | navigate | input | change | submit | destructive | authorize (default change)
+        #[arg(long)]
+        effect: Option<String>,
+    },
+    /// Application profiles: what Atermon knows about apps and their operations
+    #[command(subcommand)]
+    Profile(cli_apps::ProfileCmd),
+    /// `atermon APP [OP ARGS...]`: list or run an installed application's operations
+    #[command(external_subcommand)]
+    App(Vec<String>),
 }
 
+#[cfg(feature = "web")]
 fn parse_ttl(s: &str) -> Result<u64, String> {
     let (num, mul) = match s.chars().last() {
         Some('s') => (&s[..s.len() - 1], 1),
@@ -238,6 +287,7 @@ fn main() -> ExitCode {
     let res = match cli.cmd {
         Cmd::Daemon { web, web_args } => run_daemon(socket, web.then(|| web_args.params())),
         Cmd::Bridge => bridge(&socket),
+        Cmd::Profile(p) => cli_apps::profile(p),
         cmd => match connect(&socket, cli.remote.as_deref(), "atermon-cli") {
             Ok(c) => run_client(c, cmd, cli.remote.is_some()),
             Err(e) => Err(e),
@@ -259,6 +309,11 @@ fn run_daemon(socket: PathBuf, web: Option<p::WebParams>) -> Res {
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(4).enable_all().build()?;
     rt.block_on(async move {
         let daemon = server::Daemon::new();
+        #[cfg(not(feature = "web"))]
+        if web.is_some() {
+            return Err("this build has no browser client (build with --features web)".into());
+        }
+        #[cfg(feature = "web")]
         if let Some(w) = web {
             let r = web::start(daemon.clone(), w).await.map_err(|e| e.message)?;
             eprintln!("atermon: browser client at {}", r.url);
@@ -423,7 +478,36 @@ fn pump(r: &mut impl std::io::Read, w: &mut impl std::io::Write) -> std::io::Res
 
 fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
     match cmd {
-        Cmd::Daemon { .. } | Cmd::Bridge => unreachable!(),
+        Cmd::Daemon { .. } | Cmd::Bridge | Cmd::Profile(_) => unreachable!(),
+        Cmd::App(argv)
+            if !cfg!(feature = "web") && ["web", "share", "shares", "unshare"].contains(&argv[0].as_str()) =>
+        {
+            Err(format!("`atermon {}` needs a build with the web feature (cargo build --features web)", argv[0]).into())
+        }
+        Cmd::App(argv) => cli_apps::app(&mut c, argv),
+        Cmd::Learn { session, stop, app, op, param, description, effect } => {
+            cli_apps::learn(&mut c, session, stop, app, op, param, description, effect)
+        }
+        Cmd::Select { session, target, nth, within, next, prev, max_keys } => {
+            let r: p::SelectResult = c.call_as(
+                "select",
+                json!({ "session": session, "target": target, "nth": nth, "within": within, "next": next, "prev": prev,
+                    "max_keys": max_keys }),
+            )?;
+            for o in &r.observed {
+                eprintln!("observed: {o}");
+            }
+            match &r.error {
+                None => {
+                    println!("selected \"{}\" with {} keys ({})", target, r.keys_sent, r.evidence);
+                    Ok(ExitCode::SUCCESS)
+                }
+                Some(e) => {
+                    eprintln!("not selected after {} keys: {} ({})", r.keys_sent, e.message, e.code);
+                    Ok(ExitCode::from(1))
+                }
+            }
+        }
         Cmd::Run { name, detach, cols, rows, cwd, env, command } => {
             let (tc, tr) = attach::terminal_size().unwrap_or((80, 24));
             let env =
@@ -563,6 +647,7 @@ fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
             c.call("session.resize", json!({ "session": session, "cols": cols, "rows": rows }))?;
             Ok(ExitCode::SUCCESS)
         }
+        #[cfg(feature = "web")]
         Cmd::Web { session, web } => {
             let r: p::WebResult = c.call_as("web.start", web.params())?;
             match session {
@@ -575,6 +660,7 @@ fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
             eprintln!("This link grants full access to all your sessions. To share one app, use `atermon share`.");
             Ok(ExitCode::SUCCESS)
         }
+        #[cfg(feature = "web")]
         Cmd::Share { session, write, ttl, web } => {
             c.call("web.start", web.params())?;
             let sh: p::ShareInfo =
@@ -590,6 +676,7 @@ fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
             );
             Ok(ExitCode::SUCCESS)
         }
+        #[cfg(feature = "web")]
         Cmd::Shares => {
             let v = c.call("share.list", json!({}))?;
             let shares: Vec<p::ShareInfo> = serde_json::from_value(v["shares"].clone())?;
@@ -607,6 +694,7 @@ fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
             }
             Ok(ExitCode::SUCCESS)
         }
+        #[cfg(feature = "web")]
         Cmd::Unshare { target } => {
             let params = if target.starts_with('h') && target[1..].parse::<u64>().is_ok() {
                 json!({ "id": target })
@@ -629,6 +717,7 @@ fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
     }
 }
 
+#[cfg(feature = "web")]
 #[test]
 fn ttl_parsing() {
     assert_eq!(parse_ttl("90s"), Ok(90));

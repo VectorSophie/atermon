@@ -1,0 +1,97 @@
+[app]
+name = "claude"
+description = "Claude Code terminal AI coding assistant"
+
+[[states.answer_done.any]]
+regex = "✻ .* · done"
+
+[[states.busy.any]]
+regex = "esc to interrupt"
+
+[states.input]
+all = ["auto mode on"]
+none = ["esc to interrupt"]
+
+[ops.cancel]
+description = "Interrupt an answer that is being generated"
+effect = "destructive"
+requires = ["busy"]
+
+[[ops.cancel.steps]]
+keys = ["escape"]
+
+[[ops.cancel.steps]]
+timeout_ms = 5000
+
+[ops.cancel.steps.wait]
+text = "Interrupted"
+
+[ops.commands]
+description = "List the slash commands Claude Code offers, then close the menu"
+effect = "navigate"
+requires = ["input"]
+
+[[ops.commands.steps]]
+text = "/"
+
+[[ops.commands.steps]]
+timeout_ms = 5000
+
+[ops.commands.steps.wait]
+text = "/add-dir"
+
+[[ops.commands.steps]]
+
+[ops.commands.steps.read]
+after = "❯ /"
+before = "───"
+
+[[ops.commands.steps]]
+keys = ["escape"]
+
+[ops.prompt]
+description = "Submit a prompt from the input box and wait until the answer finishes"
+effect = "submit"
+requires = ["input"]
+
+[ops.prompt.params.text]
+type = "string"
+description = "the prompt text"
+
+[[ops.prompt.steps]]
+text = "{text}"
+
+[[ops.prompt.steps]]
+keys = ["enter"]
+
+[[ops.prompt.steps]]
+timeout_ms = 15000
+
+[ops.prompt.steps.wait]
+state = "busy"
+
+[[ops.prompt.steps]]
+timeout_ms = 300000
+
+[ops.prompt.steps.wait]
+not_state = "busy"
+
+[ops.read]
+description = "Return the text of the most recent answer (between the last prompt echo and the completion line)"
+effect = "read"
+
+[[ops.read.steps]]
+
+[ops.read.steps.read]
+after = "❯"
+before = "✻"
+
+[ops.status]
+description = "Read the status/footer area (mode, hints)"
+effect = "read"
+
+[[ops.status.steps]]
+
+[ops.status.steps.read]
+after = "───"
+before = "───"

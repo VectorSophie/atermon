@@ -1,0 +1,160 @@
+[
+ {
+  "app": "lazygit",
+  "op": "commit (popup open)",
+  "ok": false,
+  "verification": "none",
+  "error": "precondition",
+  "independent": true,
+  "note": "expected: refused by precondition",
+  "detail": "step None: needs files (now: popup); nothing was sent",
+  "returns": null
+ },
+ {
+  "app": "lazygit",
+  "op": "dismiss",
+  "ok": true,
+  "verification": "observed",
+  "error": null,
+  "independent": null,
+  "note": "",
+  "detail": null,
+  "returns": null
+ },
+ {
+  "app": "lazygit",
+  "op": "stage README.md",
+  "ok": true,
+  "verification": "external",
+  "error": null,
+  "independent": true,
+  "note": "",
+  "detail": null,
+  "returns": null
+ },
+ {
+  "app": "lazygit",
+  "op": "stage_cli app.py",
+  "ok": true,
+  "verification": "external",
+  "error": null,
+  "independent": true,
+  "note": "",
+  "detail": null,
+  "returns": null
+ },
+ {
+  "app": "lazygit",
+  "op": "commit",
+  "ok": true,
+  "verification": "external",
+  "error": null,
+  "independent": true,
+  "note": "",
+  "detail": null,
+  "returns": null
+ },
+ {
+  "app": "lazygit",
+  "op": "status",
+  "ok": true,
+  "verification": "none",
+  "error": null,
+  "independent": true,
+  "note": "",
+  "detail": null,
+  "returns": {
+   "status": "?? notes.txt\n?? setup.cfg\n"
+  }
+ },
+ {
+  "app": "lazygit",
+  "op": "stage_cli --all (injection)",
+  "ok": false,
+  "verification": "none",
+  "error": "bad_args",
+  "independent": true,
+  "note": "expected: refused",
+  "detail": "step 0: argument '--all' would be read as an option",
+  "returns": null
+ },
+ {
+  "app": "vim",
+  "op": "append_line",
+  "ok": true,
+  "verification": "state",
+  "error": null,
+  "independent": null,
+  "note": "",
+  "detail": null,
+  "returns": null
+ },
+ {
+  "app": "vim",
+  "op": "goto 1",
+  "ok": true,
+  "verification": "observed",
+  "error": null,
+  "independent": null,
+  "note": "",
+  "detail": null,
+  "returns": null
+ },
+ {
+  "app": "vim",
+  "op": "insert",
+  "ok": true,
+  "verification": "state",
+  "error": null,
+  "independent": null,
+  "note": "",
+  "detail": null,
+  "returns": null
+ },
+ {
+  "app": "vim",
+  "op": "save",
+  "ok": true,
+  "verification": "observed",
+  "error": null,
+  "independent": true,
+  "note": "",
+  "detail": null,
+  "returns": null
+ },
+ {
+  "app": "vim",
+  "op": "read",
+  "ok": true,
+  "verification": "none",
+  "error": null,
+  "independent": true,
+  "note": "",
+  "detail": null,
+  "returns": {
+   "text": "START first line\nsecond line from atermon\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~\n~"
+  }
+ },
+ {
+  "app": "vim",
+  "op": "quit (no confirm)",
+  "ok": false,
+  "verification": null,
+  "error": "unauthorized",
+  "independent": true,
+  "note": "expected: refused, destructive needs confirm",
+  "detail": "step None: unauthorized: 'quit' is destructive: the caller must confirm this call explicitly",
+  "returns": null
+ },
+ {
+  "app": "vim",
+  "op": "quit (confirmed)",
+  "ok": true,
+  "verification": "observed",
+  "error": null,
+  "independent": null,
+  "note": "",
+  "detail": null,
+  "returns": null
+ }
+]

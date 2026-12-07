@@ -2,7 +2,7 @@
 
 Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessible to humans, agents and software (`atermon expose -- nvim`). Licences: runtime **AGPL-3.0-only**; protocol spec, `atermon-protocol` crate and SDKs **Apache-2.0**.
 
-**Status:** R0 (research) and R1 (minimal runtime, PR #1) approved. R2 (installable, shareable, tested in real browsers) is on `r2/product`; R3 (agent interface) on `r3/agent`; R4 (agent evaluation, approved) on `r4/eval`; R5 (public alpha, release candidate `0.1.0-rc.1`) on `r5/alpha`. Decisions: ADR 0007 (R1), 0008 (R2), 0009 (R3), 0010 (R4), 0011 (R5).
+**Status:** R0 (research) and R1 (minimal runtime, PR #1) approved. R2 (installable, shareable, tested in real browsers) is on `r2/product`; R3 (agent interface) on `r3/agent`; R4 (agent evaluation, approved) on `r4/eval`; R5 (public alpha, release candidate `0.1.0-rc.1`) on `r5/alpha`; R6 (operations and profiles) on `r6/interfaces`. Decisions: ADR 0007 (R1), 0008 (R2), 0009 (R3), 0010 (R4), 0011 (R5), 0012 (R6). R6 report: `docs/R6_REPORT.md`.
 
 ## Story and principles
 
@@ -79,6 +79,17 @@ Atermon is an open runtime and protocol that makes existing CLI/TUI apps accessi
 - The MCP adapter lives in `sdk/python/atermon_mcp.py` (console script `atermon-mcp`); `integrations/mcp/atermon_mcp.py` is a shim.
 - Release: Windows zip, Python wheel and `install.ps1`; `-rc` tags become pre-release drafts. `examples/demo.py` holds the four demonstrations; `examples/screenshots.mjs` produces the README images (lab, Playwright).
 - User-facing security model: `docs/security.md`. Changelog: `CHANGELOG.md`.
+
+## R6 additions (operations and profiles; ADR 0012, docs/profiles.md)
+
+- Product focus: make terminal apps programmable and keep reusable operations per app. Interface priority: CLI > SDKs > MCP > profiles > remote. The browser client, web server and shares are the optional `web` feature (off by default; release binaries have none).
+- `crates/atermon/src/apps.rs`: profile format, validation, templates, the demonstration compiler. `ops.rs` (a child module of `server.rs`, so it reaches `Conn`): `app.run`, `select`, `record.*`. `cli_apps.rs`: `atermon profile ...`, `atermon learn`, `atermon APP OP ...`.
+- Profiles: `$ATERMON_APPS` or `~/.config/atermon/apps`; `candidates/` (agent-taught, compiled, installed files) run only with `--candidate` until `atermon profile trust`. Terminal output never becomes a profile.
+- Steps run through `Conn::handle` (same scope and lease). Effects ordered read < ... < authorize; destructive/authorize need `confirm` every call. Nothing is retried; failures report `delivered`. Only `check` polls.
+- `select`: feedback-driven navigation (learned focus style in `Session.focus_bg`, marker rows, `within` = box title). Never presses Enter.
+- Example profiles in `profiles/` (claude, lazygit, vim; Apache-2.0); fixture `tests/profiles/menu.toml`; `tests/apps.py` (in CI and full-suite).
+- E10 (`research/experiments/e10-operations/`): `agent.py` (local models; teach/reuse/lowlevel), `select_bench.py` (C), `demo_bench.py` (D), `reuse.sh` (E), `dev/footprint.sh` (F), `unseen.py` (G, frozen before running), `profiles_check.py`. Results in `research/results/r6/`; spend in `research/results/r6/resources.md`.
+- Claude Code lab setup: `vllm-internal.sh` (Qwen3-Coder on internal network `atermon-r6-net`, API key file 0600) and `claude-box.sh` (`atermon-r6-claude`, no internet route; binary installed with `docker cp`). Reach it with `docker exec -i atermon-r6-claude atermon bridge` (MCP `--command`).
 
 Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Cargo.toml crates sdk tests | ssh LAB 'tar xf - -C ~/atermon-lab/r1'`):
 - `./b.sh cargo test --workspace --features atermon/alacritty`
@@ -159,6 +170,22 @@ Build and test on the lab host, from `~/atermon-lab/r1` (sync with `tar cf - Car
 - Code under `#[cfg(unix)]` can't be checked on Windows, and the reverse: run clippy on both (lab, plus `cargo +1.99 clippy` here) before pushing.
 - GitHub's `releases/latest` skips pre-releases: installers need `ATERMON_VERSION` for an RC.
 - Git Bash heredocs turned `\\a` into a BEL character in a Rust doc comment. Write edit scripts with the Write tool.
+
+## Gotchas learned in R6
+
+- A static highlight (F-key bar, diff colours) is not the focus: `select` learns the focus style from what moves and probes when unsure. A first-run popup can absorb the keys: `no_progress` is the right answer there.
+- Apps repeat the focused item's name elsewhere (lazygit's diff panel, yazi's panes): use `within` (box title) or `nth`; yazi still fails `ambiguous`.
+- Pressing a panel's number key in lazygit when it already has focus switches its tab. Don't send it blindly.
+- After input, `select` and recording must wait for a new revision before reading the screen (R4's quiet lesson again). Recording missed this at first: with back-to-back input the focus was read before the app moved, and `learn` compiled no `select`. Each `DemoEvent` now keeps its `rev`; a change is attributed to an input only if a non-volatile row changed (rows that change with no input are learned at `record.start`), comparing whole frames only: apps that clear and redraw, and ConPTY, show every row changed mid-frame.
+- `tests/menu_app.py` runs on Windows (console VT input via ctypes). The console input handle is also signalled by focus and key-up records, which `ReadConsoleW` skips while blocking: peek for a key-down first. `--delay MS` simulates a slow app.
+- `dev/full-suite.sh` printed failures but exited 0 until R6; it now ends with `ALL PASSED`/`SOME FAILED` and a matching exit status. Read the last line.
+- Background work lands later (lazygit runs `git add` asynchronously): external checks poll.
+- Claude Code: a burst of text then Enter is not submitted (paste detection): wait for the box to redraw first. `ctrl+u` clears one line of a multi-line input; require an empty box instead. Answers taller than the screen cannot be read (alternate screen, no scrollback): use `claude -p` (`ask`).
+- A demonstration in which the item was already selected has no navigation: the compiled op ignored its argument (false successes). Profiles whose ops declare unused parameters are now refused.
+- Local models in teaching loops repeat themselves (31 identical saves): tools must say "nothing changed". Agents skip `read` after `prompt` and invent answers: offer ops that return the result.
+- Profile `regex` inside TOML single quotes needs no escaping; via a Git Bash heredoc it does (again). Write edit scripts with the Write tool.
+- `cargo fmt` reflows code between edits: patch scripts that match exact text fail afterwards. Re-read before patching.
+- `atermon` treats unknown subcommands as app names (`atermon text claude` looks for an app called `text`).
 
 ## Gotchas learned in R4
 

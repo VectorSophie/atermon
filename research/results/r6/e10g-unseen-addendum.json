@@ -1,0 +1,110 @@
+[
+ {
+  "app": "tig",
+  "demonstration": "delta",
+  "demo_ok": true,
+  "op_toml": "[ops.open]\ndescription = \"open\"\neffect = \"navigate\"\nevidence = [\"compiled from 1 demonstration(s)\"]\nstatus = \"candidate\"\n\n[ops.open.params.name]\nmax_len = 4096\ntype = \"string\"\n\n[[ops.open.steps]]\nselect = \"{name}\"\n\n[[ops.open.steps]]\nkeys = [\"enter\"]\n\n[[ops.open.steps]]\n\n[ops.open.steps.wait]\nchange = true\nquiet_ms = 300\n",
+  "notes": [
+   "one demonstration: waits are 'screen changed, then quiet'. Teach it again with other values to find stable text, or edit the waits"
+  ]
+ },
+ {
+  "app": "tig",
+  "value": "juniper",
+  "op_reported_ok": true,
+  "error": null,
+  "independent": true,
+  "false_success": false
+ },
+ {
+  "app": "tig",
+  "value": "amber",
+  "op_reported_ok": true,
+  "error": null,
+  "independent": true,
+  "false_success": false
+ },
+ {
+  "app": "tig",
+  "value": "juniper",
+  "op_reported_ok": true,
+  "error": null,
+  "independent": true,
+  "false_success": false
+ },
+ {
+  "app": "ncdu",
+  "exception": "AtermonError(\"bad_request: op 'open': parameter 'name' is not used by any step: the operation would ignore it\")"
+ },
+ {
+  "app": "yazi",
+  "demonstration": "delta",
+  "demo_ok": true,
+  "op_toml": "[ops.open]\ndescription = \"open\"\neffect = \"navigate\"\nevidence = [\"compiled from 1 demonstration(s)\"]\nstatus = \"candidate\"\n\n[ops.open.params.name]\nmax_len = 4096\ntype = \"string\"\n\n[[ops.open.steps]]\nselect = \"{name}\"\n",
+  "notes": [
+   "one demonstration: waits are 'screen changed, then quiet'. Teach it again with other values to find stable text, or edit the waits"
+  ]
+ },
+ {
+  "app": "yazi",
+  "value": "ember",
+  "op_reported_ok": false,
+  "error": "ambiguous",
+  "independent": true,
+  "false_success": false
+ },
+ {
+  "app": "yazi",
+  "value": "grove",
+  "op_reported_ok": false,
+  "error": "ambiguous",
+  "independent": true,
+  "false_success": false
+ },
+ {
+  "app": "yazi",
+  "value": "grove",
+  "op_reported_ok": false,
+  "error": "ambiguous",
+  "independent": true,
+  "false_success": false
+ },
+ {
+  "app": "nvim (vim profile)",
+  "op": "append_line",
+  "ok": true,
+  "verification": "state",
+  "error": null,
+  "detail": null
+ },
+ {
+  "app": "nvim (vim profile)",
+  "op": "goto",
+  "ok": true,
+  "verification": "observed",
+  "error": null,
+  "detail": null
+ },
+ {
+  "app": "nvim (vim profile)",
+  "op": "insert",
+  "ok": true,
+  "verification": "state",
+  "error": null,
+  "detail": null
+ },
+ {
+  "app": "nvim (vim profile)",
+  "op": "save",
+  "ok": true,
+  "verification": "observed",
+  "error": null,
+  "detail": null
+ },
+ {
+  "app": "nvim (vim profile)",
+  "op": "file check",
+  "independent": false,
+  "file": "on> e\ntwo from atermon\n"
+ }
+]

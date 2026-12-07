@@ -1,0 +1,150 @@
+[
+ {
+  "app": "fzf",
+  "target": "hotel",
+  "ok": true,
+  "keys": 7,
+  "evidence": "derived",
+  "observed": [],
+  "error": null,
+  "ms": 294,
+  "printed": "hotel",
+  "independent": true
+ },
+ {
+  "app": "fzf-offscreen",
+  "target": "item-30",
+  "ok": true,
+  "keys": 29,
+  "evidence": "derived",
+  "observed": [],
+  "error": null,
+  "ms": 1199,
+  "printed": "item-30",
+  "independent": true
+ },
+ {
+  "app": "gum choose",
+  "target": "india",
+  "ok": true,
+  "keys": 8,
+  "evidence": "observed",
+  "observed": [
+   "down: focus moves down"
+  ],
+  "error": null,
+  "ms": 408,
+  "printed": "india",
+  "independent": true
+ },
+ {
+  "app": "dialog menu",
+  "target": "golf",
+  "ok": true,
+  "keys": 6,
+  "evidence": "observed",
+  "observed": [
+   "down: focus moves down"
+  ],
+  "error": null,
+  "ms": 257,
+  "printed": "6",
+  "independent": true
+ },
+ {
+  "app": "whiptail menu",
+  "target": "kilo",
+  "ok": true,
+  "keys": 10,
+  "evidence": "observed",
+  "observed": [
+   "down: focus moves down"
+  ],
+  "error": null,
+  "ms": 423,
+  "printed": "10",
+  "independent": true
+ },
+ {
+  "app": "mc",
+  "target": "india.toml",
+  "ok": false,
+  "keys": 0,
+  "evidence": "none",
+  "observed": [],
+  "error": "ambiguous",
+  "ms": 3
+ },
+ {
+  "app": "mc, left panel (nth=0)",
+  "target": "india.toml",
+  "ok": true,
+  "keys": 10,
+  "evidence": "observed",
+  "observed": [
+   "down: focus moves down"
+  ],
+  "error": null,
+  "ms": 433
+ },
+ {
+  "app": "ranger",
+  "target": "golf.ini",
+  "ok": true,
+  "keys": 6,
+  "evidence": "observed",
+  "observed": [
+   "down: focus moves down"
+  ],
+  "error": null,
+  "ms": 1938
+ },
+ {
+  "app": "nnn",
+  "target": "foxtrot.csv",
+  "ok": true,
+  "keys": 5,
+  "evidence": "observed",
+  "observed": [
+   "down: focus moves down"
+  ],
+  "error": null,
+  "ms": 210
+ },
+ {
+  "app": "htop (live list)",
+  "target": "htop",
+  "ok": true,
+  "keys": 19,
+  "evidence": "observed",
+  "observed": [
+   "down: focus moves down",
+   "down: focus moves in place"
+  ],
+  "error": null,
+  "ms": 810
+ },
+ {
+  "app": "lazygit, first-run popup open",
+  "target": "echo.json",
+  "ok": false,
+  "keys": 6,
+  "evidence": "none",
+  "observed": [],
+  "error": "no_progress",
+  "ms": 278
+ },
+ {
+  "app": "lazygit files",
+  "target": "echo.json",
+  "ok": true,
+  "keys": 4,
+  "evidence": "observed",
+  "observed": [
+   "down: focus moves down",
+   "down: focus moves in place"
+  ],
+  "error": null,
+  "ms": 199
+ }
+]

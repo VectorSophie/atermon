@@ -7,20 +7,29 @@
 
 *ἀτέρμων · Without boundaries.*
 
-Any terminal. Any client. Anywhere.
+Terminal applications, programmable.
 
-Atermon keeps your terminal applications running in persistent sessions and lets terminals, browsers, phones,
-scripts and AI agents use them at the same time. The applications are not modified: htop, vim, mc, lazygit and
-your own tools keep working as they are.
+Atermon makes existing terminal applications usable by programs and AI agents the way the DOM and accessibility
+APIs make browsers usable: it runs them in persistent sessions, tells you what is on the screen and how it knows,
+and keeps **reusable operations** for each application. An agent works out once how to use an app; after that,
+other agents, scripts and people call the operations directly, with no LLM involved. The applications are not
+modified.
 
-<p>
-<img alt="Midnight Commander in a desktop browser" src="docs/img/desktop-mc.png" width="66%">
-<img alt="The same session on a phone, through a view-only share link" src="docs/img/phone-mc.png" width="24%">
-</p>
+```sh
+atermon run -d -n claude -- claude          # an unmodified Claude Code, in a session
+atermon claude                              # what Atermon knows about it, and what is available right now
+atermon claude chat "What does app.py do?"  # submit, wait for the answer, return it
+atermon lazygit stage README.md             # drive lazygit; checked with git afterwards
+```
 
-*The same Midnight Commander session in a desktop browser and, through a view-only share link, on a phone.*
+```python
+import atermon
+claude = atermon.app("claude")
+print(claude.chat(text="Summarise the open TODOs"))
+```
 
-**Status: alpha (0.1.0-rc.1).** The protocol (`atermon/0`) may still change.
+**Status: alpha (0.1.0-rc.1).** The protocol (`atermon/0`) may still change. Operations and profiles (R6)
+are on the `r6/interfaces` branch and not in a release yet: build from source.
 
 | platform | host (daemon) | tested |
 |---|---|---|
@@ -47,9 +56,8 @@ Building from source: [docs/guide.md](docs/guide.md#install).
 
 ```sh
 atermon run -- htop             # launch; Ctrl-] detaches, htop keeps running
-atermon attach htop             # come back from any terminal
-atermon share htop              # view-only browser link to htop only (--write to let them type)
-atermon web                     # full-access browser client on 127.0.0.1 (treat the link like an SSH key)
+atermon attach htop             # come back from any terminal (or take over from an agent)
+atermon select mc notes.txt --nth 0   # move mc's own highlight onto visible text, with its keys
 atermon --remote ssh://me@server attach htop   # a session on another machine, over SSH
 ```
 
@@ -57,18 +65,42 @@ From code:
 
 ```python
 import atermon
-c = atermon.connect()                 # or connect(ssh="me@server"), or connect(url=<share link>)
+c = atermon.connect()                 # or connect(ssh="me@server")
 s = c.create(["python3", "-q"])
 c.wait(s, text=">>>")
 c.input(s, text="6*7\r")
 c.wait(s, regex=r"(?m)^42$")
 ```
 
+## Operations and profiles
+
+What Atermon knows about an application is a **profile**: a TOML file listing its screens (states) and its
+operations, each with parameters (a JSON Schema), preconditions, an effect class (read ... submit, destructive),
+how its result is verified, and where it came from. Examples ship in [`profiles/`](profiles/):
+[Claude Code](profiles/claude.toml) (taught by an agent, then reviewed), [lazygit](profiles/lazygit.toml),
+[vim](profiles/vim.toml). Format: [docs/profiles.md](docs/profiles.md).
+
+- **Three ways to add knowledge:** write it; demonstrate the task once (`atermon learn`), and the compiler turns
+  the values you used into parameters; or let an agent teach it through MCP (`app_teach`).
+- **Nothing learned runs unreviewed.** Taught and demonstrated operations are candidates until you
+  `atermon profile trust` them. Terminal output never becomes configuration.
+- **Honest results.** Every run reports `verification` (`delivered`, `observed`, `state`, or `external`, when a
+  program such as `git` confirmed it) and, on failure, whether input had already reached the app. Nothing is
+  retried.
+- **Explicit mechanisms.** An operation that uses the program itself instead of its interface says so
+  (`via = "command"`, e.g. lazygit `stage_cli`, Claude Code `ask` = `claude -p`).
+- **`select`** reaches an item in any list or menu with the app's own keys, deciding from what moves, with no
+  app knowledge: 10 of 12 real-app cases in our tests, and the other 2 stopped instead of guessing.
+
 ## For agents
 
 ```sh
 claude mcp add atermon -- atermon-mcp           # or any MCP client: the command is `atermon-mcp`
 ```
+
+Agents get the application's operations (`app_ops`, `app_run`) next to generic terminal tools (`terminal_observe`,
+`terminal_act`, `terminal_select`). With `--teach` they can also propose operations for review. Destructive
+operations and programs need `--allow-confirm` and `--allow-launch`.
 
 The agent sees a compact rendering of the screen with numbered rows and elements it can refer to. Each element
 says how it was found. An excerpt of a real `observe` of `dialog --checklist`:
@@ -97,20 +129,28 @@ tasks, 5 of them held out ([report](docs/research/agent-evaluation.md)):
 - **Tokens and time:** not consistently reduced. Each turn carries a larger observation.
 - **Where plain text fails:** most of its failures came from focus shown only by colour, which plain text cannot show.
 
+## What we measured (R6, local models, no hosted APIs)
+
+From [docs/R6_REPORT.md](docs/R6_REPORT.md). Small samples; read the report before quoting a number.
+- **An agent taught Claude Code** (Qwen4-35B-A3B, 40 turns): 3 states and 5 operations, then a different model
+  (Qwen3-Coder) and a plain Python program reused them in fresh sessions. Review found three defects first.
+- **Reuse is cheaper:** with operations, 2–3 turns and ~4.5–7.5k tokens per task; with generic terminal tools,
+  4–9 turns and 10–25k. Success was 1/3 in both conditions (failed runs invented an answer instead of reading
+  it); a later run of 3 with operations got 3/3, a difference too small to attribute.
+- **One demonstration beats a recorded macro:** 16/16 vs 4/16 when the item, order or list length changed.
+- **Unseen apps:** tig 3/3; yazi failed safely 3/3; ncdu produced false successes, which led to a fix.
+
 ## See it
 
-[`examples/demo.py`](examples/README.md) runs four reproducible demonstrations on an unmodified vim, on Linux, macOS
-and Windows:
-1. **devices:** one session reachable from a terminal, a browser and a phone at once.
-2. **together:** a person and an agent in the same app.
-3. **agent:** compact observations, locating visible text, and a guarded edit that is refused once the text is gone.
-4. **takeover:** a person takes over from an agent mid-task, without restarting or modifying the application.
+[`examples/claude_ops.py`](examples/claude_ops.py) uses Claude Code through its operations from a plain program.
+[`examples/demo.py`](examples/README.md) runs four demonstrations on an unmodified vim (devices, together, agent,
+takeover).
 
 ## Security model
 
 - **Local access is your user only.** On Linux and macOS: a Unix socket in a 0700 directory, with the peer's uid checked. On Windows: a loopback port that requires a token kept in your profile.
-- **Share links** are limited to one session. They are view-only by default, can expire, and can be revoked; a share can never take control from you.
-- **The web server** binds to loopback unless told otherwise, needs a token, and checks Host and Origin. For other devices, use SSH, `tailscale serve`, or an explicit `--allow-remote`.
+- **Learned knowledge is reviewed.** Operations taught by agents or compiled from demonstrations stay candidates until you trust them; profiles are data, run only listed programs, and cannot exceed your credential.
+- **No network service by default.** The browser client, web server and share links are an optional build (`--features web`): loopback, token, Host/Origin checks, view-only shares.
 - **The MCP adapter** can do only what its credential allows. Starting programs and forcing control are off by default. Transcripts are opt-in and owner-only.
 - **No sandbox.** A session runs with your privileges, and a PTY is not a sandbox.
 
@@ -118,15 +158,15 @@ Details: [docs/security.md](docs/security.md).
 
 ## Learn more
 
-- [User guide](docs/guide.md): scripting, sharing, remote access, limits.
+- [Profiles and operations](docs/profiles.md); [user guide](docs/guide.md): scripting, remote access, limits.
 - [Protocol](spec/protocol.md); [Python SDK](sdk/python/README.md); [MCP adapter](integrations/mcp/README.md).
-- [Agent evaluation](docs/research/agent-evaluation.md); [platforms](docs/research/platforms.md); [research and decisions](docs/R0_REPORT.md).
+- [R6 report](docs/R6_REPORT.md); [agent evaluation](docs/research/agent-evaluation.md); [platforms](docs/research/platforms.md); [research and decisions](docs/R0_REPORT.md).
 
 ## License
 
-- Runtime (`crates/atermon`, including the browser client): `AGPL-3.0-only`, see `LICENSE`.
-- Protocol specification (`spec/`), protocol crate (`crates/atermon-protocol`), SDK and MCP adapter (`sdk/`): `Apache-2.0`, see `LICENSE-APACHE`.
-- Vendored xterm.js: MIT, see `crates/atermon/web/vendor/LICENSE`.
+- Runtime (`crates/atermon`, including the optional browser client): `AGPL-3.0-only`, see `LICENSE`.
+- Protocol specification (`spec/`), protocol crate (`crates/atermon-protocol`), SDK and MCP adapter (`sdk/`), example profiles (`profiles/`): `Apache-2.0`, see `LICENSE-APACHE`.
+- Vendored xterm.js (web builds only): MIT, see `crates/atermon/web/vendor/LICENSE`.
 - Release binaries also contain libghostty-vt (MIT) or alacritty_terminal (Apache-2.0), and the components listed in their `THIRD_PARTY_LICENSES.txt`.
 
 Branding: `assets/brand/README.md`.

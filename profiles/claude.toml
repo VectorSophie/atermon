@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: Apache-2.0
+# Example profile: Claude Code. Taught by an agent (E10 run 3: Qwen4-35B-A3B through the MCP app tools, see
+# research/results/r6/teach/), then reviewed: two repairs, recorded under provenance. Nothing here was inferred
+# silently: the states are text the teaching agent saw on screen.
+[app]
+name = "claude"
+description = "Claude Code, the AI coding assistant (terminal UI)"
+command = ["claude"]
+programs = ["claude"]
+tested_with = ["Claude Code v2.1.336, 110x34, local model backend (E10)"]
+provenance = [
+  "agent-authored: Qwen4-35B-A3B, E10 teaching run 3 (states, prompt, read, status, cancel, commands)",
+  "repaired by review: prompt waits for the input box to redraw before Enter (a long prompt was not submitted)",
+  "repaired by review: status reads the footer row (the taught version returned nothing)",
+  "added by review: ask, through Claude Code's own print mode (no screen involved)",
+  "added after E10 reuse runs: chat = prompt then read (agents that ran prompt skipped read and invented answers)",
+  "changed after E10: prompt requires an empty input box instead of ctrl+u (which cleared one line of another client's text)",
+]
+limitations = [
+  "read sees the screen only (alternate screen, no scrollback): an answer taller than the screen is not found; use ask",
+  "read relies on the empty input box drawing as a bare ❯: text left in the box makes read return the wrong lines",
+  "prompt needs the answer to start within 15 s; a prompt starting with / is a slash command",
+  "commands reads the first visible page of the menu only",
+  "in auto mode a prompt can make Claude Code edit files: prompt is `submit`, not a read",
+]
+
+[states.generating]
+description = "An answer is being written"
+any = [{ regex = "esc to interrupt" }, { regex = '· ↓ \d+ tokens' }]
+
+[states.input]
+description = "The input box is ready"
+all = ["auto mode on (shift+tab to cycle)"]
+none = [{ regex = "esc to interrupt" }]
+
+[states.input_empty]
+description = "Nothing typed in the input box (a bare ❯ above the box's lower rule)"
+any = [{ regex = '(?m)^❯[ \t]*\n─{20,}' }]
+
+[states.menu]
+description = "The slash-command menu is open"
+all = ["Add a working directory"]
+
+[ops.prompt]
+description = "Submit a prompt in the input box and wait until the answer has finished"
+effect = "submit"
+params.text = { description = "the prompt (must not start with /)", pattern = '[^/].*' }
+requires = ["input", "input_empty"]
+steps = [
+  { text = "{text}" },
+  { wait = { change = true, quiet_ms = 300 }, timeout_ms = 5000 },
+  { keys = ["enter"] },
+  { wait = { state = "generating" }, timeout_ms = 15000 },
+  { wait = { not_state = "generating" }, timeout_ms = 300000 },
+]
+
+[ops.chat]
+description = "Submit a prompt in the session and return the answer (prompt, then read)"
+effect = "submit"
+params.text = { description = "the prompt (must not start with /)", pattern = '[^/].*' }
+requires = ["input", "input_empty"]
+steps = [{ op = "prompt", args = { text = "{text}" } }, { op = "read" }]
+
+[ops.read]
+description = "The text of the most recent answer (between the last submitted prompt and the status line)"
+effect = "read"
+steps = [{ read = { after = "❯ ", before = "✻" } }]
+
+[ops.status]
+description = "The footer: permission mode and hints"
+effect = "read"
+steps = [{ read = { rows = [-1, -1] } }]
+
+[ops.cancel]
+description = "Interrupt an answer that is being generated (the prompt text returns to the input box)"
+effect = "change"
+requires = ["generating"]
+steps = [{ keys = ["escape"] }, { wait = { not_state = "generating" }, timeout_ms = 15000 }]
+
+[ops.commands]
+description = "Open the slash-command menu, read the visible commands, close the menu"
+effect = "read"
+requires = ["input"]
+steps = [
+  { keys = ["ctrl+u"] },
+  { text = "/" },
+  { wait = { state = "menu" }, timeout_ms = 5000 },
+  { read = { after = "❯ /", before = "────" } },
+  { keys = ["escape"] },
+  { wait = { not_state = "menu" }, timeout_ms = 5000 },
+]
+
+[ops.ask]
+description = "Ask in a separate one-shot conversation through Claude Code's own print mode (claude -p); the session is not touched"
+effect = "submit"
+via = "command"
+params.text = { description = "the question", pattern = '[^/].*' }
+steps = [{ exec = ["claude", "-p", "{text}"], into = "answer", timeout_ms = 120000 }]

@@ -115,3 +115,43 @@ Reference repositories, shallow clones in `~/atermon-lab/r3/refs` (outside the r
 | E9 models (local, lab GPU), round 2 | DeepSeek V4.1 Flash Coder, `ISTA-DASLab/DeepSeek-V4.1-Flash-1017-GSQ-RCO-Coder-GGUF` rev 54229d38d588a66d1c6cff08af7b281b9326c656, IQ2_XXS, served by llama-local's llama.cpp build 7d7f0287530b (`research/experiments/e9-agent-eval/ds-server.sh`: GPU 0 only, loopback port 8042, ctx 65536; llama-local's own config untouched) | local models only, by decision |
 | E9 apps (atermon-dev:r2) | as E8, plus ncdu 1.19, tig 2.5.8, nano 7.2, less 590, vim 9.1.0016 (vim.basic) | Ubuntu 24.04 packages |
 | E9 MCP clients | Claude Code 2.1.336, opencode 1.19.6, gemini-cli 0.72.0, codex-cli 0.173.0 | `research/experiments/e9-agent-eval/mcp_clients.sh` |
+
+## R6 (2026-12-06)
+
+Cloned shallow to `~/atermon-lab/r6-repos` (outside the repo) for `docs/research/r6-operations.md`. Read only;
+no code copied.
+
+| Repository | Revision | Date | Licence |
+|---|---|---|---|
+| anomalyco/terminal-control | 6c255aa4816d48fad78b45c9700235f3b7b71bc5 | 2026-11-11 | MIT |
+| microsoft/tui-test | 4a34352a7507335b293c725b7f063b9a75e75fb2 | 2026-12-04 | MIT |
+| coder/agent-tty | 681bc58ec804e3e0ed5b90350ec05fd07d5dd182 | 2026-11-10 | Apache-2.0 |
+| computer-agent-labs/terminal-use | 6ba70d3a91c391aa1f0aa107037f467d19628e99 | 2026-10-21 | MIT |
+| beorn/termless | 3ace861dbc73a6db51e3a8fe88ba47a0c268d62b | 2026-11-27 | MIT |
+| microsoft/playwright-mcp | 1c3292069e5e04b6f206734eaa64464c6fc10cea | 2026-12-01 | Apache-2.0 |
+| vercel-labs/agent-browser | f5457eab66a1f086deb6a0052bad0df7003a9b96 | 2026-12-05 | Apache-2.0 |
+| browser-use/browser-use | 30dffbb9285e7bd8d2c81698d8a4712d5953ada5 | 2026-12-05 | MIT |
+| browserbase/stagehand | e9c01b35120b944ed9fd92c5b86d1797ec577c87 | 2026-12-04 | MIT |
+| ChromeDevTools/chrome-devtools-mcp | dff6128a7aca57ad2b8655285adeacd00a1b4d5f | 2026-12-03 | Apache-2.0 |
+| AccessKit/accesskit | 9f4f4fffb930a295a9d73fcd0562d1ba2a7ade47 | 2026-12-05 | Apache-2.0 |
+| carapace-sh/carapace-spec | 39a40172149c09cf721a8ddaece0d002cfd426e1 | 2026-12-04 | MIT |
+| withfig/autocomplete-tools | 104377c19a91ca8a312cb38c115a74468f6227cb | 2025-01-07 | MIT |
+| OpenAdaptAI/OpenAdapt | 07879521814325f4633ea6f1d311897c6166b526 | 2026-12-05 | MIT |
+| DES-Lab/AALpy | b3ed2fb48cb77840fb4cfa6bf7d8aab50c70d18a | 2026-11-19 | none found in the root (read only) |
+| honeynet/droidbot | cc4cc93cc53941ccc188c59ef45ab173e2347113 | 2026-08-29 | MIT |
+| Textualize/textual | 5e5b7ef58b8c5572c13a3ff9027d756623661495 | 2026-10-09 | MIT |
+| anomalyco/opentui | 7a04471bebac0fb6be29cad2243a88d6d28690e3 | 2026-12-04 | MIT |
+| charmbracelet/bubbletea | f1c10be822359ffdfe10c369bd33caaad9dbb0d4 | 2026-12-04 | MIT |
+| ratatui/ratatui | 9ecdde77b658b899a447c076c264f9011df2d8a6 | 2026-11-30 | MIT |
+| prompt-toolkit/python-prompt-toolkit | 6c7fbc1080dd331a031a2be1f96d4ebc0421f7ea | 2026-10-20 | MIT |
+| zju-zrl/AgentWorkflowMemory | (clone failed: repository not found) | | |
+| zorazrw/agent-workflow-memory | 8c0ff8cd11d648c8fceb99e4e42f37e3b75381b1 | 2025-12-22 | Apache-2.0 |
+| MineDojo/Voyager | 55e45a880755d0c8c66ca7fb5fe7962ac8974f89 | 2023-07-27 | MIT |
+| brltty/brltty | efcd7108962c182d02e858cc87fb54f33d1b77ea | 2026-12-05 | MIT |
+| microsoft/playwright (sparse: injected code) | 2cfa0bc6777a4b385a39d02c398738c850f03602 | 2026-12-04 | Apache-2.0 |
+
+| What | Revision | Notes |
+|---|---|---|
+| Claude Code (the application taught and reused in E10) | 2.1.336 | in `atermon-dev:r2`; backend: our vLLM on an internal network (`ANTHROPIC_BASE_URL`), no internet route |
+| E10 models (local) | Qwen3-Coder-30B-A3B-Instruct-FP8 (as E9) in `atermon-vllm-r6` (GPU 0, internal network, API key); Qwen4-35B-A3B from the lab's `shared-qwen4` (use only) | no hosted model was called |
+| E10 apps (atermon-dev:r2) | as E8/E9: fzf, gum 0.14.5, dialog, whiptail, mc, ranger, nnn, htop, lazygit 0.44.1, tig 2.5.8, ncdu 1.19, yazi 0.4.2, vim.basic 9.1, nvim 0.9.5 | Ubuntu 24.04 packages / image build |

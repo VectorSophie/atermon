@@ -23,14 +23,16 @@ jobs:
       - run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal
           rustup default "$RUST_VERSION"
-      - run: cargo test --workspace --features atermon/alacritty
-      - run: cargo build --features atermon/alacritty
+      - run: cargo test --workspace --features atermon/alacritty,atermon/web
+      - run: cargo build --features atermon/alacritty,atermon/web
       - name: integration (ghostty)
         run: ATERMON_BIN=target/debug/atermon python3 -u tests/integration.py
       - name: integration (alacritty)
         run: ATERMON_ENGINE=alacritty ATERMON_BIN=target/debug/atermon python3 -u tests/integration.py
       - name: agent interface (ghostty)
         run: ATERMON_BIN=target/debug/atermon python3 -u tests/agent.py
+      - name: application operations
+        run: ATERMON_BIN=target/debug/atermon python3 -u tests/apps.py
 
   windows:
     if: github.event_name == 'push' || contains(github.event.pull_request.labels.*.name, 'platforms')
@@ -46,12 +48,14 @@ jobs:
       - run: |
           rustup toolchain install "$RUST_VERSION" --profile minimal -c clippy
           rustup default "$RUST_VERSION"
-      - run: cargo clippy --workspace --no-default-features --features atermon/alacritty -- -D warnings
-      - run: cargo test --workspace --no-default-features --features atermon/alacritty
-      - run: cargo build --no-default-features --features atermon/alacritty
+      - run: cargo clippy --workspace --no-default-features --features atermon/alacritty,atermon/web -- -D warnings
+      - run: cargo test --workspace --no-default-features --features atermon/alacritty,atermon/web
+      - run: cargo build --no-default-features --features atermon/alacritty,atermon/web
       - name: windows host (alacritty engine)
         run: ATERMON_BIN=target/debug/atermon.exe python -u tests/windows.py
+      - name: application operations on Windows (profiles, select, learning)
+        run: ATERMON_BIN=target/debug/atermon.exe python -u tests/apps.py
       # libghostty-vt on Windows is unverified: report, don't block, until it has passed once.
       - name: ghostty engine builds on Windows?
         continue-on-error: true
-        run: cargo build && ATERMON_BIN=target/debug/atermon.exe python -u tests/windows.py
+        run: cargo build --features atermon/web && ATERMON_BIN=target/debug/atermon.exe python -u tests/windows.py

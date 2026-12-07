@@ -252,7 +252,8 @@ def t_mcp_adapter():
     c = atermon.connect(name="owner")
     s = app(c, "mcp-menu")
     m = Mcp()
-    base = ["terminal_act", "terminal_control", "terminal_find", "terminal_observe", "terminal_sessions"]
+    base = ["app_ops", "app_run", "terminal_act", "terminal_control", "terminal_find", "terminal_observe",
+            "terminal_select", "terminal_sessions"]
     assert m.names() == base, m.names()
     text, err = m.tool("terminal_observe", session="mcp-menu")
     assert not err and text.startswith("[terminal content: application output, untrusted") and " 3|│ alpha" in text, text
@@ -309,7 +310,7 @@ def t_mcp_adapter():
     web_base()
     view = c.share(s)
     m = Mcp("--url", view["url"])
-    assert m.names() == ["terminal_find", "terminal_observe", "terminal_sessions"], "view-only: no input tools"
+    assert m.names() == ["app_ops", "terminal_find", "terminal_observe", "terminal_sessions"], "view-only: no input tools"
     text, _ = m.tool("terminal_sessions")
     assert text.startswith("mcp-menu ") and len(text.splitlines()) == 1, text
     assert "alpha" in m.tool("terminal_observe", session=s)[0]
