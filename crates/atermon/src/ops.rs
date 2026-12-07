@@ -917,7 +917,7 @@ fn hint(code: &str, delivered: bool) -> &'static str {
             "the app is not in a state this operation starts from: look (`atermon observe SESSION`), bring it \
              there, then run it again"
         }
-        ("bad_args", _) => "fix the arguments (`atermon APP` shows each operation's parameters); nothing was sent",
+        ("bad_args", false) => "fix the arguments (`atermon APP` shows each operation's parameters); nothing was sent",
         ("unverified", _) => {
             "it ran, but only weaker evidence was available: check the outcome yourself, or use an operation \
              that verifies more"
