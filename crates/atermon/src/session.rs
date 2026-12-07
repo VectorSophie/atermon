@@ -645,6 +645,10 @@ impl Actor {
             Call::Wait { conds, timeout, reply } => {
                 let mut compiled = Vec::new();
                 for c in conds {
+                    if c.logical == Some(true) && c.regex.is_none() {
+                        let _ = reply.send(Err(err(code::BAD_REQUEST, "logical applies to regex only")));
+                        return;
+                    }
                     let re = match &c.regex {
                         Some(r) => match Regex::new(r) {
                             Ok(re) => Some(re),
@@ -731,7 +735,7 @@ impl Actor {
         for w in waiters {
             let hit = w.conds.iter().position(|(c, re)| {
                 c.text.as_ref().is_some_and(|t| screen.contains(t.as_str()) || lines.contains(t.as_str()))
-                    || re.as_ref().is_some_and(|re| re.is_match(&screen))
+                    || re.as_ref().is_some_and(|re| re.is_match(if c.logical == Some(true) { &lines } else { &screen }))
                     || c.gone.as_ref().is_some_and(|t| !screen.contains(t.as_str()) && !lines.contains(t.as_str()))
                     || c.revision_gt.is_some_and(|r| rev > r)
                     || c.quiet_ms.is_some_and(|q| quiet >= Duration::from_millis(q))

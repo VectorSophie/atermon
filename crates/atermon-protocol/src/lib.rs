@@ -372,6 +372,9 @@ pub struct Condition {
     /// Visible screen (rows joined by `\n`) matches this regex.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub regex: Option<String>,
+    /// With `regex` only: match logical lines instead, rows the terminal soft-wrapped joined without `\n`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logical: Option<bool>,
     /// Visible screen no longer contains this text.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gone: Option<String>,

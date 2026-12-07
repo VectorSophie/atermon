@@ -17,6 +17,21 @@ atermon send py ctrl+d && atermon wait py --exit    # keys by name
 (`--quiet MS`), or the app exits (`--exit`). The same operations are available from the
 [Python SDK](../sdk/python/README.md) and from Rust (`atermon-protocol` crate).
 
+Details that catch people out:
+
+- **Times are milliseconds** in the CLI (`--timeout 5000`, `--quiet 300`) and seconds in the Python SDK's
+  `wait(timeout=5)`.
+- **`--regex` sees the screen, not a line.** The rows are joined by newlines and the trailing empty rows are
+  included, so `^` and `$` anchor the whole screen: write `(?m)^42$`, and `\z` for the very end (Rust regex
+  syntax; there is no `\Z`).
+- **Soft-wrapped lines.** A line longer than the terminal is wide continues on the next row. `--text` and
+  `--gone` match across that wrap; `--regex` does not, unless you add `--logical`. A long prompt such as
+  PowerShell's `PS C:\a\long\path>` is the usual case.
+- **Text or keys per `send`.** `send py --text 'x'` and `send py enter` are separate commands; `--text $'x\r'`
+  types Enter with the text.
+- **A finished wait does not mean your input was handled.** A condition that already held before you sent
+  input passes at once. Wait for something only your input produces, or use the SDK's `act()`.
+
 ## Let an agent use it
 
 *Agents can also call an application's operations (`app_ops`, `app_run`): see [profiles.md](profiles.md).*

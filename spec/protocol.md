@@ -169,10 +169,12 @@ read or acted on them; see `inspect` and section 7.
 
 ### Wait conditions
 
-Each condition in `any` sets exactly one field:
+Each condition in `any` sets exactly one of these fields (`logical` only modifies `regex`):
 - `text`: the visible screen contains this, within a row or across rows the terminal soft-wrapped
   (one logical line);
-- `regex`: the visible rows, joined by `\n`, match this. Use `(?m)` for line anchors;
+- `regex`: the visible rows, joined by `\n`, match this (trailing empty rows included). Use `(?m)` for line
+  anchors and `\z` for the end of the text. With `logical: true` (allowed only with `regex`; since 0.1.1) it
+  matches logical lines instead: rows the terminal soft-wrapped are joined without `\n`, as for `text`;
 - `gone`: the text is absent (in rows and in soft-wrapped lines);
 - `revision_gt`;
 - `quiet_ms`: no output for this long;

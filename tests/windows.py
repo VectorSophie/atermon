@@ -88,6 +88,9 @@ def t_observe_find_act():
     s = "cmd1"
     v = c.observe(s, render=True)
     assert "one-two" in v["view"], v["view"][:300]
+    o = c.outline(s)  # detail="outline" alone used to return rows only, with no view
+    assert o.startswith("session ") and "one-two" in o and "operations:" in o, o
+    assert c.observe(s, detail="outline")["view"] == o
     hits = c.find(s, text="one-two")["matches"]
     assert len(hits) >= 1
     r = c.act(s, [{"text": "echo guarded\r", "target": {"find": "one-two", "nth": 0}, "wait": {"regex": "(?m)^guarded", "timeout": 5}}])
@@ -253,6 +256,37 @@ def t_ctrl_c_through_attach():
     c.wait("viewer2", exit=True, timeout=10)
     c.remove("viewer2")
     c.remove("target")
+
+
+def t_regex_logical_lines():
+    """A regex matches rows (unchanged); `logical` matches a line the terminal soft-wrapped."""
+    c = atermon.connect(name="t")
+    s = c.create(PY + ["print('Q' * 15 + 'Z' * 15); import time; time.sleep(30)"], cols=20, rows=6)
+    c.wait(s, text="Q" * 15 + "Z" * 15, timeout=10)  # text always joined soft-wrapped rows
+    expect_error("timeout", lambda: c.wait(s, regex=r"Q{15}Z{15}", timeout=0.5))
+    c.wait(s, regex=r"(?m)^Q{15}Z{15}$", logical=True, timeout=2)
+    expect_error("bad_request", lambda: c.call("wait", session=s, any=[{"text": "Q", "logical": True}], timeout_ms=500))
+    r = cli("wait", s, "--regex", "(?m)^Q{15}Z{15}$", "--logical", "--timeout", "2000")
+    assert r.returncode == 0, r.stderr
+    c.remove(s)
+
+
+def t_sdk_first_use():
+    """`atermon.connect()` with no daemon running starts one, as the CLI and atermon-mcp do."""
+    import shutil
+    d = tempfile.mkdtemp(prefix="atermon-sdk-")
+    shutil.copy(BIN, os.path.join(d, "atermon.exe"))
+    ep = os.path.join(d, "run", "endpoint")
+    env = dict(os.environ, PATH=d + os.pathsep + os.environ["PATH"], PYTHONPATH=os.path.join(ROOT, "sdk", "python"))
+    code = ("import atermon, sys\n"
+            "try:\n    atermon.connect(path=sys.argv[1], autostart=False)\nexcept FileNotFoundError:\n"
+            "    print('NO-DAEMON')\n"
+            "c = atermon.connect(path=sys.argv[1])\nprint('SESSIONS', len(c.list()))\n")
+    try:
+        r = subprocess.run([sys.executable, "-c", code, ep], env=env, capture_output=True, text=True, timeout=60)
+        assert "NO-DAEMON" in r.stdout and "SESSIONS 0" in r.stdout, (r.stdout, r.stderr)
+    finally:
+        subprocess.run([BIN, "--socket", ep, "shutdown"], capture_output=True, timeout=30)
 
 
 def t_installer_leaves_caller_scope_alone():

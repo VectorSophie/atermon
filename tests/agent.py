@@ -39,6 +39,9 @@ def t_observe_elements():
     assert [e for e in hl if e["bg"].startswith("inv")] == [sel], "the selection is the only inverse run"
     box = one(els, "box", "Items")
     assert (box["row"], box["col"], box["width"], box["height"]) == (2, 0, 31, 7), box
+    outline = c.outline(s)  # SDK: detail implies render (detail="outline" alone used to return no view)
+    assert outline.startswith("session ") and "Items" in outline, outline
+    assert c.observe(s, detail="outline")["view"] == outline
     assert one(els, "checkbox", "verbose")["checked"] is True
     assert one(els, "checkbox", "dry run")["checked"] is False
     keys = {e["key"]: e["text"] for e in els if e["kind"] == "key"}
@@ -335,6 +338,25 @@ def t_mcp_first_use():
         subprocess.run([BIN, "shutdown"], env=env, capture_output=True, timeout=30)
 
 
+def t_sdk_first_use():
+    """`atermon.connect()` on a machine where no daemon runs yet starts one, as the CLI and the MCP adapter do;
+    autostart=False still raises."""
+    d = tempfile.mkdtemp(prefix="atermon-sdk-")
+    os.symlink(BIN, os.path.join(d, "atermon"))
+    sock = os.path.join(d, "run", "s.sock")
+    sdk = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sdk", "python")
+    env = dict(os.environ, PATH=d + os.pathsep + os.environ["PATH"], PYTHONPATH=sdk)
+    code = ("import atermon, sys\n"
+            "try:\n    atermon.connect(path=sys.argv[1], autostart=False)\nexcept FileNotFoundError:\n"
+            "    print('NO-DAEMON')\n"
+            "c = atermon.connect(path=sys.argv[1])\nprint('SESSIONS', len(c.list()))\n")
+    try:
+        r = subprocess.run([sys.executable, "-c", code, sock], env=env, capture_output=True, text=True, timeout=60)
+        assert "NO-DAEMON" in r.stdout and "SESSIONS 0" in r.stdout, (r.stdout, r.stderr)
+    finally:
+        subprocess.run([BIN, "--socket", sock, "shutdown"], capture_output=True, timeout=30)
+
+
 if __name__ == "__main__":
     cli("ls")  # autostarts the daemon
     for name, fn in [
@@ -347,6 +369,7 @@ if __name__ == "__main__":
         ("OSC 133 prompts (ghostty) or nothing (alacritty)", t_osc133_prompts),
         ("MCP adapter: tools by scope, refs, guarded act, launch permission", t_mcp_adapter),
         ("MCP adapter on first use starts the daemon", t_mcp_first_use),
+        ("SDK connect() on first use starts the daemon", t_sdk_first_use),
     ]:
         if sys.argv[1:] and not any(a in fn.__name__ for a in sys.argv[1:]):
             continue

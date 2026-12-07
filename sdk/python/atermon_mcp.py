@@ -11,7 +11,7 @@ usage: atermon-mcp [--socket PATH | --ssh HOST | --url SHARE_OR_WEB_URL] [--allo
   --url with a share link limits the agent to that session (and to viewing, for a view-only share).
   --allow-launch adds terminal_launch / terminal_stop. Without it the agent cannot start programs.
 """
-import argparse, json, os, shlex, subprocess, sys, time, traceback
+import argparse, json, os, shlex, sys, time, traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # run from a checkout: the SDK sits beside it
 import atermon  # noqa: E402
@@ -134,21 +134,9 @@ class Adapter:
     def client(self):
         if self.c is None:
             a = self.args
-            go = lambda: atermon.connect(path=a.socket, ssh=a.ssh, url=a.url, name="mcp",  # noqa: E731
-                                         command=shlex.split(a.command) if a.command else None)
-            try:
-                self.c = go()
-            except (FileNotFoundError, ConnectionRefusedError):
-                if a.ssh or a.url or a.command:
-                    raise
-                # no local daemon yet (first use): the CLI starts one, as any atermon command does
-                env = dict(os.environ, **({"ATERMON_SOCKET": a.socket} if a.socket else {}))
-                try:
-                    subprocess.run(["atermon", "ls"], capture_output=True, timeout=30, env=env)
-                except FileNotFoundError:
-                    raise ConnectionError("no atermon daemon is running and `atermon` is not on PATH: "
-                                          "install atermon, or start it once with `atermon ls`") from None
-                self.c = go()
+            # a local daemon not running yet is started, as the CLI does (atermon.connect)
+            self.c = atermon.connect(path=a.socket, ssh=a.ssh, url=a.url, name="mcp",
+                                     command=shlex.split(a.command) if a.command else None)
         return self.c
 
     def tools(self):

@@ -133,7 +133,8 @@ enum Cmd {
         /// Include styled spans
         #[arg(long)]
         spans: bool,
-        /// brief | normal | full (default: brief for a plain command line, else normal)
+        /// brief | normal | full | outline (default: brief for a plain command line, else normal). outline:
+        /// panels, the focus and how it is known, key hints, and the operations available now
         #[arg(long)]
         detail: Option<String>,
         /// Only rows TOP-BOTTOM, e.g. 5-12
@@ -145,8 +146,11 @@ enum Cmd {
     /// Send input. Keys are named: enter, tab, esc, up, ctrl+c, alt+x, f5, ...
     Send {
         session: String,
+        /// Type this text as-is (a carriage return is Enter). Text or key names, not both: to type and then
+        /// press a key, run send twice
         #[arg(long)]
         text: Option<String>,
+        /// Paste this text (bracketed paste when the app asked for it)
         #[arg(long)]
         paste: Option<String>,
         /// Reject if the screen changed since this revision
@@ -155,24 +159,32 @@ enum Cmd {
         /// Take input control for this command (needed when another client holds it)
         #[arg(long)]
         take: bool,
+        /// Key names, sent in order: enter, tab, esc, up, ctrl+c, alt+x, f5, ...
         keys: Vec<String>,
     },
     /// Wait until a condition holds (any of the given ones)
     Wait {
         session: String,
+        /// The screen contains this text, within a row or across rows the terminal soft-wrapped
         #[arg(long)]
         text: Vec<String>,
+        /// The rows, joined by newlines, match this regex (Rust syntax). `^` and `$` anchor the whole screen
+        /// unless the pattern starts with (?m); the screen ends with its empty rows; end of text is \z
         #[arg(long)]
         regex: Vec<String>,
+        /// With --regex: match logical lines instead, rows the terminal soft-wrapped joined into one
+        #[arg(long, requires = "regex")]
+        logical: bool,
         /// Text that must disappear
         #[arg(long)]
         gone: Vec<String>,
         /// No output for this many ms
         #[arg(long)]
         quiet: Option<u64>,
+        /// The application exited
         #[arg(long)]
         exit: bool,
-        /// Milliseconds
+        /// Give up after this many milliseconds (the Python SDK's wait takes seconds)
         #[arg(long, default_value_t = 10_000)]
         timeout: u64,
     },
@@ -632,16 +644,23 @@ fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
                 (Some(t), None, true) => p.text = Some(t),
                 (None, Some(t), true) => p.paste = Some(t),
                 (None, None, false) => p.keys = Some(keys),
-                _ => return Err("give exactly one of --text, --paste, or key names".into()),
+                _ => {
+                    return Err(
+                        "give exactly one of --text, --paste, or key names (to type text and then press a key, \
+                                run send twice)"
+                            .into(),
+                    );
+                }
             }
             let r = c.input(p)?; // control taken with --take is released when this connection closes
             println!("{}", r.revision);
             Ok(ExitCode::SUCCESS)
         }
-        Cmd::Wait { session, text, regex, gone, quiet, exit, timeout } => {
+        Cmd::Wait { session, text, regex, logical, gone, quiet, exit, timeout } => {
             let mut any: Vec<p::Condition> = Vec::new();
             any.extend(text.into_iter().map(|t| p::Condition { text: Some(t), ..Default::default() }));
-            any.extend(regex.into_iter().map(|t| p::Condition { regex: Some(t), ..Default::default() }));
+            let logical = logical.then_some(true);
+            any.extend(regex.into_iter().map(|t| p::Condition { regex: Some(t), logical, ..Default::default() }));
             any.extend(gone.into_iter().map(|t| p::Condition { gone: Some(t), ..Default::default() }));
             if let Some(q) = quiet {
                 any.push(p::Condition { quiet_ms: Some(q), ..Default::default() });
