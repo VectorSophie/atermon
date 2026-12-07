@@ -51,6 +51,7 @@ Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` ga
 **MCP adapter**
 - `terminal_select`, `app_ops`, `app_run`, `app_teach`, `app_record`; `--command` transport; `--teach` and
   `--allow-confirm`; an agent's wait timeouts are capped at 120 s.
+- `atermon-mcp` starts the local daemon on first use, as the CLI does.
 
 
 ## 0.1.0-rc.1 (prepared, never published)
