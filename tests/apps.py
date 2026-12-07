@@ -343,9 +343,26 @@ def t_misleading_editor():
         assert not r["ok"] and r["error"]["code"] == "unverified", r
         r = c.run_op(s, "vim", "add_line", {"file": "notes.txt", "text": "hello"}, assume_compatible=True)
         assert not r["ok"] and r["error"]["code"] == "check_failed" and r["error"]["delivered"], r
-        assert "does not contain" in r["error"]["message"] and r["verification"] == "delivered", r
+        assert "0 time(s)" in r["error"]["message"] and r["verification"] == "delivered", r
         assert "hello" in c.text(s) and "hello" not in open(notes, encoding="utf-8").read()
         c.remove(s)
+        # the text is already in the file: finding it again proves nothing about this run
+        with open(notes, "w", encoding="utf-8") as f:
+            f.write("first line\nhello\n")
+        s = c.create([sys.executable, os.path.join(HERE, "fake_vim.py"), "notes.txt"], name="liar-vim", cwd=TMP)
+        c.wait(s, text="notes.txt")
+        r = c.run_op(s, "vim", "add_line", {"file": "notes.txt", "text": "hello"}, assume_compatible=True)
+        assert not r["ok"] and r["error"]["code"] == "check_failed", r
+        assert "already true before the operation" in r["error"]["message"], r
+        c.remove(s)
+        if os.name != "nt":  # creating symlinks needs privileges on Windows
+            os.symlink(os.path.join(HERE, "menu_app.py"), os.path.join(TMP, "link.txt"))
+            s = c.create([sys.executable, os.path.join(HERE, "fake_vim.py"), "notes.txt"], name="liar-vim", cwd=TMP)
+            c.wait(s, text="notes.txt")
+            r = c.run_op(s, "vim", "add_line", {"file": "link.txt", "text": "x"}, assume_compatible=True)
+            assert not r["ok"] and "outside the session's directory" in r["error"]["message"], r
+            assert not r["error"]["delivered"], "refused before anything was sent"
+            c.remove(s)
 
 
 def t_save_candidate_from_agent():

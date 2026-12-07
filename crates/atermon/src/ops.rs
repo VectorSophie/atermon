@@ -28,6 +28,26 @@ struct Run {
     state_verified: bool,
     external: bool,
     last_input_rev: u64,
+    /// What each check step read before its operation's first step (keyed by the step's address).
+    baselines: std::collections::HashMap<usize, Probe>,
+}
+
+/// What a check reads: for a file, how often `contains`/`regex` occurs; for a program, its exit and output.
+/// A check passes only if it holds and differs from the reading taken before the operation started, so a
+/// condition that was already true never counts as this run's effect.
+#[derive(Clone, Default)]
+struct Probe {
+    holds: bool,
+    count: usize,
+    out: String,
+    file: bool,
+    why: String,
+}
+
+impl Probe {
+    fn progressed(&self, before: &Probe) -> bool {
+        if self.file { self.count > before.count } else { self.out != before.out }
+    }
 }
 
 fn fail(code: &str, message: impl Into<String>) -> p::OpError {
@@ -252,15 +272,17 @@ impl Conn {
         let Some(id) = &prof.app.identify else {
             return Ok(format!("program name `{}` (version not identified)", apps::prog_name(&s.argv[at])));
         };
-        let cached = s.identity.lock().unwrap().get(&prof.app.name).cloned();
+        // keyed by the rules too: a reinstalled profile with other variants asks again
+        let key = format!("{}:{:?}:{:?}", prof.app.name, id.args, id.variants);
+        let cached = s.identity.lock().unwrap().get(&key).cloned();
         let (variant, line) = match cached {
             Some(v) => v,
             None => {
                 if !self.scope.admin {
                     return Err("only the owner can identify the program (app.identify runs it)".into());
                 }
-                let v = identify(&s.argv[..=at], id).await;
-                s.identity.lock().unwrap().insert(prof.app.name.clone(), v.clone());
+                let v = identify(&s.argv[..=at], s.pid, s.cwd.clone(), id).await;
+                s.identity.lock().unwrap().insert(key, v.clone());
                 v
             }
         };
@@ -291,6 +313,10 @@ impl Conn {
         depth: usize,
     ) -> BoxFut<'a, Result<(), p::OpError>> {
         Box::pin(async move {
+            for st in op.steps.iter().filter(|st| st.check.is_some()) {
+                let b = self.probe(st, vals, s).await?;
+                run.baselines.insert(st as *const Step as usize, b);
+            }
             for st in &op.steps {
                 let i = run.res.steps.len();
                 let mut rep = p::StepReport { step: i, action: st.action().into(), ..Default::default() };
@@ -405,73 +431,37 @@ impl Conn {
             let text = read_region(&rows, r).map_err(|e| fail("not_found", e))?;
             rep.detail = format!("{} lines", text.lines().count());
             run.res.returns.insert(st.into.clone().unwrap_or_else(|| "text".into()), json!(text));
-        } else if let Some(c) = st.check.as_ref().filter(|c| c.file.is_some()) {
-            self.admin("checking a file").map_err(|e| fail(&e.code, e.message))?;
-            let rel = apps::fill(c.file.as_deref().unwrap_or_default(), vals);
-            rep.detail = format!("file {rel}");
-            let path = scoped_file(s.cwd.as_deref(), &rel)?;
-            let esc = vals.iter().map(|(k, v)| (k.clone(), regex::escape(v))).collect();
-            let re = match &c.regex {
-                Some(r) => Some(
-                    regex::Regex::new(&format!("(?m){}", apps::fill(r, &esc)))
-                        .map_err(|e| fail("bad_profile", e.to_string()))?,
-                ),
-                None => None,
-            };
-            let want = c.contains.as_ref().map(|t| apps::fill(t, vals));
+        } else if st.check.is_some() {
+            // a check only reads, so it may be repeated until the app's own work lands (lazygit runs
+            // `git add` in the background); the operation itself is never repeated
+            let before = run.baselines.get(&(st as *const Step as usize)).cloned().unwrap_or_default();
             let deadline =
                 tokio::time::Instant::now() + Duration::from_millis(st.timeout_ms.unwrap_or(3000).min(120_000));
             loop {
-                let why = match std::fs::metadata(&path) {
-                    Err(e) => format!("{rel}: {e}"),
-                    Ok(m) if m.len() > 1 << 20 => format!("{rel} is larger than 1 MiB"),
-                    Ok(_) => {
-                        let text = String::from_utf8_lossy(&std::fs::read(&path).unwrap_or_default()).to_string();
-                        match (&want, &re) {
-                            (Some(w), _) if !text.contains(w.as_str()) => format!("{rel} does not contain {w:?}"),
-                            (_, Some(r)) if !r.is_match(&text) => format!("{rel} does not match /{}/", r.as_str()),
-                            _ => break,
-                        }
-                    }
-                };
+                let now = self.probe(st, vals, s).await?;
+                rep.detail = now.why.clone();
+                if now.holds && now.progressed(&before) {
+                    break;
+                }
                 if tokio::time::Instant::now() >= deadline {
+                    let why = if now.holds && before.holds {
+                        format!(
+                            "{}: already true before the operation and unchanged, so it does not show this run's effect",
+                            now.why
+                        )
+                    } else {
+                        now.why
+                    };
                     return Err(fail("check_failed", why));
                 }
                 tokio::time::sleep(Duration::from_millis(200)).await;
             }
             run.external = true;
-        } else if let Some(argv) = st.exec.as_ref().or(st.check.as_ref().map(|c| &c.exec)) {
+        } else if let Some(argv) = &st.exec {
             self.admin("running a command").map_err(|e| fail(&e.code, e.message))?;
             let argv = fill_argv(argv, vals)?;
             rep.detail = argv.join(" ");
-            if let Some(c) = &st.check {
-                // parameter values are literal text inside the pattern: `.*` must not make a check pass
-                let esc = vals.iter().map(|(k, v)| (k.clone(), regex::escape(v))).collect();
-                let re = match &c.regex {
-                    Some(r) => Some(
-                        regex::Regex::new(&format!("(?m){}", apps::fill(r, &esc)))
-                            .map_err(|e| fail("bad_profile", e.to_string()))?,
-                    ),
-                    None => None,
-                };
-                // a check only reads, so it may be repeated until the app's own work lands (lazygit runs
-                // `git add` in the background); the operation itself is never repeated
-                let deadline =
-                    tokio::time::Instant::now() + Duration::from_millis(st.timeout_ms.unwrap_or(3000).min(120_000));
-                loop {
-                    let (status, out) = run_command(argv.clone(), s.cwd.clone(), 30_000)
-                        .await
-                        .map_err(|e| fail("command_failed", e))?;
-                    if status == Some(0) && re.as_ref().is_none_or(|r| r.is_match(&out)) {
-                        break;
-                    }
-                    if tokio::time::Instant::now() >= deadline {
-                        return Err(fail("check_failed", format!("{} (exit {status:?})", rep.detail)));
-                    }
-                    tokio::time::sleep(Duration::from_millis(200)).await;
-                }
-                run.external = true;
-            } else {
+            {
                 let ms = st.timeout_ms.unwrap_or(30_000).min(120_000);
                 let (status, out) =
                     run_command(argv, s.cwd.clone(), ms).await.map_err(|e| fail("command_failed", e))?;
@@ -823,14 +813,71 @@ fn decode(bytes: &[u8]) -> Vec<Step> {
     out
 }
 
-/// Run `argv` + `id.args` (no shell, 3 s) and match its output against the variants.
-async fn identify(argv: &[String], id: &apps::Identify) -> (Option<String>, String) {
-    let mut cmd = tokio::process::Command::new(&argv[0]);
+impl Conn {
+    /// Read what a check step looks at, once. Owner only (it reads files or runs a program).
+    async fn probe(&self, st: &Step, vals: &BTreeMap<String, String>, s: &Session) -> Result<Probe, p::OpError> {
+        let c = st.check.as_ref().expect("a check step");
+        self.admin("a check (it reads a file or runs a program)").map_err(|e| fail(&e.code, e.message))?;
+        // parameter values are literal text inside the pattern: `.*` must not make a check pass
+        let esc = vals.iter().map(|(k, v)| (k.clone(), regex::escape(v))).collect();
+        let re = match &c.regex {
+            Some(r) => Some(
+                regex::Regex::new(&format!("(?m){}", apps::fill(r, &esc)))
+                    .map_err(|e| fail("bad_profile", e.to_string()))?,
+            ),
+            None => None,
+        };
+        let want = c.contains.as_ref().map(|t| apps::fill(t, vals));
+        if let Some(f) = &c.file {
+            let rel = apps::fill(f, vals);
+            let path = scoped_file(s.cwd.as_deref(), &rel)?;
+            let text = match std::fs::metadata(&path) {
+                Err(_) => None,
+                Ok(m) if m.len() > 1 << 20 => return Err(fail("check_failed", format!("{rel} is larger than 1 MiB"))),
+                Ok(_) => Some(String::from_utf8_lossy(&std::fs::read(&path).unwrap_or_default()).to_string()),
+            };
+            let Some(text) = text else {
+                return Ok(Probe { file: true, why: format!("{rel} does not exist"), ..Default::default() });
+            };
+            let count = match (&want, &re) {
+                (Some(w), _) if !w.is_empty() => text.matches(w.as_str()).count(),
+                (_, Some(r)) => r.find_iter(&text).count(),
+                _ => 1,
+            };
+            let what = want.as_ref().map(|w| format!("{w:?}")).or(re.as_ref().map(|r| format!("/{}/", r.as_str())));
+            let why = format!("{rel} contains {} {count} time(s)", what.unwrap_or_default());
+            return Ok(Probe { holds: count > 0, count, file: true, why, ..Default::default() });
+        }
+        let argv = fill_argv(&c.exec, vals)?;
+        let (status, out) =
+            run_command(argv.clone(), s.cwd.clone(), 30_000).await.map_err(|e| fail("command_failed", e))?;
+        let holds = status == Some(0) && re.as_ref().is_none_or(|r| r.is_match(&out));
+        Ok(Probe { holds, out, why: format!("{} (exit {status:?})", argv.join(" ")), ..Default::default() })
+    }
+}
+
+/// Run `argv` + `id.args` (no shell, 10 s, in the session's directory) and match its output against the
+/// variants. On Linux, when the program is the session's own process, the binary it actually runs
+/// (`/proc/PID/exe`) is asked, not whatever the name resolves to now.
+async fn identify(
+    argv: &[String],
+    pid: Option<u32>,
+    cwd: Option<std::path::PathBuf>,
+    id: &apps::Identify,
+) -> (Option<String>, String) {
+    let exe = pid
+        .filter(|_| cfg!(target_os = "linux") && argv.len() == 1)
+        .and_then(|p| std::fs::read_link(format!("/proc/{p}/exe")).ok())
+        .map_or_else(|| std::ffi::OsString::from(&argv[0]), |p| p.into_os_string());
+    let mut cmd = tokio::process::Command::new(exe);
     cmd.args(&argv[1..]).args(&id.args).stdin(std::process::Stdio::null()).kill_on_drop(true);
-    let out = match tokio::time::timeout(Duration::from_secs(3), cmd.output()).await {
+    if let Some(d) = cwd {
+        cmd.current_dir(d);
+    }
+    let out = match tokio::time::timeout(Duration::from_secs(10), cmd.output()).await {
         Ok(Ok(o)) => [o.stdout, o.stderr].concat(),
         Ok(Err(e)) => return (None, format!("could not run it: {e}")),
-        Err(_) => return (None, "no answer within 3 s".into()),
+        Err(_) => return (None, "no answer within 10 s".into()),
     };
     let text = String::from_utf8_lossy(&out[..out.len().min(8192)]).to_string();
     let line: String =
@@ -848,7 +895,14 @@ fn scoped_file(cwd: Option<&std::path::Path>, rel: &str) -> Result<std::path::Pa
         return Err(fail("bad_args", format!("check file {rel:?}: a relative path inside the session's directory")));
     }
     let cwd = cwd.ok_or_else(|| fail("check_failed", "the session's working directory is unknown"))?;
-    Ok(cwd.join(p))
+    let full = cwd.join(p);
+    // a symlink inside the directory must not lead out of it (a missing file is checked as missing)
+    if let (Ok(real), Ok(root)) = (full.canonicalize(), cwd.canonicalize())
+        && !real.starts_with(&root)
+    {
+        return Err(fail("bad_args", format!("check file {rel:?} leads outside the session's directory")));
+    }
+    Ok(full)
 }
 
 /// A safe next step for a failed operation. Nothing here is done automatically.
