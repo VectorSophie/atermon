@@ -92,7 +92,7 @@ terminal output and opt-in transcripts.
 
 **Known limits.**
 - **Windows endpoint file:** its protection comes from the ACL of your profile directory. Don't point `ATERMON_SOCKET` at a shared directory on Windows.
-- **Windows connection flooding:** other local users can open connections to the loopback port. They cannot authenticate, but unauthenticated connections are not capped.
+- **Windows connection flooding:** other local users can open connections to the loopback port. They cannot authenticate: at most 64 unauthenticated connections are kept, each for at most 5 s, and a failed hello closes its connection. A local user who keeps 64 open can still delay your own clients by up to 5 s at a time.
 - **No sandbox:** a session can do whatever you can do. Share applications, not shells.
 
 Report vulnerabilities privately to the maintainers (GitHub security advisories on the repository), not in public

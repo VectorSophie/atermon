@@ -136,6 +136,9 @@ fn summary(p: &apps::Profile) {
             op.description
         );
     }
+    for w in apps::warnings(p) {
+        println!("  warning:  {w}");
+    }
 }
 
 /// `atermon learn SESSION` starts recording; `--stop --app A --op O` compiles it into a candidate op.

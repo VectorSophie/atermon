@@ -5,9 +5,15 @@
 Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` gains methods; no meaning changed.
 
 **Reliability of operations**
-- Compatibility: a profile runs only against its own programs; `[app.identify]` matches the program's
-  `--version` output to named variants, and operations can be limited to variants. Otherwise `incompatible`,
+- Compatibility: a profile runs only against its own programs, started as the program itself,
+  `env NAME=value ... program`, or a script run by a known interpreter (nothing else is guessed); `[app.identify]` matches the
+  `--version` output of the session's own executable (with the session's environment; refused if the file
+  changed since the session started) to named variants, and operations can be limited to variants. Otherwise `incompatible`,
   nothing sent. The Vim profile no longer claims Neovim.
+- Profile warnings (`profile check`, `trust`, and to agents on save): operations that type into the app with
+  no precondition, effects nothing confirms, and what each check proves and does not.
+- Windows: the loopback listener keeps at most 64 unauthenticated connections, closes them after 5 s, and
+  closes a connection after a failed hello.
 - `require`: a run ending with weaker evidence than asked fails as `unverified`. `describe` shows the
   strongest level each operation can reach.
 - File checks (`check = { file, contains | regex }`), read-only and inside the session's directory.

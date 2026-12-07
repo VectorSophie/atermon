@@ -833,6 +833,46 @@ pub fn commands(prof: &Profile, op: &OpDef) -> Vec<Vec<String>> {
     out
 }
 
+/// What a reviewer should know that validation does not refuse: state-changing operations that start from
+/// any screen, operations whose effect nothing confirms, and what each check proves and does not.
+pub fn warnings(prof: &Profile) -> Vec<String> {
+    let mut w = Vec::new();
+    for (n, op) in &prof.ops {
+        // only operations that type into the app: programs and nested operations carry their own conditions
+        let changes = op.effect >= Effect::Change && op.steps.iter().any(Step::sends_input);
+        if changes && op.requires.is_empty() && op.forbids.is_empty() {
+            w.push(format!(
+                "{n}: {} with no `requires` or `forbids`: it runs from any screen, and its input goes wherever \
+                 the app is (a prompt or menu left open)",
+                op.effect.name()
+            ));
+        }
+        let v = verifies(prof, op);
+        if changes && matches!(v, "none" | "delivered") {
+            w.push(format!("{n}: nothing confirms its effect (verifies: {v}); add a wait, a `verify` or a check"));
+        }
+        for c in op.steps.iter().filter_map(|s| s.check.as_ref()) {
+            let what = match (&c.file, &c.contains, &c.regex) {
+                (Some(f), Some(t), _) => format!(
+                    "{f} contains {t:?} more often than before the operation: not where, and not that nothing \
+                     else changed"
+                ),
+                (Some(f), None, Some(r)) => {
+                    format!("/{r}/ matches {f} more often than before the operation: nothing else about the file")
+                }
+                (Some(f), None, None) => format!("{f} exists: nothing about its content"),
+                (None, _, r) => format!(
+                    "`{}` succeeds and its output{} differs from before the operation: not what the difference is",
+                    c.exec.join(" "),
+                    r.as_ref().map(|r| format!(" (matching /{r}/)")).unwrap_or_default()
+                ),
+            };
+            w.push(format!("{n}: its check proves only that {what}"));
+        }
+    }
+    w
+}
+
 pub const LEVELS: [&str; 5] = ["none", "delivered", "observed", "state", "external"];
 
 pub fn prog_name(p: &str) -> &str {
@@ -1352,5 +1392,31 @@ steps = [{ keys = ["a"] }, { wait = { text = "a" } }]
         assert_eq!(program_index(&v(&["foo", "nano"]), &["nano"]), None);
         assert_eq!(program_index(&v(&["sudo", "nano"]), &["nano"]), None);
         assert_eq!(program_index(&v(&["env", "TERM=x", "nano", "f"]), &["nano"]), Some(2));
+    }
+
+    #[test]
+    fn warnings_name_missing_preconditions_and_what_checks_prove() {
+        let p = parse(
+            r#"
+[app]
+name = "w"
+[states.edit]
+all = ["Write Out"]
+[ops.loose]
+description = "types from any screen"
+effect = "change"
+steps = [{ keys = ["a"] }, { check = { file = "f", contains = "a" } }]
+[ops.guarded]
+description = "starts from the editing screen"
+effect = "change"
+requires = ["edit"]
+steps = [{ keys = ["a"] }, { wait = { text = "a" } }]
+"#,
+        )
+        .unwrap();
+        let w = warnings(&p).join("\n");
+        assert!(w.contains("loose: change with no `requires`"), "{w}");
+        assert!(w.contains("loose: its check proves only that f contains \"a\" more often"), "{w}");
+        assert!(!w.contains("guarded"), "{w}");
     }
 }

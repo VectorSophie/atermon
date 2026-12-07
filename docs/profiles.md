@@ -27,7 +27,11 @@ Python: `lg = atermon.app("lazygit"); lg.stage(file="README.md")`. MCP: `app_ops
 
 Nothing the terminal shows ever becomes a profile. An agent can *propose* operations (`app_teach`), a
 demonstration can be *compiled*, but both land as candidates; a person trusts them. An imported profile is a
-candidate too. `atermon profile trust` prints what the profile can do (effects, programs it runs) first.
+candidate too. `atermon profile trust` prints what the profile can do (effects, programs it runs) first,
+and warnings that validation does not refuse: operations that type into the app with no `requires` or
+`forbids` (they run from any screen, so a prompt left open receives their keys), operations whose effect
+nothing confirms, and what each check proves and does not (`contains` proves the text occurs more often, not
+where). `atermon profile check FILE` shows the same without installing; agents see them when they save.
 
 ## Format
 

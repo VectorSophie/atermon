@@ -287,8 +287,9 @@ class Adapter:
         if name == "app_teach":
             r = c.app_save(a["app"], a["toml"], merge=True)
             ch = ", ".join(r.get("changed") or []) or "nothing"
+            warn = "".join(f"\nwarning: {w}" for w in r.get("warnings") or [])
             return (f"saved candidate ops {', '.join(r['ops'])} (untrusted until the user trusts them); changed: {ch}. "
-                    f"{r['note']}")
+                    f"{r['note']}{warn}")
         if name == "app_record":
             if a["action"] == "start":
                 c.record_start(s)

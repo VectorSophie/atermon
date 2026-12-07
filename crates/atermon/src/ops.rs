@@ -766,7 +766,7 @@ pub(super) fn app_save(a: AppSave) -> Result<Value, ErrorBody> {
         "saved as a candidate: run it with candidate=true to test; the user trusts it with `atermon profile trust`"
     };
     Ok(json!({ "saved": path.display().to_string(), "trusted": false, "ops": prof.ops.keys().collect::<Vec<_>>(),
-        "changed": changed, "note": note }))
+        "changed": changed, "note": note, "warnings": apps::warnings(&prof) }))
 }
 
 /// Translate raw terminal input (an attached human) into named keys and text.

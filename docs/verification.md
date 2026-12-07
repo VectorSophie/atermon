@@ -20,10 +20,15 @@ without writing, so `save` reports `observed` and `add_line` fails its file chec
 
 ## Before anything is sent
 
-1. **Compatibility.** The session must run one of the profile's `programs`. With `[app.identify]`, the
-   program's own `--version` output must match a variant the operation was written for (Vim and Neovim look
-   alike on screen; the vim profile refuses Neovim). Otherwise `incompatible`. `--assume-compatible`
-   overrides, and the result says so.
+1. **Compatibility.** The session must run one of the profile's `programs`, started in a recognised way:
+   the program itself (`nano notes.txt`), `env NAME=value ... program`, or a script run by an interpreter
+   (`python3 app.py`; python, py, node, ruby, perl, bash, sh). Any other command names its own first word
+   (`foo nano` is `foo`). With `[app.identify]`, the program's own `--version` output must match a variant the
+   operation was written for (Vim and Neovim look alike on screen; the vim profile refuses Neovim). The
+   version is asked of the session's own executable (resolved with the session's PATH when it started), with
+   the session's environment and directory; if that file changed since (an update), the version is unknown
+   and the operation is refused. Otherwise `incompatible`. `--assume-compatible` overrides, and the result
+   says so.
 2. **Arguments** validate against the operation's schema.
 3. **Preconditions** (`requires`, `forbids`) hold on the current screen.
 4. **Confirmation.** `destructive` and `authorize` operations need `--yes` (`confirm=True`) on every call.
