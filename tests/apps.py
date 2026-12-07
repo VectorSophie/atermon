@@ -367,6 +367,13 @@ def t_misleading_editor():
 
 def t_save_candidate_from_agent():
     with atermon.connect() as c:
+        # an op that runs a program only through a nested op still says so (clients gate programs on it)
+        wrap = ('[app]\nname = "wrapdemo"\nprograms = ["wrapdemo"]\ntools = ["git"]\n'
+                '[ops.inner]\ndescription = "i"\neffect = "read"\nsteps = [{ exec = ["git", "status"] }]\n'
+                '[ops.outer]\ndescription = "o"\neffect = "read"\nsteps = [{ op = "inner" }]\n')
+        c.app_save("wrapdemo", wrap, merge=False)
+        ops = {o["name"]: o for o in c.describe("wrapdemo", candidate=True)["ops"]}
+        assert ops["outer"]["commands"] == [["git", "status"]], ops["outer"]
         toml = '[app]\nname = "menu"\n[ops.first]\ndescription = "go to the top"\neffect = "navigate"\nsteps = [{ select = "alpha" }]\n'
         r = c.app_save("menu", toml)
         assert "first" in r["ops"] and r["trusted"] is False, r

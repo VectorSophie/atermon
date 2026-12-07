@@ -746,6 +746,23 @@ pub fn verifies(prof: &Profile, op: &OpDef) -> &'static str {
     }
 }
 
+/// Every program an operation can run (`exec` and program checks), nested operations included: clients
+/// that gate programs (the MCP adapter's `--allow-launch`) must see the ones a nested op would run.
+pub fn commands(prof: &Profile, op: &OpDef) -> Vec<Vec<String>> {
+    fn walk(prof: &Profile, op: &OpDef, out: &mut Vec<Vec<String>>, depth: usize) {
+        for st in &op.steps {
+            if let Some(a) = st.exec.as_ref().or(st.check.as_ref().map(|c| &c.exec)).filter(|a| !a.is_empty()) {
+                out.push(a.clone());
+            } else if let Some(sub) = st.op.as_ref().and_then(|n| prof.ops.get(n)).filter(|_| depth < MAX_DEPTH) {
+                walk(prof, sub, out, depth + 1);
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(prof, op, &mut out, 0);
+    out
+}
+
 pub const LEVELS: [&str; 5] = ["none", "delivered", "observed", "state", "external"];
 
 pub fn prog_name(p: &str) -> &str {
