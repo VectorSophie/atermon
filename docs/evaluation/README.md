@@ -47,6 +47,11 @@ success rates were not established; tokens and time were not consistently lower
   and 10–25k with generic tools; success was too small a sample to compare
   ([report](../../research/reports/R6_REPORT.md), [teach](../../research/results/r6/teach/),
   [reuse](../../research/results/r6/reuse/)).
+- A second, small cross-agent run (nano; another model pair, other files and values, a changed starting
+  screen): a plain program reused the taught operation with `external` verification. From the changed
+  screen, the op without states ran and damaged the file; its check reported the failure. With one state
+  added in review it refused before sending anything. A check that only looked for the text passed an op that
+  wrote to the wrong line ([results](../../research/results/cross-agent/)).
 - Unseen apps: tig 3/3; yazi failed safely 3/3; ncdu produced false successes, which led to a fix
   ([results](../../research/results/r6/e10g-unseen.json)).
 

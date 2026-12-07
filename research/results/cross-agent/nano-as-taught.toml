@@ -1,0 +1,45 @@
+[app]
+name = "nano"
+description = "GNU nano text editor"
+programs = ["nano"]
+
+[ops.add_line]
+description = "Add text as a new last line of the file being edited, save to disk, stay in nano"
+effect = "change"
+
+[ops.add_line.params.file]
+type = "string"
+description = "Name of the file being edited (used only for the check)"
+
+[ops.add_line.params.text]
+type = "string"
+description = "Text to add as the new last line"
+
+[[ops.add_line.steps]]
+keys = ["alt+/"]
+
+[[ops.add_line.steps]]
+keys = ["end"]
+
+[[ops.add_line.steps]]
+keys = ["enter"]
+
+[[ops.add_line.steps]]
+text = "{text}"
+
+[[ops.add_line.steps]]
+keys = ["ctrl+o"]
+
+[[ops.add_line.steps]]
+keys = ["enter"]
+
+[[ops.add_line.steps]]
+
+[ops.add_line.steps.wait]
+text = "Wrote"
+
+[[ops.add_line.steps]]
+
+[ops.add_line.steps.check]
+file = "{file}"
+regex = '^{text}\n?\z'
