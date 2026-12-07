@@ -422,7 +422,7 @@ class Client:
                     w = dict(w)
                     w.setdefault("timeout", st.get("timeout", timeout))
                 if "click" in st:
-                    # ponytail: clicks closer than ncurses' mouseinterval (166 ms) fuse into a double click:
+                    # simplification: clicks closer than ncurses' mouseinterval (166 ms) fuse into a double click:
                     # dialog checklist: 3 clicks in one act toggled 1 item. Fixed spacing; other clients
                     # sending raw mouse input are not spaced (daemon-side spacing if that ever matters).
                     time.sleep(max(0.0, CLICK_GAP - (time.monotonic() - last_click)))

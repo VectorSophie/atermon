@@ -20,14 +20,15 @@ and give it reusable, verified operations. No changes to the application, no clo
 
 ## Try it
 
-Teach Atermon to pick a file in `fzf` by doing it once, then reuse it with another value.
-Real output ([`examples/teach.sh`](examples/teach.sh), Linux; full transcript in
+Teach Atermon to pick a file in `fzf` by doing it once, then reuse it with another value. Real output,
+shortened where marked `[…]` ([`examples/teach.sh`](examples/teach.sh) on Linux; the full transcript is
 [`examples/teach-output-linux.txt`](examples/teach-output-linux.txt)):
 
 ```console
 $ atermon run -d -n pick -- fzf
 $ atermon observe pick --detail outline
 session s1 · 80x24
+  >
   6/6 ─────────────────────────────────────────────────────────────────────────
   > alpha.txt  ← highlighted (likely the selection: not confirmed)
   bravo.md
@@ -37,30 +38,46 @@ session s1 · 80x24
   foxtrot.csv
 operations: no installed profile for this program (`atermon profile list`)
 
-$ atermon learn pick                                # record a demonstration
-$ atermon send pick down down up down down enter    # wander to delta.log and choose it
-$ atermon learn pick --stop --app fzf --op pick --param item=delta.log
+$ atermon learn pick
+$ atermon send pick down down up down down
+$ atermon send pick enter
+$ atermon learn pick --stop --app fzf --op pick --param item=delta.log --description "pick a file"
+[…]
 [[ops.pick.steps]]
-select = "{item}"          # the value you used became a parameter: navigate to it, don't replay keys
+select = "{item}"
+
 [[ops.pick.steps]]
 keys = ["enter"]
-saved to …/apps/candidates/fzf.toml (candidate; test with `atermon fzf pick --candidate ...`)
+[…]
+saved to /tmp/tmp.IBU9l27oa6/apps/candidates/fzf.toml (candidate; test with `atermon fzf pick --candidate ...`)
 
-$ atermon profile trust fzf --yes                   # nothing learned runs before you review it
-$ atermon fzf pick bravo.md --session again         # a new session, another value
+$ atermon profile trust fzf --yes
+[…]
+  pick         change      2 steps, verifies: delivered  pick a file
+
+$ atermon run -d -n again -- fzf
+$ atermon fzf pick bravo.md --session again
 ok · pick · 2 steps · verification: delivered
   matched: program name `fzf` (version not identified)
+$ atermon show again
+bravo.md
 
+$ atermon run -d -n third -- fzf
 $ atermon fzf pick zulu.txt --session third
 failed · pick · no_progress: 'down' changed nothing; "zulu.txt" was not reached
 input already reached fzf: the outcome is uncertain, and nothing was retried
 ```
 
-The same operation is available from Python and to agents over MCP:
+The demonstration wandered (down, down, up, down, down) to `delta.log`. Because `delta.log` was named as the
+parameter, the compiler kept the goal, not the keys: `select = "{item}"` finds the item with fzf's own
+navigation, so `bravo.md` works too. Nothing learned runs before `profile trust`. The result says only what is
+known: fzf exits after Enter, so the input was `delivered`, and `atermon show` shows what fzf printed.
+
+From Python, and for agents over MCP (`atermon-mcp`: `app_ops`, `app_run`), it is the same operation:
 
 ```python
 import atermon
-atermon.app("fzf", session="again").pick(item="bravo.md")
+atermon.app("fzf").pick(item="charlie.py")    # the session running fzf
 ```
 
 ## Quick start
@@ -72,15 +89,19 @@ curl -fsSL https://github.com/VectorSophie/atermon/releases/latest/download/inst
 irm https://github.com/VectorSophie/atermon/releases/latest/download/install.ps1 | iex          # Windows
 ```
 
-Both check SHA-256 sums. The release candidate needs `ATERMON_VERSION=v0.1.0-rc.1`. Operations, profiles and
-the outline are not in a release yet: [build from source](docs/getting-started.md#from-source).
+Both check SHA-256 sums. The release candidate needs `ATERMON_VERSION=v0.1.0-rc.1`. Operations, profiles,
+teaching and the outline are not in a release yet: [build from source](docs/getting-started.md#from-source).
 
 ```sh
-atermon run -- htop          # a persistent session; Ctrl-] detaches, htop keeps running
-atermon attach htop          # come back from any terminal, or take over from an agent
-atermon observe htop --detail outline
-atermon actions vim          # what Atermon can do in vim, and what is available right now
-atermon vim add_line notes.txt "hello"   # with vim running: append, save, check the file on disk
+atermon run -- htop                       # a persistent session; Ctrl-] detaches, htop keeps running
+atermon attach htop                       # come back from any terminal, or take over from an agent
+atermon observe htop --detail outline     # what is on screen, and how it is known
+
+atermon profile install profiles/vim.toml # an example profile, as a candidate
+atermon profile trust vim --yes           # after reading what it can do
+atermon run -d -n notes -- vim notes.txt
+atermon actions vim                       # its operations, and which are available right now
+atermon vim add_line notes.txt "hello"    # append, save, and check the file on disk
 ```
 
 ## What it does
@@ -115,7 +136,8 @@ Measured on real applications with local models only; small samples ([evaluation
 - **One demonstration vs a recorded macro:** 16/16 against 4/16 when the item, order or list length changed.
 - **`select` with no app knowledge:** 10 of 12 real-app cases; the other 2 stopped instead of guessing.
 - **Verification:** an editor that claims to save without saving passes a screen check and fails the file
-  check (`tests/fake_vim.py`).
+  check (`tests/fake_vim.py`). A check compares with a reading taken before the operation, so text that
+  was already in the file proves nothing.
 - **Agents:** with the full toolset, two local models needed about 0.6× the turns of plain text and keys.
   Higher success rates were not established.
 

@@ -285,7 +285,7 @@ impl Actor {
         status: watch::Sender<Status>,
         pid: Option<u32>,
     ) -> Self {
-        // ponytail: 4096 output chunks of history per session; a subscriber that falls further behind gets a resync snapshot.
+        // simplification: 4096 output chunks of history per session; a subscriber that falls further behind gets a resync snapshot.
         let (events, _) = broadcast::channel(4096);
         Actor {
             id,
@@ -501,7 +501,7 @@ impl Actor {
     }
 
     fn write(&mut self, bytes: &[u8]) -> Result<p::InputResult, ErrorBody> {
-        // ponytail: blocking write from the actor; a child that never reads stalls this session only once the
+        // simplification: blocking write from the actor; a child that never reads stalls this session only once the
         // kernel buffer (~4 KiB+) fills. Move to a writer thread with a byte budget if that bites.
         self.writer
             .write_all(bytes)
@@ -690,7 +690,7 @@ impl Actor {
             .any(|w| w.conds.iter().any(|(c, _)| c.text.is_some() || c.regex.is_some() || c.gone.is_some()));
         let (screen, lines) = if needs_text {
             let rows = self.engine.text();
-            // text/gone also match a logical line the terminal soft-wrapped over several rows. ponytail: a
+            // text/gone also match a logical line the terminal soft-wrapped over several rows. simplification: a
             // wrapped row's trailing spaces are trimmed, so text spanning "word |wrap" loses that space.
             let mut lines = String::new();
             for (r, w) in rows.iter().zip(self.engine.wrapped()) {

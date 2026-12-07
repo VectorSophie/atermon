@@ -32,16 +32,22 @@ A failure at any of these says `nothing was sent`.
 
 ## Checks
 
-A step `check` reads real state after the interaction:
+A step `check` reads real state outside the screen:
 
 ```toml
-{ check = { file = "{file}", contains = "{text}" } }          # read-only; inside the session's directory, ≤ 1 MiB
-{ check = { exec = ["git", "diff", "--cached", "--name-only"], contains = "{file}" } }   # a program, no shell
+{ check = { file = "{file}", contains = "{text}" } }     # read-only; inside the session's directory, ≤ 1 MiB
+{ check = { exec = ["git", "diff", "--cached", "--name-only", "--", "{file}"], regex = '\S' } }   # a program, no shell
 ```
 
-Checks poll until they hold or time out (default 3 s): background work lands late. File checks accept only
-relative paths without `..`. Programs must be listed in the profile's `tools` and need the owner's
-credential; agents get them only with `--allow-launch`.
+A check proves **this run's** effect, not just a state: it is read once before the operation's first step,
+and afterwards it must hold and differ from that reading. A file must match more times than before (a line
+already in the file does not prove the append); a program's output must have changed (a file already staged
+does not prove the stage). Otherwise the run fails with `check_failed` ("already true before the operation").
+
+Checks poll until they pass or time out (default 3 s): background work lands late. File checks accept only
+relative paths without `..`, and a symlink may not lead out of the session's directory. Programs must be
+listed in the profile's `tools`. Both kinds need the owner's credential (agents get them only with
+`--allow-launch`); a caller without it is refused before anything is sent.
 
 ## When it fails
 

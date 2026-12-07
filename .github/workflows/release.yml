@@ -81,11 +81,12 @@ jobs:
             t=${f#bins/atermon-}
             d=$(mktemp -d)
             cp LICENSE LICENSE-APACHE THIRD_PARTY_LICENSES.txt README.md "$d/"
+            cp -r profiles "$d/profiles"   # example profiles (Apache-2.0): `atermon profile install profiles/vim.toml`
             case "$t" in
               *.exe)
                 t=${t%.exe}
                 install -m 755 "$f" "$d/atermon.exe"
-                (cd "$d" && TZ=UTC touch -d @0 ./* && zip -X -q "$OLDPWD/out/atermon-$t.zip" ./*) ;;
+                (cd "$d" && find . -exec touch -d @0 {} + && TZ=UTC zip -X -q -r "$OLDPWD/out/atermon-$t.zip" .) ;;
               *)
                 install -m 755 "$f" "$d/atermon"
                 tar --sort=name --owner=0 --group=0 --mtime=@0 -czf "out/atermon-$t.tar.gz" -C "$d" . ;;

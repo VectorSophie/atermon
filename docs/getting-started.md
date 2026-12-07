@@ -12,7 +12,7 @@ curl -fsSL https://github.com/VectorSophie/atermon/releases/latest/download/inst
 ```
 
 The script installs `~/.local/bin/atermon` after checking the release's SHA-256 sum
-(`ATERMON_VERSION=v0.2.0` pins a version, `ATERMON_BIN_DIR` changes the directory). Or download a
+(`ATERMON_VERSION=v0.1.0-rc.1` pins a version, `ATERMON_BIN_DIR` changes the directory). Or download a
 tarball from the releases page: it contains the binary, the licences and `THIRD_PARTY_LICENSES.txt`.
 
 Windows 10/11 (x86_64), in PowerShell:

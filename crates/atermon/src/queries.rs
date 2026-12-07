@@ -22,7 +22,7 @@ static QUERIES: LazyLock<Regex> = LazyLock::new(|| {
     .expect("valid regex")
 });
 
-// ponytail: per-chunk regex; a query split across two PTY reads slips through (rare: queries are a
+// simplification: per-chunk regex; a query split across two PTY reads slips through (rare: queries are a
 // few bytes and usually written in one call). Carry a tail across chunks if that ever shows up.
 pub fn strip(data: &[u8]) -> Cow<'_, [u8]> {
     QUERIES.replace_all(data, &b""[..])

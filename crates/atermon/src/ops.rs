@@ -510,7 +510,7 @@ impl Conn {
         to_value(r)
     }
 
-    #[allow(clippy::too_many_arguments)] // ponytail: the select parameters, a struct if it grows
+    #[allow(clippy::too_many_arguments)] // simplification: the select parameters, a struct if it grows
     pub(super) async fn select_on(
         &mut self,
         s: &Arc<Session>,
@@ -1312,7 +1312,7 @@ fn scope(o: &mut p::Observation, within: Option<&str>) -> bool {
     true
 }
 
-/// (row, start col, end col) of the target text. ponytail: columns are character offsets, which equal cell
+/// (row, start col, end col) of the target text. simplification: columns are character offsets, which equal cell
 /// columns for narrow text; a wide character before the target shifts it (use `nth` or refs there).
 fn all_hits(o: &p::Observation, target: &str) -> Vec<(u16, u16, u16)> {
     let mut hits = Vec::new();

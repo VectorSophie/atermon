@@ -210,7 +210,7 @@ pub fn run(mut c: Client, session: &str, read_only: bool, take: bool) -> Result<
         std::thread::spawn(move || {
             let mut last = local;
             loop {
-                std::thread::sleep(Duration::from_millis(250)); // ponytail: poll instead of a SIGWINCH handler
+                std::thread::sleep(Duration::from_millis(250)); // simplification: poll instead of a SIGWINCH handler
                 let now = terminal_size();
                 if now != last
                     && controlling.load(Ordering::Relaxed)

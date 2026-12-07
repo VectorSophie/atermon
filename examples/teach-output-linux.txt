@@ -1,4 +1,4 @@
-# examples/teach.sh on Linux (lab, atermon-dev image), 2026-12-07. Real output; temp paths as printed.
+# examples/teach.sh on Linux (atermon-dev image, ghostty engine), 2026-12-07. Real output; temporary paths as printed.
 
 $ atermon run -d -n pick -- fzf
 pick
@@ -21,6 +21,8 @@ recording input to pick (from every client). Do the task once, then:
 
 $ atermon send pick down down up down down
 4
+
+$ atermon send pick enter
 5
 
 $ atermon learn pick --stop --app fzf --op pick --param item=delta.log --description pick a file
@@ -40,14 +42,14 @@ select = "{item}"
 [[ops.pick.steps]]
 keys = ["enter"]
 note: one demonstration: waits are 'screen changed, then quiet'. Teach it again with other values to find stable text, or edit the waits
-saved to /tmp/tmp.liOzy8rnJv/apps/candidates/fzf.toml (candidate; test with `atermon fzf pick --candidate ...`)
+saved to /tmp/tmp.IBU9l27oa6/apps/candidates/fzf.toml (candidate; test with `atermon fzf pick --candidate ...`)
 
 $ atermon profile trust fzf --yes
 fzf: 
   source:   pick: compiled from 1 demonstration(s)
-  pick         change      2 steps  pick a file
+  pick         change      2 steps, verifies: delivered  pick a file
 
-installed /tmp/tmp.liOzy8rnJv/apps/fzf.toml
+installed /tmp/tmp.IBU9l27oa6/apps/fzf.toml
 
 $ atermon run -d -n again -- fzf
 again

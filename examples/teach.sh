@@ -15,7 +15,7 @@ $A wait pick --text "6/6" >/dev/null
 run $A observe pick --detail outline
 run $A learn pick                                 # start recording
 run $A send pick down down up down down           # the demonstration: wander to delta.log, then Enter
-$A send pick enter
+run $A send pick enter
 run $A learn pick --stop --app fzf --op pick --param item=delta.log --description "pick a file"
 run $A profile trust fzf --yes
 run $A run -d -n again -- fzf                     # a new session; the list is the same

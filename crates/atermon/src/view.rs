@@ -756,7 +756,7 @@ pub fn render(o: &p::Observation, detail: Option<&str>, region: Option<[u16; 2]>
         }
         if let (true, Some(sp)) = (detail == "full", &o.spans) {
             for (col, si, txt) in sp.rows.get(r as usize).into_iter().flatten() {
-                // ponytail: blank runs stay quoted; a "[N blank]" count measured no smaller (agent evaluation, verbosity)
+                // simplification: blank runs stay quoted; a "[N blank]" count measured no smaller (agent evaluation, verbosity)
                 if *si != 0 {
                     let _ = writeln!(s, "   ~c{col} {:?} {}", txt, style_str(&sp.styles[*si]));
                 }

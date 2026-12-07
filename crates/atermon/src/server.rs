@@ -2,7 +2,7 @@
 //! the local socket, the SSH/stdio bridge and the WebSocket transport.
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// ponytail: the share/network items are used only by the optional `web` feature; CI lints with it on
+// simplification: the share/network items are used only by the optional `web` feature; CI lints with it on
 #![cfg_attr(not(feature = "web"), allow(dead_code))]
 
 #[path = "ops.rs"]
@@ -23,7 +23,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinHandle;
 
-/// Resource limits. ponytail: fixed defaults, overridable by env; a config file when someone needs one.
+/// Resource limits. simplification: fixed defaults, overridable by env; a config file when someone needs one.
 pub struct Limits {
     pub sessions: usize,
     pub network_connections: usize,
@@ -923,7 +923,7 @@ pub async fn listen_local(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result
         ));
     }
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
-    // ponytail: the file inherits the profile directory's ACL; an explicit owner-only DACL if ATERMON_SOCKET
+    // simplification: the file inherits the profile directory's ACL; an explicit owner-only DACL if ATERMON_SOCKET
     // ever needs to point at a shared directory.
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, format!("{}\n{}\n", listener.local_addr()?, daemon.local_token))?;

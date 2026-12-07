@@ -705,7 +705,7 @@ impl Profile {
 }
 
 /// Index of the argv entry that is one of `programs`: argv[0], or argv[1] after an interpreter or launcher
-/// (`python3 menu_app.py`). ponytail: two entries; `env A=b prog` is not recognised.
+/// (`python3 menu_app.py`). simplification: two entries; `env A=b prog` is not recognised.
 pub fn program_index(argv: &[String], programs: &[&str]) -> Option<usize> {
     argv.iter().take(2).position(|a| programs.contains(&prog_name(a)))
 }
