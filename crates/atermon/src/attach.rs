@@ -1,15 +1,15 @@
 //! `atermon attach`: this terminal becomes one more client of the session. Snapshot first, then the
 //! live stream (queries stripped: the host already answered them), raw keystrokes forwarded as input.
+//! Works over any transport the client supports (local socket, `--remote ssh://...`).
 // SPDX-License-Identifier: AGPL-3.0-only
 
-use atermon_protocol::{self as p, Event, ServerMessage};
-use serde_json::{Value, json};
-use std::io::{BufRead, BufReader, Read, Write};
-use std::os::unix::net::UnixStream;
-use std::path::Path;
+use atermon_protocol::client::Client;
+use atermon_protocol::{self as p, Event};
+use serde_json::json;
+use std::io::{Read, Write};
 use std::process::ExitCode;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, mpsc};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, mpsc};
 use std::time::Duration;
 
 const DETACH: u8 = 0x1d; // Ctrl-]
@@ -27,7 +27,7 @@ impl RawMode {
         let mut t: libc::termios = unsafe { std::mem::zeroed() };
         // SAFETY: tcgetattr/cfmakeraw/tcsetattr on our own stdin.
         if unsafe { libc::tcgetattr(libc::STDIN_FILENO, &mut t) } != 0 {
-            return Err(std::io::Error::last_os_error());
+            return Err(std::io::Error::other("attach needs a terminal (stdin is not a tty)"));
         }
         let saved = t;
         unsafe {
@@ -40,24 +40,11 @@ impl RawMode {
 impl Drop for RawMode {
     fn drop(&mut self) {
         // undo modes the application may have left on in *our* terminal
-        let _ = std::io::stdout().write_all(b"\x1b[0m\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?2004l\x1b[?1004l\x1b[?1l\x1b[?25h\x1b[?1049l\x1b[<u");
+        let _ = std::io::stdout().write_all(
+            b"\x1b[0m\x1b[?1000l\x1b[?1002l\x1b[?1003l\x1b[?1006l\x1b[?2004l\x1b[?1004l\x1b[?1l\x1b[?25h\x1b[?1049l\x1b[<u",
+        );
         let _ = std::io::stdout().flush();
         unsafe { libc::tcsetattr(libc::STDIN_FILENO, libc::TCSANOW, &self.0) };
-    }
-}
-
-struct Conn {
-    w: Mutex<UnixStream>,
-    next: AtomicU64,
-}
-impl Conn {
-    fn send(&self, method: &str, params: Value) -> u64 {
-        let id = self.next.fetch_add(1, Ordering::Relaxed);
-        let mut line =
-            serde_json::to_vec(&json!({ "id": id, "method": method, "params": params })).unwrap();
-        line.push(b'\n');
-        let _ = self.w.lock().unwrap().write_all(&line);
-        id
     }
 }
 
@@ -67,74 +54,27 @@ enum Done {
     Lost,
 }
 
-pub fn run(
-    socket: &Path,
-    session: &str,
-    read_only: bool,
-    take: bool,
-) -> Result<ExitCode, Box<dyn std::error::Error>> {
-    let stream = UnixStream::connect(socket)?;
-    let conn = Arc::new(Conn {
-        w: Mutex::new(stream.try_clone()?),
-        next: AtomicU64::new(1),
-    });
-    let mut reader = BufReader::new(stream);
-    // synchronous setup: one request at a time
-    let mut call = |method: &str, params: Value| -> Result<Value, Box<dyn std::error::Error>> {
-        let id = conn.send(method, params);
-        loop {
-            let mut line = String::new();
-            if reader.read_line(&mut line)? == 0 {
-                return Err("daemon closed the connection".into());
-            }
-            if let Ok(ServerMessage::Response {
-                id: rid,
-                result,
-                error,
-            }) = serde_json::from_str(&line)
-                && rid == id
-            {
-                return match error {
-                    Some(e) => Err(format!("{}: {}", e.code, e.message).into()),
-                    None => Ok(result.unwrap_or(Value::Null)),
-                };
-            }
-        }
-    };
-    let hello: p::HelloResult =
-        serde_json::from_value(call("hello", json!({ "client": "atermon-attach" }))?)?;
-    let info: p::SessionInfo =
-        serde_json::from_value(call("session.get", json!({ "session": session }))?)?;
-    let me = hello.client_id;
+pub fn run(mut c: Client, session: &str, read_only: bool, take: bool) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let info: p::SessionInfo = c.call_as("session.get", json!({ "session": session }))?;
+    let me = c.client_id;
+    let can_write = c.scope.as_ref().is_none_or(|s| s.write);
     let controlling = Arc::new(AtomicBool::new(false));
     let mut notice = String::new();
-    if !read_only {
-        match call(
-            "control.acquire",
-            json!({ "session": info.id, "force": take }),
-        ) {
+    if !read_only && can_write {
+        match c.call("control.acquire", json!({ "session": info.id, "force": take })) {
             Ok(_) => controlling.store(true, Ordering::Relaxed),
-            Err(e) => {
-                notice = format!(
-                    "[atermon: observing only ({e}); re-attach with --take to take control]\r\n"
-                )
-            }
+            Err(e) => notice = format!("[atermon: observing only ({e}); re-attach with --take to take control]\r\n"),
         }
     }
     let local = terminal_size();
     if controlling.load(Ordering::Relaxed)
-        && let Some((c, r)) = local
-        && (c, r) != (info.cols, info.rows)
+        && let Some((cols, rows)) = local
+        && (cols, rows) != (info.cols, info.rows)
     {
-        let _ = call(
-            "session.resize",
-            json!({ "session": info.id, "cols": c, "rows": r }),
-        );
+        let _ = c.call("session.resize", json!({ "session": info.id, "cols": cols, "rows": rows }));
     }
-    let snap: p::Snapshot = serde_json::from_value(call(
-        "session.attach",
-        json!({ "session": info.id, "output": true, "strip_queries": true }),
-    )?)?;
+    let snap: p::Snapshot =
+        c.call_as("session.attach", json!({ "session": info.id, "output": true, "strip_queries": true }))?;
 
     let raw = RawMode::enter()?;
     let mut out = std::io::stdout();
@@ -144,6 +84,7 @@ pub fn run(
     out.flush()?;
 
     let (done_tx, done_rx) = mpsc::channel::<Done>();
+    let sender = c.sender();
 
     // daemon -> terminal
     {
@@ -151,18 +92,14 @@ pub fn run(
         let controlling = controlling.clone();
         std::thread::spawn(move || {
             let mut out = std::io::stdout();
-            let mut line = String::new();
             loop {
-                line.clear();
-                match reader.read_line(&mut line) {
-                    Ok(0) | Err(_) => {
+                let ev = match c.next_event(None) {
+                    Ok(Some(ev)) => ev,
+                    Ok(None) => continue,
+                    Err(_) => {
                         let _ = done.send(Done::Lost);
                         return;
                     }
-                    Ok(_) => {}
-                }
-                let Ok(ServerMessage::Event(ev)) = serde_json::from_str(&line) else {
-                    continue;
                 };
                 match ev {
                     Event::Output { data, .. } => {
@@ -174,9 +111,7 @@ pub fn run(
                         let _ = out.write_all(snapshot.vt.unwrap_or_default().as_bytes());
                         let _ = out.flush();
                     }
-                    Event::Control { controller, .. } => {
-                        controlling.store(controller == Some(me), Ordering::Relaxed)
-                    }
+                    Event::Control { controller, .. } => controlling.store(controller == Some(me), Ordering::Relaxed),
                     Event::Exited { exit_code, .. } => {
                         let _ = done.send(Done::Exited(exit_code));
                         return;
@@ -190,7 +125,7 @@ pub fn run(
     // terminal -> daemon
     {
         let done = done_tx.clone();
-        let conn = conn.clone();
+        let sender = sender.clone();
         let controlling = controlling.clone();
         let id = info.id.clone();
         std::thread::spawn(move || {
@@ -210,7 +145,7 @@ pub fn run(
                     None => (chunk, false),
                 };
                 if !data.is_empty() && controlling.load(Ordering::Relaxed) {
-                    conn.send("input", json!({ "session": id, "bytes": p::b64(data) }));
+                    let _ = sender.send("input", json!({ "session": id, "bytes": p::b64(data) }));
                 }
                 if detach {
                     let _ = done.send(Done::Detached);
@@ -222,7 +157,6 @@ pub fn run(
 
     // follow local window size while we control the session
     {
-        let conn = conn.clone();
         let controlling = controlling.clone();
         let id = info.id.clone();
         std::thread::spawn(move || {
@@ -232,12 +166,9 @@ pub fn run(
                 let now = terminal_size();
                 if now != last
                     && controlling.load(Ordering::Relaxed)
-                    && let Some((c, r)) = now
+                    && let Some((cols, rows)) = now
                 {
-                    conn.send(
-                        "session.resize",
-                        json!({ "session": id, "cols": c, "rows": r }),
-                    );
+                    let _ = sender.send("session.resize", json!({ "session": id, "cols": cols, "rows": rows }));
                 }
                 last = now;
             }

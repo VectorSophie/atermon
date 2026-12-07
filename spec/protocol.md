@@ -1,10 +1,13 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # Atermon protocol `atermon/0`
 
-Status: **draft, unstable**. Implemented by the R1 runtime (`crates/atermon`). Reference types:
-`crates/atermon-protocol` (Rust). Clients: `crates/atermon-protocol/src/client.rs`,
-`sdk/python/atermon.py`, `crates/atermon/web/app.js`. This specification and those SDKs are
-Apache-2.0; the runtime is AGPL-3.0-only.
+Status: **draft, unstable**. Implemented by the runtime in `crates/atermon`.
+
+Licensing:
+- This specification is Apache-2.0.
+- So are the SDKs: the Rust crate `crates/atermon-protocol` (types plus `client.rs`) and the Python
+  module `sdk/python/atermon.py`.
+- The runtime, including its bundled browser client `crates/atermon/web/app.js`, is AGPL-3.0-only.
 
 ## 1. Model
 
@@ -25,13 +28,20 @@ Apache-2.0; the runtime is AGPL-3.0-only.
 | Transport | Framing | Authentication |
 |---|---|---|
 | Local socket (Unix domain stream) | one JSON object per `\n`-terminated line | peer uid must equal the host's uid (`SO_PEERCRED`); socket 0600 in a 0700 directory |
-| WebSocket (`/ws`) | one JSON object per text frame | `token` in `hello`; `Host` loopback (unless the host allows remote); `Origin` same as `Host` |
+| WebSocket (`/ws`) | one JSON object per text frame | `token` in `hello`; `Host` loopback or allow-listed; `Origin` same as `Host` |
+| stdio (`atermon bridge`) | as the local socket | relays to the local socket: whoever can run it (e.g. over SSH) is the user |
+
+`atermon bridge` makes any byte pipe a transport. `atermon --remote ssh://host …` and the SDKs run
+`ssh -T host atermon bridge`, so remote access reuses SSH authentication and encryption.
 
 The default local socket path is `$ATERMON_SOCKET`, else `$XDG_RUNTIME_DIR/atermon/atermon.sock`,
 else `/tmp/atermon-$UID/atermon.sock`.
 
-The WebSocket token is obtained over the local socket (`web.start`) and given to browsers in the URL
-**fragment**, which browsers do not send to servers or put in `Referer`.
+Network tokens are created over the local socket (`web.start`, `share.create`) and given to browsers in
+the URL **fragment**, which browsers do not send to servers or put in `Referer`.
+
+Lines (local socket, bridge) are limited to `ATERMON_MAX_MESSAGE` bytes (4 MiB), WebSocket messages to
+1 MiB; a longer message closes the connection.
 
 ## 3. Messages
 
@@ -59,6 +69,7 @@ event     {"event": "output", "session": "s1", ...}
 | `stale` | `expect_revision` did not match (`data.revision` is the current one); nothing was written |
 | `exited` | the application has exited |
 | `timeout` | a `wait` expired (`data`: `revision`, `quiet_ms`, `exited`) |
+| `limit` | a resource limit was reached (sessions, network clients, pending waits); see section 6 |
 | `unsupported` | not possible in the current state (e.g. mouse while the app has not enabled mouse reporting) |
 | `internal` | host failure |
 
@@ -68,7 +79,7 @@ event     {"event": "output", "session": "s1", ...}
 
 | method | params | result |
 |---|---|---|
-| `hello` | `client?`, `token?` | `protocol`, `server`, `client_id`, `capabilities[]` |
+| `hello` | `client?`, `token?` | `protocol`, `server`, `client_id`, `capabilities[]`, `scope` |
 | `session.create` | `argv[]`, `name?`, `cwd?`, `env{}`, `cols?`, `rows?` | SessionInfo |
 | `session.list` | none | `sessions[]` (SessionInfo) |
 | `session.get` | `session` | SessionInfo |
@@ -84,8 +95,25 @@ event     {"event": "output", "session": "s1", ...}
 | `control.release` | `session`, `force` | `controller` |
 | `wait` | `session`, `any[]` (conditions), `timeout_ms` (10000) | `matched` (index), `revision`, `elapsed_ms` |
 | `inspect` | `session` | experimental, see section 7 |
-| `web.start` | `addr?` | `url` (local socket only) |
-| `daemon.shutdown` | none | `{}` (local socket only) |
+| `share.create` | `session`, `write` (false), `ttl_s?` | Share (owner only: `scope.admin`) |
+| `share.list` | none | `shares[]` (owner only) |
+| `share.revoke` | `id?` or `session?` | `revoked` (count) (owner only) |
+| `web.start` | `addr?` (127.0.0.1:7681), `allow_remote`, `allow_hosts[]`, `public_url?` | `url` (with the full-access token), `base` (owner only) |
+| `daemon.shutdown` | none | `{}` (owner only) |
+
+**Scope** (in `hello`): `session` (null = all sessions), `write`, `admin`.
+- local socket and bridge: `{session: null, write: true, admin: true}` (the owner);
+- the full-access web token: `{session: null, write: true, admin: false}`;
+- a share token: `{session: "s1", write: <as shared>, admin: false}`.
+
+Sessions outside the scope do not exist for the connection (`not_found`, absent from `session.list`).
+Without `write`: no `input`, `mouse`, `control.*` or `session.resize`. A session-scoped (share)
+credential also cannot `session.create`, `session.kill` or `session.remove`, and its `force` is ignored:
+it can take control only when nobody holds it. Without `admin`: no `share.*`, `web.start`,
+`daemon.shutdown`.
+
+**Share**: `id`, `session`, `write`, `expires_unix_ms`, `token`, `url` (null until `web.start` ran).
+Revoking a share, its expiry, or removing its session closes the connections that used it.
 
 **SessionInfo**: `id`, `name`, `argv`, `pid`, `cols`, `rows`, `revision`, `controller`, `clients`,
 `exited`, `exit_code`, `created_unix_ms`.
@@ -169,16 +197,25 @@ which R0 E6 showed is wrong in 15 of 18 cases at 1 KiB.
 
 ## 6. Security properties (v0)
 
+Design rule: sharing one application must not grant the user's shell. Use `share.create`, not the
+full-access token, to let someone else in.
+
 - **Local socket:** limited to the same uid. Holding the socket means full control of the user's
   sessions, the same trust as their shell.
-- **The network token is equivalent to a shell.** Whoever holds it can launch any command as the user
-  (`session.create`). Treat it like an SSH key.
+- **The full-access web token is equivalent to a shell.** Whoever holds it can launch any command as the
+  user (`session.create`) and type into every session. Treat it like an SSH key; to let someone else in,
+  share a single session instead.
+- **Shares** are limited to one session, view-only by default, optionally time-limited, and revocable;
+  revocation disconnects live viewers. A write share into a shell is still a shell.
 - **Network:**
   - loopback-only by default, and the host refuses non-loopback listeners unless explicitly allowed;
   - there is no TLS in v0. Expose remotely only through an SSH tunnel or a TLS-terminating proxy;
   - the token is required, and is compared in constant time;
   - `Host` and `Origin` are checked to block cross-site pages and DNS rebinding;
-  - `web.start` and `daemon.shutdown` are not available over the network.
+  - `allow_hosts` admits extra `Host` names, e.g. a TLS proxy such as `tailscale serve` (`public_url`);
+  - owner-only methods are not available over the network.
+- **Limits** (environment of the daemon): `ATERMON_MAX_SESSIONS` (64), `ATERMON_MAX_NETWORK_CLIENTS`
+  (64, HTTP 503 beyond), `ATERMON_MAX_WAITS` per connection (64), `ATERMON_MAX_MESSAGE` (4 MiB).
 - **No isolation:** a session runs with the user's privileges. A PTY is not a sandbox.
 
 ## 7. Experimental: `inspect`
@@ -201,10 +238,9 @@ of something requires a new protocol version.
 
 These are deliberately left out, to add when needed:
 - binary framing and compression;
-- per-client permissions beyond the controller lease;
 - multiple screens per client;
 - TLS;
-- WebRTC;
+- WebRTC (SSH, `tailscale serve` and TLS proxies cover remote access without signalling servers; see ADR 0008);
 - OSC 133 prompt marks;
 - scrollback reads;
 - recording and replay;

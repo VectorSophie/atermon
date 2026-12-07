@@ -51,11 +51,7 @@ impl Alacritty {
     pub fn new(cols: u16, rows: u16) -> Self {
         let l = Listener::default();
         Alacritty {
-            t: Term::new(
-                Config::default(),
-                &Sz(cols as usize, rows as usize),
-                l.clone(),
-            ),
+            t: Term::new(Config::default(), &Sz(cols as usize, rows as usize), l.clone()),
             p: Processor::new(),
             l,
             title: String::new(),
@@ -108,14 +104,7 @@ impl Engine for Alacritty {
         // ponytail: hash text+cursor+modes+title instead of alacritty's damage API; O(screen) per batch.
         use std::hash::{Hash, Hasher};
         let mut h = std::collections::hash_map::DefaultHasher::new();
-        (
-            self.text(),
-            self.cursor().row,
-            self.cursor().col,
-            self.t.mode().bits(),
-            &self.title,
-        )
-            .hash(&mut h);
+        (self.text(), self.cursor().row, self.cursor().col, self.t.mode().bits(), &self.title).hash(&mut h);
         let v = h.finish();
         std::mem::replace(&mut self.last, v) != v
     }
@@ -135,10 +124,7 @@ impl Engine for Alacritty {
                 let mut s = String::new();
                 for c in 0..self.t.columns() {
                     let cell = &g[Line(l as i32)][Column(c)];
-                    if cell
-                        .flags
-                        .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER)
-                    {
+                    if cell.flags.intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER) {
                         continue;
                     }
                     s.push(if cell.c == '\t' { ' ' } else { cell.c });
@@ -163,12 +149,19 @@ impl Engine for Alacritty {
         let mut last_sgr = String::from("\x1b[0");
         for l in 0..self.t.screen_lines() {
             let _ = write!(out, "\x1b[{};1H", l + 1);
-            for c in 0..self.t.columns() {
-                let cell = &g[Line(l as i32)][Column(c)];
-                if cell
-                    .flags
-                    .intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER)
-                {
+            // trailing default blanks stay unwritten (already cleared by 2J): clients see empty cells, not spaces
+            let row = &g[Line(l as i32)];
+            let blank = |c: usize| {
+                let cell = &row[Column(c)];
+                cell.c == ' '
+                    && cell.flags.is_empty()
+                    && cell.bg == Color::Named(NamedColor::Background)
+                    && cell.zerowidth().is_none()
+            };
+            let end = (0..self.t.columns()).rev().find(|&c| !blank(c)).map_or(0, |c| c + 1);
+            for c in 0..end {
+                let cell = &row[Column(c)];
+                if cell.flags.intersects(Flags::WIDE_CHAR_SPACER | Flags::LEADING_WIDE_CHAR_SPACER) {
                     continue;
                 }
                 let mut sgr = String::from("\x1b[0");
@@ -199,11 +192,7 @@ impl Engine for Alacritty {
         }
         let cur = self.cursor();
         let _ = write!(out, "\x1b[0m\x1b[{};{}H", cur.row + 1, cur.col + 1);
-        for (on, set) in [
-            (m.app_cursor, "\x1b[?1h"),
-            (m.bracketed_paste, "\x1b[?2004h"),
-            (!cur.visible, "\x1b[?25l"),
-        ] {
+        for (on, set) in [(m.app_cursor, "\x1b[?1h"), (m.bracketed_paste, "\x1b[?2004h"), (!cur.visible, "\x1b[?25l")] {
             if on {
                 out.push_str(set);
             }
@@ -224,11 +213,7 @@ impl Engine for Alacritty {
 
     fn cursor(&mut self) -> Cursor {
         let p = self.t.grid().cursor.point;
-        Cursor {
-            row: p.line.0 as u16,
-            col: p.column.0 as u16,
-            visible: self.t.mode().contains(TermMode::SHOW_CURSOR),
-        }
+        Cursor { row: p.line.0 as u16, col: p.column.0 as u16, visible: self.t.mode().contains(TermMode::SHOW_CURSOR) }
     }
 
     fn modes(&self) -> Modes {
@@ -254,9 +239,7 @@ impl Engine for Alacritty {
         if !mode.intersects(TermMode::MOUSE_MODE) {
             return Err("the application has not enabled mouse reporting".into());
         }
-        if m.action == MouseAction::Move
-            && !mode.intersects(TermMode::MOUSE_DRAG | TermMode::MOUSE_MOTION)
-        {
+        if m.action == MouseAction::Move && !mode.intersects(TermMode::MOUSE_DRAG | TermMode::MOUSE_MOTION) {
             return Ok(Vec::new());
         }
         let mut b: u8 = match m.button {
@@ -273,29 +256,10 @@ impl Engine for Alacritty {
         b += 4 * m.mods.shift as u8 + 8 * m.mods.alt as u8 + 16 * m.mods.ctrl as u8;
         let (x, y) = (m.col as u32 + 1, m.row as u32 + 1);
         Ok(if mode.contains(TermMode::SGR_MOUSE) {
-            format!(
-                "\x1b[<{b};{x};{y}{}",
-                if m.action == MouseAction::Release {
-                    'm'
-                } else {
-                    'M'
-                }
-            )
-            .into_bytes()
+            format!("\x1b[<{b};{x};{y}{}", if m.action == MouseAction::Release { 'm' } else { 'M' }).into_bytes()
         } else {
-            let b = if m.action == MouseAction::Release {
-                3 + (b & !3)
-            } else {
-                b
-            };
-            vec![
-                0x1b,
-                b'[',
-                b'M',
-                32 + b,
-                (32 + x.min(223)) as u8,
-                (32 + y.min(223)) as u8,
-            ]
+            let b = if m.action == MouseAction::Release { 3 + (b & !3) } else { b };
+            vec![0x1b, b'[', b'M', 32 + b, (32 + x.min(223)) as u8, (32 + y.min(223)) as u8]
         })
     }
 }

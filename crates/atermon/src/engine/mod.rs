@@ -69,14 +69,11 @@ pub fn new(cols: u16, rows: u16) -> Box<dyn Engine> {
 }
 
 pub fn available() -> Vec<&'static str> {
-    [
-        ("ghostty", cfg!(feature = "ghostty")),
-        ("alacritty", cfg!(feature = "alacritty")),
-    ]
-    .into_iter()
-    .filter(|e| e.1)
-    .map(|e| e.0)
-    .collect()
+    [("ghostty", cfg!(feature = "ghostty")), ("alacritty", cfg!(feature = "alacritty"))]
+        .into_iter()
+        .filter(|e| e.1)
+        .map(|e| e.0)
+        .collect()
 }
 
 #[cfg(test)]
@@ -101,16 +98,7 @@ mod tests {
             assert!(e.take_dirty(), "{}", e.name());
             assert!(!e.take_dirty(), "{}", e.name());
             assert_eq!(e.text(), vec!["abc", "한x┌─┐", "", ""], "{}", e.name());
-            assert_eq!(
-                e.cursor(),
-                Cursor {
-                    row: 1,
-                    col: 6,
-                    visible: true
-                },
-                "{}",
-                e.name()
-            );
+            assert_eq!(e.cursor(), Cursor { row: 1, col: 6, visible: true }, "{}", e.name());
             e.feed(b"\x1b[6n");
             assert_eq!(e.take_replies(), b"\x1b[2;7R", "{} CPR", e.name());
             e.feed(b"\x1b[?1049h\x1b[?2004hALT");
@@ -142,12 +130,7 @@ mod tests {
             assert_eq!(e.encode_key(&up), b"\x1b[A", "{}", e.name());
             e.feed(b"\x1b[?1h"); // DECCKM
             assert_eq!(e.encode_key(&up), b"\x1bOA", "{}", e.name());
-            assert_eq!(
-                e.encode_key(&crate::keys::parse("ctrl+c").unwrap()),
-                b"\x03",
-                "{}",
-                e.name()
-            );
+            assert_eq!(e.encode_key(&crate::keys::parse("ctrl+c").unwrap()), b"\x03", "{}", e.name());
             let click = MouseSpec {
                 action: MouseAction::Press,
                 button: Some(MouseButton::Left),
@@ -157,12 +140,7 @@ mod tests {
             };
             assert!(e.encode_mouse(&click).is_err(), "{} mouse off", e.name());
             e.feed(b"\x1b[?1000h\x1b[?1006h");
-            assert_eq!(
-                e.encode_mouse(&click).unwrap(),
-                b"\x1b[<0;3;2M",
-                "{} SGR mouse",
-                e.name()
-            );
+            assert_eq!(e.encode_mouse(&click).unwrap(), b"\x1b[<0;3;2M", "{} SGR mouse", e.name());
         }
     }
 }

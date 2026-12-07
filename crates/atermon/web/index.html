@@ -3,27 +3,45 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>atermon</title>
 <link rel="stylesheet" href="/xterm.css">
 <style>
-  body { margin: 0; background: #111; color: #ddd; font: 13px system-ui, sans-serif; }
-  header { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: #1b1b1b; border-bottom: 1px solid #333; flex-wrap: wrap; }
-  select, button, input { font: inherit; background: #222; color: #ddd; border: 1px solid #444; border-radius: 4px; padding: 3px 8px; }
-  button:disabled { opacity: .5; }
+  :root { color-scheme: dark; }
+  html, body { height: 100%; }
+  body { margin: 0; background: #111; color: #ddd; font: 13px system-ui, sans-serif; display: flex; flex-direction: column; }
+  header { display: flex; gap: 6px; align-items: center; padding: 6px 8px; background: #1b1b1b; border-bottom: 1px solid #333; flex-wrap: wrap; }
+  select, button, input { font: inherit; background: #222; color: #ddd; border: 1px solid #444; border-radius: 4px; padding: 4px 8px; }
+  button:disabled { opacity: .45; }
+  button[aria-pressed="true"] { background: #2d4f7c; border-color: #4a7bbd; }
+  .badge { padding: 2px 6px; border-radius: 3px; background: #333; font-size: 12px; }
+  .badge.view { background: #5a4500; }
+  .badge.you { background: #1f5130; }
   #status { margin-left: auto; color: #aaa; }
-  #term { padding: 8px; }
+  #term { flex: 1; min-height: 0; padding: 4px; overflow: auto; }
+  #keys { display: flex; gap: 4px; padding: 4px; background: #1b1b1b; border-top: 1px solid #333; overflow-x: auto; }
+  #keys button { min-width: 42px; padding: 8px 6px; }
+  @media (pointer: fine) { #keys { display: none; } }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <header>
-  <label>Session <select id="sessions" aria-label="Session"></select></label>
-  <button id="refresh" title="Reload session list">↻</button>
+  <span id="pick"><select id="sessions" aria-label="Session"></select> <button id="refresh" title="Reload session list" aria-label="Reload session list">↻</button></span>
+  <span id="mode" class="badge" hidden></span>
   <button id="control">Take control</button>
-  <button id="fit" title="Resize the session to this window">Fit</button>
-  <form id="new"><input id="cmd" placeholder="command to launch" aria-label="Command to launch"> <button>Run</button></form>
-  <span id="status" role="status">connecting…</span>
+  <button id="fit" title="Resize the application to this window">Fit</button>
+  <form id="new"><input id="cmd" placeholder="command to launch" aria-label="Command to launch" size="16"> <button>Run</button></form>
+  <span id="status" role="status" aria-live="polite">connecting…</span>
 </header>
 <div id="term"></div>
+<nav id="keys" aria-label="Special keys">
+  <button data-k="esc">Esc</button><button data-k="tab">Tab</button>
+  <button id="ctrl" aria-pressed="false">Ctrl</button><button id="alt" aria-pressed="false">Alt</button>
+  <button data-k="up" aria-label="Up">↑</button><button data-k="down" aria-label="Down">↓</button>
+  <button data-k="left" aria-label="Left">←</button><button data-k="right" aria-label="Right">→</button>
+  <button data-k="ctrl+c">^C</button><button data-k="pageup">PgUp</button><button data-k="pagedown">PgDn</button>
+</nav>
 <script src="/xterm.js"></script>
 <script src="/app.js"></script>
 </body>

@@ -9,10 +9,13 @@ mod server;
 mod session;
 mod web;
 
-use atermon_protocol::{self as p, client::Client, client::default_socket_path};
+use atermon_protocol::{
+    self as p,
+    client::{Client, default_socket_path, ssh_bridge_argv},
+};
 use clap::{Parser, Subcommand};
 use serde_json::json;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
@@ -20,39 +23,70 @@ use std::time::{Duration, Instant};
 #[command(
     name = "atermon",
     version,
-    about = "Make any terminal application accessible to humans, browsers and programs"
+    about = "Make any terminal application accessible to humans, browsers and programs",
+    after_help = "Examples:\n  atermon run -- htop                 launch and attach (Ctrl-] detaches)\n  atermon share htop                  view-only browser link for one app\n  atermon --remote ssh://box attach htop\n  atermon send htop --text q && atermon wait htop --exit"
 )]
 struct Cli {
-    /// Daemon socket (default: $ATERMON_SOCKET, $XDG_RUNTIME_DIR/atermon/atermon.sock, /tmp/atermon-$UID/atermon.sock)
+    /// Daemon socket (default: $ATERMON_SOCKET, $XDG_RUNTIME_DIR/atermon/atermon.sock, <tmp>/atermon-$UID/atermon.sock)
     #[arg(long, global = true)]
     socket: Option<PathBuf>,
+    /// Use the daemon on another machine over SSH: ssh://[user@]host[:port]
+    #[arg(long, global = true, env = "ATERMON_REMOTE")]
+    remote: Option<String>,
     #[command(subcommand)]
     cmd: Cmd,
+}
+
+#[derive(clap::Args, Clone)]
+struct WebArgs {
+    /// Listen address (loopback unless --allow-remote)
+    #[arg(long, default_value = "127.0.0.1:7681")]
+    addr: String,
+    /// Allow a non-loopback address. Plain HTTP: only on a network you trust (e.g. a tailnet)
+    #[arg(long)]
+    allow_remote: bool,
+    /// Accept this Host name (for a TLS proxy such as `tailscale serve` in front of the loopback listener)
+    #[arg(long = "allow-host")]
+    allow_hosts: Vec<String>,
+    /// Base URL to print in links, e.g. https://box.tailnet.ts.net (its host is accepted too)
+    #[arg(long)]
+    public_url: Option<String>,
+}
+
+impl WebArgs {
+    fn params(&self) -> p::WebParams {
+        p::WebParams {
+            addr: Some(self.addr.clone()),
+            allow_remote: self.allow_remote,
+            allow_hosts: self.allow_hosts.clone(),
+            public_url: self.public_url.clone(),
+        }
+    }
 }
 
 #[derive(Subcommand)]
 enum Cmd {
     /// Run the daemon in the foreground (other commands start it on demand)
     Daemon {
-        /// Also serve the browser client / WebSocket on this address
+        /// Also serve the browser client
         #[arg(long)]
-        web: Option<String>,
-        /// Allow a non-loopback --web address (only behind a TLS-terminating proxy)
-        #[arg(long)]
-        allow_remote: bool,
+        web: bool,
+        #[command(flatten)]
+        web_args: WebArgs,
     },
     /// Launch an application in a new persistent session and attach to it
     #[command(alias = "expose")]
     Run {
         #[arg(short, long)]
         name: Option<String>,
-        /// Don't attach; print the session id
+        /// Don't attach; print the session name
         #[arg(short, long)]
         detach: bool,
         #[arg(long)]
         cols: Option<u16>,
         #[arg(long)]
         rows: Option<u16>,
+        /// Working directory (default: the current one, when local)
         #[arg(long)]
         cwd: Option<String>,
         /// Extra environment, KEY=VALUE
@@ -115,6 +149,7 @@ enum Cmd {
         quiet: Option<u64>,
         #[arg(long)]
         exit: bool,
+        /// Milliseconds
         #[arg(long, default_value_t = 10_000)]
         timeout: u64,
     },
@@ -135,28 +170,58 @@ enum Cmd {
         force: bool,
     },
     /// Resize a session
-    Resize {
-        session: String,
-        cols: u16,
-        rows: u16,
-    },
-    /// Start the browser client (loopback) and print its URL
+    Resize { session: String, cols: u16, rows: u16 },
+    /// Start the browser client and print a full-access link (optionally opening one session)
     Web {
-        #[arg(long, default_value = "127.0.0.1:7681")]
-        addr: String,
+        session: Option<String>,
+        #[command(flatten)]
+        web: WebArgs,
     },
+    /// Share ONE session: prints a link and token that grant access to that session only
+    Share {
+        session: String,
+        /// Allow typing and taking control (default: view only)
+        #[arg(long)]
+        write: bool,
+        /// Expire after e.g. 90s, 30m, 2h
+        #[arg(long, value_parser = parse_ttl)]
+        ttl: Option<u64>,
+        #[command(flatten)]
+        web: WebArgs,
+    },
+    /// List active shares
+    Shares,
+    /// Revoke a share by id, or every share of a session (connected viewers are disconnected)
+    Unshare { target: String },
+    /// Speak the protocol on stdin/stdout (used by `--remote` over SSH)
+    Bridge,
     /// Experimental: kernel hints about the foreground process (not a readiness guarantee)
     Inspect { session: String },
     /// Stop the daemon and all sessions
     Shutdown,
 }
 
+fn parse_ttl(s: &str) -> Result<u64, String> {
+    let (num, mul) = match s.chars().last() {
+        Some('s') => (&s[..s.len() - 1], 1),
+        Some('m') => (&s[..s.len() - 1], 60),
+        Some('h') => (&s[..s.len() - 1], 3600),
+        Some('d') => (&s[..s.len() - 1], 86400),
+        _ => (s, 1),
+    };
+    num.parse::<u64>().map(|n| n * mul).map_err(|_| format!("bad duration '{s}' (use e.g. 90s, 30m, 2h)"))
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     let socket = cli.socket.clone().unwrap_or_else(default_socket_path);
     let res = match cli.cmd {
-        Cmd::Daemon { web, allow_remote } => run_daemon(socket, web, allow_remote),
-        cmd => run_client(&socket, cmd),
+        Cmd::Daemon { web, web_args } => run_daemon(socket, web.then(|| web_args.params())),
+        Cmd::Bridge => bridge(&socket),
+        cmd => match connect(&socket, cli.remote.as_deref(), "atermon-cli") {
+            Ok(c) => run_client(c, cmd, cli.remote.is_some()),
+            Err(e) => Err(e),
+        },
     };
     match res {
         Ok(code) => code,
@@ -169,15 +234,14 @@ fn main() -> ExitCode {
 
 type Res = Result<ExitCode, Box<dyn std::error::Error>>;
 
-fn run_daemon(socket: PathBuf, web_addr: Option<String>, allow_remote: bool) -> Res {
-    let rt = tokio::runtime::Runtime::new()?;
+fn run_daemon(socket: PathBuf, web: Option<p::WebParams>) -> Res {
+    // sessions run on their own actor threads; the async side only shuffles messages
+    let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(4).enable_all().build()?;
     rt.block_on(async move {
-        let daemon = server::Daemon::new(allow_remote);
-        if let Some(addr) = web_addr {
-            let url = web::start(daemon.clone(), addr)
-                .await
-                .map_err(|e| e.message)?;
-            eprintln!("atermon: browser client at {url}");
+        let daemon = server::Daemon::new();
+        if let Some(w) = web {
+            let r = web::start(daemon.clone(), w).await.map_err(|e| e.message)?;
+            eprintln!("atermon: browser client at {}", r.url);
         }
         let listener = tokio::spawn(server::listen_unix(daemon.clone(), socket.clone()));
         let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
@@ -195,10 +259,10 @@ fn run_daemon(socket: PathBuf, web_addr: Option<String>, allow_remote: bool) -> 
     std::process::exit(0); // don't wait for blocked PTY reader threads
 }
 
-/// Connect, starting the daemon in the background if nobody is listening.
-pub fn connect(socket: &PathBuf, name: &str) -> Result<Client, Box<dyn std::error::Error>> {
-    if let Ok(c) = Client::connect(socket, name) {
-        return Ok(c);
+/// Start the local daemon in the background unless one is listening.
+fn ensure_daemon(socket: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    if std::os::unix::net::UnixStream::connect(socket).is_ok() {
+        return Ok(());
     }
     use std::os::unix::process::CommandExt;
     let mut cmd = std::process::Command::new(std::env::current_exe()?);
@@ -210,11 +274,7 @@ pub fn connect(socket: &PathBuf, name: &str) -> Result<Client, Box<dyn std::erro
     // keep daemon errors visible somewhere: next to the socket
     if let Some(dir) = socket.parent() {
         let _ = std::fs::create_dir_all(dir);
-        if let Ok(f) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(dir.join("daemon.log"))
-        {
+        if let Ok(f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("daemon.log")) {
             cmd.stderr(f);
         }
     }
@@ -228,39 +288,61 @@ pub fn connect(socket: &PathBuf, name: &str) -> Result<Client, Box<dyn std::erro
     cmd.spawn()?;
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
-        match Client::connect(socket, name) {
-            Ok(c) => return Ok(c),
-            Err(e) if Instant::now() > deadline => {
-                return Err(format!("daemon did not start: {e}").into());
-            }
+        match std::os::unix::net::UnixStream::connect(socket) {
+            Ok(_) => return Ok(()),
+            Err(e) if Instant::now() > deadline => return Err(format!("daemon did not start: {e}").into()),
             Err(_) => std::thread::sleep(Duration::from_millis(30)),
         }
     }
 }
 
-fn run_client(socket: &PathBuf, cmd: Cmd) -> Res {
-    let mut c = connect(socket, "atermon-cli")?;
+/// Connect to the local daemon (starting it if needed) or to a remote one over SSH.
+fn connect(socket: &Path, remote: Option<&str>, name: &str) -> Result<Client, Box<dyn std::error::Error>> {
+    if let Some(r) = remote {
+        return Ok(Client::connect_command(&ssh_bridge_argv(r), name)?);
+    }
+    ensure_daemon(socket)?;
+    Ok(Client::connect(socket, name)?)
+}
+
+/// stdin/stdout <-> the local daemon socket. SSH authenticated the user, so this is local trust.
+fn bridge(socket: &Path) -> Res {
+    ensure_daemon(socket)?;
+    let s = std::os::unix::net::UnixStream::connect(socket)?;
+    let mut to_daemon = s.try_clone()?;
+    let mut from_daemon = s;
+    std::thread::spawn(move || {
+        let _ = pump(&mut std::io::stdin(), &mut to_daemon);
+        let _ = to_daemon.shutdown(std::net::Shutdown::Write);
+    });
+    pump(&mut from_daemon, &mut std::io::stdout())?;
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Plain read/write loop. Not `std::io::copy`: on Linux it switches to splice(), which can block inside a
+/// socket read while holding the stdout pipe's lock, wedging the reader on the other end (seen with Python).
+fn pump(r: &mut impl std::io::Read, w: &mut impl std::io::Write) -> std::io::Result<()> {
+    let mut buf = vec![0u8; 64 * 1024];
+    loop {
+        let n = r.read(&mut buf)?;
+        if n == 0 {
+            return Ok(());
+        }
+        w.write_all(&buf[..n])?;
+        w.flush()?;
+    }
+}
+
+fn run_client(mut c: Client, cmd: Cmd, remote: bool) -> Res {
     match cmd {
-        Cmd::Daemon { .. } => unreachable!(),
-        Cmd::Run {
-            name,
-            detach,
-            cols,
-            rows,
-            cwd,
-            env,
-            command,
-        } => {
+        Cmd::Daemon { .. } | Cmd::Bridge => unreachable!(),
+        Cmd::Run { name, detach, cols, rows, cwd, env, command } => {
             let (tc, tr) = attach::terminal_size().unwrap_or((80, 24));
-            let env = env
-                .iter()
-                .filter_map(|kv| kv.split_once('='))
-                .map(|(k, v)| (k.to_string(), v.to_string()))
-                .collect();
+            let env =
+                env.iter().filter_map(|kv| kv.split_once('=')).map(|(k, v)| (k.to_string(), v.to_string())).collect();
+            // a remote daemon can't use our directory
             let cwd = cwd.or_else(|| {
-                std::env::current_dir()
-                    .ok()
-                    .map(|d| d.to_string_lossy().into_owned())
+                if remote { None } else { std::env::current_dir().ok().map(|d| d.to_string_lossy().into_owned()) }
             });
             let info = c.create(p::CreateParams {
                 argv: command,
@@ -270,29 +352,25 @@ fn run_client(socket: &PathBuf, cmd: Cmd) -> Res {
                 cols: Some(cols.unwrap_or(tc)),
                 rows: Some(rows.unwrap_or(tr)),
             })?;
-            if detach {
+            // scripts and pipes: nothing to attach to, so behave like --detach
+            // SAFETY: isatty only inspects the descriptor.
+            if detach || unsafe { libc::isatty(libc::STDIN_FILENO) } == 0 {
                 println!("{}", info.name);
                 return Ok(ExitCode::SUCCESS);
             }
-            drop(c);
-            attach::run(socket, &info.id, false, false)
+            attach::run(c, &info.id, false, false)
         }
-        Cmd::Attach {
-            session,
-            read_only,
-            take,
-        } => {
-            drop(c);
-            attach::run(socket, &session, read_only, take)
-        }
+        Cmd::Attach { session, read_only, take } => attach::run(c, &session, read_only, take),
         Cmd::Ls { json } => {
             let list = c.list()?;
             if json {
                 println!("{}", serde_json::to_string_pretty(&list)?);
+            } else if list.is_empty() {
+                println!("no sessions; start one with `atermon run -- <command>`");
             } else {
                 println!(
-                    "{:<5} {:<16} {:<8} {:>7} {:>5} {:<10} COMMAND",
-                    "ID", "NAME", "PID", "SIZE", "REV", "STATE"
+                    "{:<5} {:<16} {:<8} {:>7} {:>5} {:>4} {:<10} COMMAND",
+                    "ID", "NAME", "PID", "SIZE", "REV", "CLI", "STATE"
                 );
                 for s in list {
                     let state = if s.exited {
@@ -301,12 +379,13 @@ fn run_client(socket: &PathBuf, cmd: Cmd) -> Res {
                         "running".into()
                     };
                     println!(
-                        "{:<5} {:<16} {:<8} {:>7} {:>5} {:<10} {}",
+                        "{:<5} {:<16} {:<8} {:>7} {:>5} {:>4} {:<10} {}",
                         s.id,
                         s.name,
                         s.pid.map_or("-".into(), |p| p.to_string()),
                         format!("{}x{}", s.cols, s.rows),
                         s.revision,
+                        s.clients,
                         state,
                         s.argv.join(" ")
                     );
@@ -329,25 +408,11 @@ fn run_client(socket: &PathBuf, cmd: Cmd) -> Res {
             }
             Ok(ExitCode::SUCCESS)
         }
-        Cmd::Send {
-            session,
-            text,
-            paste,
-            expect_revision,
-            take,
-            keys,
-        } => {
+        Cmd::Send { session, text, paste, expect_revision, take, keys } => {
             if take {
-                c.call(
-                    "control.acquire",
-                    json!({ "session": session, "force": true }),
-                )?;
+                c.call("control.acquire", json!({ "session": session, "force": true }))?;
             }
-            let mut p = p::InputParams {
-                session: session.clone(),
-                expect_revision,
-                ..Default::default()
-            };
+            let mut p = p::InputParams { session: session.clone(), expect_revision, ..Default::default() };
             match (text, paste, keys.is_empty()) {
                 (Some(t), None, true) => p.text = Some(t),
                 (None, Some(t), true) => p.paste = Some(t),
@@ -358,90 +423,94 @@ fn run_client(socket: &PathBuf, cmd: Cmd) -> Res {
             println!("{}", r.revision);
             Ok(ExitCode::SUCCESS)
         }
-        Cmd::Wait {
-            session,
-            text,
-            regex,
-            gone,
-            quiet,
-            exit,
-            timeout,
-        } => {
+        Cmd::Wait { session, text, regex, gone, quiet, exit, timeout } => {
             let mut any: Vec<p::Condition> = Vec::new();
-            any.extend(text.into_iter().map(|t| p::Condition {
-                text: Some(t),
-                ..Default::default()
-            }));
-            any.extend(regex.into_iter().map(|t| p::Condition {
-                regex: Some(t),
-                ..Default::default()
-            }));
-            any.extend(gone.into_iter().map(|t| p::Condition {
-                gone: Some(t),
-                ..Default::default()
-            }));
+            any.extend(text.into_iter().map(|t| p::Condition { text: Some(t), ..Default::default() }));
+            any.extend(regex.into_iter().map(|t| p::Condition { regex: Some(t), ..Default::default() }));
+            any.extend(gone.into_iter().map(|t| p::Condition { gone: Some(t), ..Default::default() }));
             if let Some(q) = quiet {
-                any.push(p::Condition {
-                    quiet_ms: Some(q),
-                    ..Default::default()
-                });
+                any.push(p::Condition { quiet_ms: Some(q), ..Default::default() });
             }
             if exit {
-                any.push(p::Condition {
-                    exit: Some(true),
-                    ..Default::default()
-                });
+                any.push(p::Condition { exit: Some(true), ..Default::default() });
+            }
+            if any.is_empty() {
+                return Err("give at least one condition: --text, --regex, --gone, --quiet or --exit".into());
             }
             let r = c.wait(&session, any, timeout)?;
-            println!(
-                "matched {} at revision {} after {} ms",
-                r.matched, r.revision, r.elapsed_ms
-            );
+            println!("matched {} at revision {} after {} ms", r.matched, r.revision, r.elapsed_ms);
             Ok(ExitCode::SUCCESS)
         }
         Cmd::Kill { session, signal } => {
-            c.call(
-                "session.kill",
-                json!({ "session": session, "signal": signal }),
-            )?;
+            c.call("session.kill", json!({ "session": session, "signal": signal }))?;
             Ok(ExitCode::SUCCESS)
         }
         Cmd::Rm { session } => {
             c.call("session.remove", json!({ "session": session }))?;
             Ok(ExitCode::SUCCESS)
         }
-        Cmd::Control {
-            session,
-            action,
-            force,
-        } => {
-            let m = if action == "take" {
-                "control.acquire"
-            } else {
-                "control.release"
-            };
-            let r: p::ControlResult =
-                c.call_as(m, json!({ "session": session, "force": force }))?;
-            println!(
-                "controller: {}",
-                r.controller.map_or("none".into(), |c| c.to_string())
+        Cmd::Control { session, action, force } => {
+            let m = if action == "take" { "control.acquire" } else { "control.release" };
+            let r: p::ControlResult = c.call_as(m, json!({ "session": session, "force": force }))?;
+            println!("controller: {}", r.controller.map_or("none".into(), |c| c.to_string()));
+            Ok(ExitCode::SUCCESS)
+        }
+        Cmd::Resize { session, cols, rows } => {
+            c.call("session.resize", json!({ "session": session, "cols": cols, "rows": rows }))?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Cmd::Web { session, web } => {
+            let r: p::WebResult = c.call_as("web.start", web.params())?;
+            match session {
+                Some(s) => {
+                    let id = c.call_as::<p::SessionInfo>("session.get", json!({ "session": s }))?.id;
+                    println!("{}", r.url.replacen("/#", &format!("/?s={id}#"), 1));
+                }
+                None => println!("{}", r.url),
+            }
+            eprintln!("This link grants full access to all your sessions. To share one app, use `atermon share`.");
+            Ok(ExitCode::SUCCESS)
+        }
+        Cmd::Share { session, write, ttl, web } => {
+            c.call("web.start", web.params())?;
+            let sh: p::ShareInfo =
+                c.call_as("share.create", json!({ "session": session, "write": write, "ttl_s": ttl }))?;
+            println!("{}", sh.url.clone().unwrap_or_default());
+            eprintln!(
+                "share {} · {} · session {}{} · revoke with `atermon unshare {}`",
+                sh.id,
+                if write { "can type" } else { "view only" },
+                sh.session,
+                ttl.map_or(String::new(), |t| format!(" · expires in {t}s")),
+                sh.id
             );
             Ok(ExitCode::SUCCESS)
         }
-        Cmd::Resize {
-            session,
-            cols,
-            rows,
-        } => {
-            c.call(
-                "session.resize",
-                json!({ "session": session, "cols": cols, "rows": rows }),
-            )?;
+        Cmd::Shares => {
+            let v = c.call("share.list", json!({}))?;
+            let shares: Vec<p::ShareInfo> = serde_json::from_value(v["shares"].clone())?;
+            if shares.is_empty() {
+                println!("no active shares");
+            }
+            for s in shares {
+                println!(
+                    "{:<5} {:<5} {:<10} {}",
+                    s.id,
+                    s.session,
+                    if s.write { "write" } else { "view" },
+                    s.url.unwrap_or_default()
+                );
+            }
             Ok(ExitCode::SUCCESS)
         }
-        Cmd::Web { addr } => {
-            let r: p::WebResult = c.call_as("web.start", json!({ "addr": addr }))?;
-            println!("{}", r.url);
+        Cmd::Unshare { target } => {
+            let params = if target.starts_with('h') && target[1..].parse::<u64>().is_ok() {
+                json!({ "id": target })
+            } else {
+                json!({ "session": target })
+            };
+            let v = c.call("share.revoke", params)?;
+            println!("revoked {}", v["revoked"]);
             Ok(ExitCode::SUCCESS)
         }
         Cmd::Inspect { session } => {
@@ -454,4 +523,13 @@ fn run_client(socket: &PathBuf, cmd: Cmd) -> Res {
             Ok(ExitCode::SUCCESS)
         }
     }
+}
+
+#[test]
+fn ttl_parsing() {
+    assert_eq!(parse_ttl("90s"), Ok(90));
+    assert_eq!(parse_ttl("30m"), Ok(1800));
+    assert_eq!(parse_ttl("2h"), Ok(7200));
+    assert_eq!(parse_ttl("45"), Ok(45));
+    assert!(parse_ttl("soon").is_err());
 }

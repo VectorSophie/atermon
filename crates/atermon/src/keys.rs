@@ -71,10 +71,7 @@ pub fn parse(spec: &str) -> Result<KeySpec, String> {
         "pagedown" | "pgdn" => Named::PageDown,
         "insert" | "ins" => Named::Insert,
         "delete" | "del" => Named::Delete,
-        f if f.len() >= 2
-            && f.starts_with('f')
-            && f[1..].parse::<u8>().is_ok_and(|n| (1..=12).contains(&n)) =>
-        {
+        f if f.len() >= 2 && f.starts_with('f') && f[1..].parse::<u8>().is_ok_and(|n| (1..=12).contains(&n)) => {
             Named::F(f[1..].parse().unwrap())
         }
         _ => {
@@ -94,20 +91,10 @@ pub fn legacy(k: &KeySpec, app_cursor: bool) -> Vec<u8> {
     let modparam = 1 + (m.shift as u8) + 2 * (m.alt as u8) + 4 * (m.ctrl as u8);
     let csi_mod = |final_: &str, num: &str| -> Vec<u8> {
         if modparam > 1 {
-            format!(
-                "\x1b[{};{}{}",
-                if num.is_empty() { "1" } else { num },
-                modparam,
-                final_
-            )
-            .into_bytes()
+            format!("\x1b[{};{}{}", if num.is_empty() { "1" } else { num }, modparam, final_).into_bytes()
         } else if num.is_empty() {
-            if app_cursor && "ABCDHF".contains(final_) {
-                format!("\x1bO{final_}")
-            } else {
-                format!("\x1b[{final_}")
-            }
-            .into_bytes()
+            if app_cursor && "ABCDHF".contains(final_) { format!("\x1bO{final_}") } else { format!("\x1b[{final_}") }
+                .into_bytes()
         } else {
             format!("\x1b[{num}{final_}").into_bytes()
         }
@@ -137,11 +124,7 @@ pub fn legacy(k: &KeySpec, app_cursor: bool) -> Vec<u8> {
         Named::PageDown => csi_mod("~", "6"),
         Named::F(n @ 1..=4) => {
             let f = ["P", "Q", "R", "S"][n as usize - 1];
-            if modparam > 1 {
-                format!("\x1b[1;{modparam}{f}").into_bytes()
-            } else {
-                format!("\x1bO{f}").into_bytes()
-            }
+            if modparam > 1 { format!("\x1b[1;{modparam}{f}").into_bytes() } else { format!("\x1bO{f}").into_bytes() }
         }
         Named::F(n) => {
             let code = [15, 17, 18, 19, 20, 21, 23, 24][(n as usize).clamp(5, 12) - 5];

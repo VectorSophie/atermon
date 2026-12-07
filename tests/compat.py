@@ -22,7 +22,8 @@ REPO = os.path.join(TMP, "repo")
 PROMPT = r"(?m)^\$ ?$"
 
 # (name, category, argv, extra env, steps). Steps:
-#   ("wait", cond-dict[, timeout s])  ("text", s)  ("keys", [..])  ("check",)  ("exit",)  ("mouse_on",)
+#   ("wait", cond-dict[, timeout s])  ("text", s)  ("keys", [..])  ("paste", s)  ("check",)  ("exit",)
+#   ("mode", name, bool)  ("click", label)  ("click_at", row, col)  ("resize", cols, rows)  ("bottom", text)
 S = [
     ("bash", "shell", ["bash", "--norc", "--noprofile", "-i"], {"PS1": "$ "},
      [("wait", {"regex": PROMPT}), ("text", "echo $((6*7))\r"), ("wait", {"regex": r"(?m)^42$"}), ("check",), ("keys", ["ctrl+d"]), ("exit",)]),
@@ -49,7 +50,7 @@ S = [
     ("emacs", "editor", ["emacs", "-nw", "-Q", "m.txt"], {},
      [("wait", {"text": "m.txt"}), ("text", "hello emacs"), ("wait", {"text": "hello emacs"}), ("check",), ("keys", ["ctrl+x", "ctrl+s"]), ("wait", {"text": "Wrote"}), ("keys", ["ctrl+x", "ctrl+c"]), ("exit",), ("file", "m.txt", "hello emacs")]),
     ("htop", "monitor", ["htop"], {},
-     [("wait", {"text": "Quit"}), ("mouse_on",), ("wait", {"revision_gt": "$rev"}, 5), ("check",), ("keys", ["f10"]), ("exit",)]),
+     [("wait", {"text": "Quit"}), ("mode", "mouse_tracking", True), ("wait", {"revision_gt": "$rev"}, 5), ("check",), ("keys", ["f10"]), ("exit",)]),
     ("top", "monitor", ["top", "-d", "0.5"], {},
      [("wait", {"text": "load average"}), ("check",), ("text", "q"), ("exit",)]),
     ("btop", "monitor", ["btop"], {"LANG": "C.UTF-8"},
@@ -78,6 +79,37 @@ S = [
      [("wait", {"regex": "(?i)status|commits"}, 15), ("wait", {"quiet_ms": 500}), ("check",), ("text", "q"), ("exit", 5, ["esc", "q"])]),
     ("tmux", "multiplexer", ["tmux", "-L", "atermon-compat", "-f", "/dev/null", "new-session"], {"PS1": "$ ", "SHELL": "/bin/sh"},
      [("wait", {"text": "[0]"}), ("wait", {"regex": PROMPT}), ("text", "echo $((6*7))\r"), ("wait", {"regex": r"(?m)^42$"}), ("check",), ("text", "exit\r"), ("exit",)]),
+    ("screen", "multiplexer", ["sh", "-c", "mkdir -m 700 -p $HOME/s && SCREENDIR=$HOME/s exec screen -q"], {"PS1": "$ ", "SHELL": "/bin/sh"},
+     [("wait", {"regex": PROMPT}), ("text", "echo $((6*7))\r"), ("wait", {"regex": r"(?m)^42$"}), ("check",), ("text", "exit\r"), ("exit",)]),
+    ("w3m", "cli", ["w3m", "page.html"], {},
+     [("wait", {"text": "Atermon test page"}), ("check",), ("text", "q"), ("wait", {"text": "exit w3m"}), ("text", "y"), ("exit",)]),
+    ("ncdu", "cli", ["ncdu", "."], {},
+     [("wait", {"regex": "(?i)disk usage"}), ("check",), ("text", "q"), ("exit",)]),
+    # R2 interaction cases: mouse, resize, Unicode, bracketed paste
+    ("mc-click", "mouse", ["mc", "-u"], {},
+     [("wait", {"text": "Quit"}, 15), ("wait", {"quiet_ms": 300}), ("click", "Quit"), ("exit",)]),
+    ("htop-click", "mouse", ["htop"], {},
+     [("wait", {"text": "Quit"}), ("click", "Quit"), ("exit",)]),
+    ("nvim-click", "mouse", ["nvim", "--clean", "lines.txt"], {},
+     [("wait", {"text": "line5"}), ("mode", "mouse_tracking", True), ("click_at", 2, 3),
+      ("text", ":echo line('.')\r"), ("wait", {"regex": r"(?m)^3\s*$"}), ("text", ":q!\r"), ("exit",)]),
+    ("vim-resize", "resize", ["vim.basic", "-u", "NONE", "-N", "lines.txt"], {},
+     [("wait", {"text": "line5"}), ("resize", 60, 20), ("text", ":echo &columns &lines\r"), ("wait", {"text": "60 20"}),
+      ("check",), ("text", ":q!\r"), ("exit",)]),
+    ("htop-resize", "resize", ["htop"], {},
+     [("wait", {"text": "Quit"}), ("resize", 72, 18), ("wait", {"quiet_ms": 300}), ("bottom", "F1Help"), ("check",), ("keys", ["f10"]), ("exit",)]),
+    ("bash-resize", "resize", ["bash", "--norc", "--noprofile", "-i"], {"PS1": "$ "},
+     [("wait", {"regex": PROMPT}), ("resize", 132, 43), ("text", "stty size\r"), ("wait", {"regex": r"(?m)^43 132$"}), ("check",), ("keys", ["ctrl+d"]), ("exit",)]),
+    ("unicode", "unicode", ["bash", "--norc", "--noprofile", "-i"], {"PS1": "$ "},
+     [("wait", {"regex": PROMPT}), ("text", "cat u.txt\r"), ("wait", {"text": "end"}), ("check",), ("keys", ["ctrl+d"]), ("exit",)]),
+    ("colors", "colour", ["bash", "--norc", "--noprofile", "-i"], {"PS1": "$ "},
+     [("wait", {"regex": PROMPT}), ("text", "cat colors.vt\r"), ("wait", {"text": "truecolor"}), ("check",), ("keys", ["ctrl+d"]), ("exit",)]),
+    ("bash-paste", "modes", ["bash", "--norc", "--noprofile", "-i"], {"PS1": "$ "},
+     [("wait", {"regex": PROMPT}), ("mode", "bracketed_paste", True), ("paste", "echo pasted-$((1+1))"),
+      ("wait", {"text": "echo pasted-"}), ("keys", ["enter"]), ("wait", {"regex": r"(?m)^pasted-2$"}), ("check",), ("keys", ["ctrl+d"]), ("exit",)]),
+    ("vim-paste", "modes", ["vim.basic", "-u", "NONE", "-N", "p.txt"], {},
+     [("wait", {"text": "p.txt"}), ("mode", "bracketed_paste", True), ("text", "i"), ("paste", "if x:\n    y\n"), ("keys", ["esc"]), ("text", ":wq\r"), ("exit",),
+      ("file", "p.txt", "if x:\n    y\n")]),
     ("codex", "coding agent", ["codex"], {},
      [("wait", {"quiet_ms": 1500}, 30), ("check",), ("first_screen",)]),
     ("opencode", "coding agent", ["opencode"], {},
@@ -104,7 +136,7 @@ def replay_matches(c, snap, cols, rows):
     r = c.create(["sh", "-c", f"stty raw -echo; cat {f}; exec sleep 30"], cols=cols, rows=rows)
     try:
         c.wait(r, quiet_ms=300, timeout=5)
-        again = c.snapshot(r)
+        again = c.snapshot(r, format="both")
         diffs = [i for i, (a, b) in enumerate(zip(snap["text"], again["text"])) if a != b]
         problems = []
         if diffs:
@@ -114,7 +146,7 @@ def replay_matches(c, snap, cols, rows):
             problems.append(f"cursor {snap['cursor']} vs {again['cursor']}")
         if snap["modes"]["alt_screen"] != again["modes"]["alt_screen"]:
             problems.append("alt_screen differs")
-        return problems
+        return problems, again["vt"] == snap["vt"]
     finally:
         c.remove(r)
 
@@ -139,16 +171,32 @@ def run_one(c, name, cat, argv, env, steps):
                 c.input(s, text=step[1])
             elif kind == "keys":
                 c.input(s, keys=step[1])
-            elif kind == "mouse_on":
-                if not c.snapshot(s)["modes"]["mouse_tracking"]:
-                    rec["notes"].append("expected mouse tracking")
+            elif kind == "paste":
+                c.input(s, paste=step[1])
+            elif kind == "mode":
+                got = c.snapshot(s)["modes"][step[1]]
+                assert got == step[2], f"mode {step[1]} is {got}"
+            elif kind in ("click", "click_at"):
+                if kind == "click":  # click the label's second cell, searching from the bottom row up
+                    rows = c.snapshot(s)["text"]
+                    row = next(i for i in range(len(rows) - 1, -1, -1) if step[1] in rows[i])
+                    col = rows[row].index(step[1]) + 1  # ponytail: char index == cell index only for narrow text
+                else:
+                    row, col = step[1], step[2]
+                c.click(s, row, col)
+            elif kind == "resize":
+                c.resize(s, step[1], step[2])
+            elif kind == "bottom":
+                last = c.snapshot(s)["text"][-1]
+                assert step[1] in last, f"last row is {last!r}"
             elif kind == "check":
                 snap = c.attach(s, output=False)  # what a reconnecting client receives
                 rec["alt_screen"] = snap["modes"]["alt_screen"]
                 rec["mouse"] = snap["modes"]["mouse_tracking"]
                 rec["vt_bytes"] = len(snap["vt"].encode())
                 problems = replay_matches(c, snap, snap["cols"], snap["rows"])
-                rec["reconnect"] = "exact" if not problems else "; ".join(problems)
+                rec["reconnect"] = "exact" if not problems[0] else "; ".join(problems[0])
+                rec["vt_equal"] = problems[1]  # colours/attributes too, not just text: informational
                 c.call("session.detach", session=s)
             elif kind == "exit":
                 timeout = step[1] if len(step) > 1 else 5
@@ -185,8 +233,18 @@ def main():
     out = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].endswith(".json") else None
     only = [a for a in sys.argv[1:] if not a.endswith(".json")]
     setup_repo()
-    for f in ("f.txt",):
-        open(os.path.join(TMP, f), "w").close()
+    files = {
+        "f.txt": "",
+        "lines.txt": "".join(f"line{i}\n" for i in range(1, 6)),
+        "u.txt": "한글 wide ✓ café e\u0301 😀 👍🏽 tab\tend\n",
+        "page.html": "<title>t</title><h1>Atermon test page</h1><p><a href='page.html'>a link</a>",
+        "colors.vt": "".join(f"\x1b[{30 + i}m{i}\x1b[0m \x1b[{100 + i}mbg\x1b[0m " for i in range(8))
+        + "\x1b[1mbold\x1b[0m \x1b[3mitalic\x1b[0m \x1b[4munder\x1b[0m \x1b[7mreverse\x1b[0m "
+        + "\x1b[38;5;208m256\x1b[0m \x1b[38;2;10;200;120;48;2;40;0;80mtruecolor\x1b[0m\n",
+    }
+    for f, body in files.items():
+        with open(os.path.join(TMP, f), "w", encoding="utf-8") as fh:
+            fh.write(body)
     daemon = subprocess.Popen([BIN, "daemon"], stderr=open(os.path.join(TMP, "daemon.log"), "w"))
     for _ in range(100):
         try:
@@ -205,7 +263,7 @@ def main():
         r = run_one(c, name, cat, argv, env, steps)
         results.append(r)
         extra = r.get("error") or ""
-        print(f"{r['result']:5} {name:10} {cat:13} reconnect={r.get('reconnect', '-'):6} rev={r['revision']:<5} {r['ms']:>6} ms {extra}", flush=True)
+        print(f"{r['result']:5} {name:11} {cat:13} reconnect={r.get('reconnect', '-'):6} vt={'=' if r.get('vt_equal') else '≠' if 'vt_equal' in r else '-'} rev={r['revision']:<5} {r['ms']:>6} ms {extra}", flush=True)
         if r["result"] != "ok":
             for row in r.get("screen", []):
                 print(f"        | {row}")
@@ -214,9 +272,12 @@ def main():
     c.call("daemon.shutdown")
     daemon.wait(timeout=10)
     ok = sum(r["result"] == "ok" for r in results)
-    exact = sum(r.get("reconnect") == "exact" for r in results)
+    checked = [r for r in results if "reconnect" in r]
+    exact = sum(r["reconnect"] == "exact" for r in checked)
+    vt = sum(r["vt_equal"] for r in checked)
     ran = sum(r["result"] != "skipped" for r in results)
-    print(f"\n{engine}: {ok}/{ran} interaction ok, {exact}/{ran} exact reconnect")
+    print(f"\n{engine}: {ok}/{ran} interaction ok, {exact}/{len(checked)} exact reconnect (text, cursor, modes), "
+          f"{vt}/{len(checked)} identical VT incl. colours")
     if out:
         with open(out, "w") as fh:
             json.dump({"engine": engine, "atermon": subprocess.run([BIN, "--version"], capture_output=True, text=True).stdout.strip(), "results": results}, fh, indent=1)

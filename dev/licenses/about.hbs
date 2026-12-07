@@ -1,0 +1,22 @@
+Third-party software in atermon release binaries
+================================================
+
+atermon itself is AGPL-3.0-only (runtime) and Apache-2.0 (atermon-protocol, spec, SDKs).
+The binary also contains the components below. Non-Rust components (libghostty-vt and the
+code it embeds, xterm.js, the C library) are listed in NON_RUST_COMPONENTS at the end.
+
+Rust crates by licence (crate count)
+------------------------------------
+{{#each overview}}
+{{{name}}} ({{count}})
+{{/each}}
+
+Licence texts and the crates they cover
+---------------------------------------
+{{#each licenses}}
+------------------------------------------------------------------------
+{{{name}}} — used by:{{#each used_by}} {{crate.name}} {{crate.version}}{{/each}}
+
+{{{text}}}
+{{/each}}
+

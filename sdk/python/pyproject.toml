@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atermon"
+version = "0.1.0"
+description = "Client for the atermon/0 protocol: drive terminal applications hosted by atermon (stdlib only)"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.8"
+readme = "README.md"
+
+[project.urls]
+Repository = "https://github.com/VectorSophie/atermon"
+
+[tool.setuptools]
+py-modules = ["atermon"]

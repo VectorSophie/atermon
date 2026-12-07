@@ -65,3 +65,15 @@ Uzaaft/libghostty-rs 36a4ddd5f96aaf0138ea00915cfa5616620b531f 2026-12-02
 | Toolchain | Rust 1.100.1, Zig 0.17.1, Node 24.11.1, Python 3.12, Ubuntu 24.04 | `dev/Dockerfile` (`atermon-dev:r1`) |
 | Coding agents (first screen only, no login) | codex-cli 0.173.0, opencode 1.19.6, gemini-cli 0.72.0, Claude Code 2.1.336 | npm at image build time |
 | Notable apps | htop 3.3.0, tmux 3.4, nvim 0.9.5, fish 3.7.0, helix 24.07 | Ubuntu 24.04 packages / release tarball |
+
+## R2 (2026-12-04)
+
+| What | Revision | Notes |
+|---|---|---|
+| Playwright + Chromium (browser tests) | playwright 1.57.0, chromium build 1200 | npm, in `dev/Dockerfile.r2` (`atermon-dev:r2`) |
+| cargo-about (licence bundle) | 0.8.4 | `cargo install --locked`, outside the repo (`~/atermon-lab/r1/.tools`) |
+| Alpine (static-binary smoke test) | 3.22, `alpine@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f` | Docker Hub |
+| New corpus apps | GNU screen 4.09.01, w3m 0.5.3+git20230121, ncdu 1.19 | Ubuntu 24.04 packages |
+| libghostty-vt embedded code (licence review) | simdutf (Apache-2.0 OR MIT), highway 1.2.0 (Apache-2.0 OR BSD-3-Clause), uucode (MIT) | read from `pkg/*/build.zig.zon` in vt-1.0.2 (573c4a2) |
+| Windows cross-device client | Windows 11 Pro 10.0.26300, Python SDK over Tailscale SSH; Microsoft Edge 158.0.4370.45 headless through `ssh -L` | this workstation |
+| GitHub Actions used by workflows | actions/checkout@v5, actions/upload-artifact@v4, actions/download-artifact@v4, mlugg/setup-zig@v2 | not yet run |

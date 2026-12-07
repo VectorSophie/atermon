@@ -1,0 +1,31 @@
+# Linux only (macOS minutes are expensive; the release workflow builds macOS).
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+env:
+  RUST_VERSION: "1.100.1"
+  ZIG_VERSION: "0.17.1"
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal -c clippy,rustfmt
+          rustup default "$RUST_VERSION"
+          sudo apt-get install -y --no-install-recommends vim
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --features atermon/alacritty -- -D warnings
+      - run: cargo test --workspace --features atermon/alacritty
+      - run: cargo build --features atermon/alacritty
+      - name: integration (ghostty)
+        run: ATERMON_BIN=target/debug/atermon python3 -u tests/integration.py
+      - name: integration (alacritty)
+        run: ATERMON_ENGINE=alacritty ATERMON_BIN=target/debug/atermon python3 -u tests/integration.py

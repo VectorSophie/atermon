@@ -1,44 +1,90 @@
-//! The daemon: session registry + one transport-independent connection handler used by both the
-//! local Unix socket and the WebSocket transport.
+//! The daemon: session registry, credentials, and one transport-independent connection handler used by
+//! the local socket, the SSH/stdio bridge and the WebSocket transport.
 // SPDX-License-Identifier: AGPL-3.0-only
 
 use crate::engine::{MouseButton, MouseSpec};
 use crate::session::{Call, Payload, Session, err, signal_number};
-use atermon_protocol::{self as p, ErrorBody, Event, Request, ServerMessage, code};
+use atermon_protocol::{self as p, ErrorBody, Event, Request, Scope, ServerMessage, code};
 use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixListener;
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, watch};
 use tokio::task::JoinHandle;
+
+/// Resource limits. ponytail: fixed defaults, overridable by env; a config file when someone needs one.
+pub struct Limits {
+    pub sessions: usize,
+    pub network_connections: usize,
+    pub waits_per_connection: usize,
+    pub line_bytes: usize,
+}
+
+impl Limits {
+    fn from_env() -> Self {
+        let n = |k: &str, d: usize| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+        Limits {
+            sessions: n("ATERMON_MAX_SESSIONS", 64),
+            network_connections: n("ATERMON_MAX_NETWORK_CLIENTS", 64),
+            waits_per_connection: n("ATERMON_MAX_WAITS", 64),
+            line_bytes: n("ATERMON_MAX_MESSAGE", 4 << 20),
+        }
+    }
+}
+
+pub struct Share {
+    pub info: p::ShareInfo,
+    revoked: watch::Sender<bool>,
+}
+
+#[derive(Clone, Default)]
+pub struct WebConfig {
+    pub base: String,
+    pub allow_remote: bool,
+    pub allow_hosts: Vec<String>,
+}
 
 pub struct Daemon {
     sessions: RwLock<Vec<Arc<Session>>>,
     next_session: AtomicU64,
     next_client: AtomicU64,
-    /// Bearer token for network clients. Only ever handed out over the local socket.
+    next_share: AtomicU64,
+    /// Full-access bearer token for network clients. Only ever handed out over the local socket.
     pub token: String,
-    pub allow_remote: bool,
-    pub web_url: Mutex<Option<String>>,
+    pub shares: Mutex<Vec<Share>>,
+    pub web: Mutex<Option<WebConfig>>,
+    pub limits: Limits,
+    pub network_clients: AtomicUsize,
     pub shutdown: tokio::sync::Notify,
 }
 
+pub fn random_token() -> String {
+    let mut t = [0u8; 24];
+    getrandom::fill(&mut t).expect("OS randomness");
+    t.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn now_ms() -> u64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+}
+
 impl Daemon {
-    pub fn new(allow_remote: bool) -> Arc<Self> {
-        let mut t = [0u8; 24];
-        getrandom::fill(&mut t).expect("OS randomness");
+    pub fn new() -> Arc<Self> {
         Arc::new(Daemon {
             sessions: RwLock::new(Vec::new()),
             next_session: AtomicU64::new(1),
             next_client: AtomicU64::new(1),
-            token: t.iter().map(|b| format!("{b:02x}")).collect(),
-            allow_remote,
-            web_url: Mutex::new(None),
+            next_share: AtomicU64::new(1),
+            token: random_token(),
+            shares: Mutex::new(Vec::new()),
+            web: Mutex::new(None),
+            limits: Limits::from_env(),
+            network_clients: AtomicUsize::new(0),
             shutdown: tokio::sync::Notify::new(),
         })
     }
@@ -53,39 +99,36 @@ impl Daemon {
     }
 
     fn create(&self, params: p::CreateParams) -> Result<Arc<Session>, ErrorBody> {
-        let id = format!("s{}", self.next_session.fetch_add(1, Ordering::Relaxed));
         let base = params
             .name
             .clone()
             .filter(|n| !n.is_empty())
             .or_else(|| {
                 params.argv.first().map(|a| {
-                    Path::new(a)
-                        .file_name()
-                        .map(|f| f.to_string_lossy().into_owned())
-                        .unwrap_or_else(|| a.clone())
+                    Path::new(a).file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_else(|| a.clone())
                 })
             })
             .unwrap_or_else(|| "shell".into());
         if base.starts_with('s') && base[1..].parse::<u64>().is_ok() {
-            return Err(err(
-                code::BAD_REQUEST,
-                "names of the form s<N> are reserved for session ids",
-            ));
+            return Err(err(code::BAD_REQUEST, "names of the form s<N> are reserved for session ids"));
         }
         let mut sessions = self.sessions.write().unwrap();
+        if sessions.len() >= self.limits.sessions {
+            return Err(err(
+                code::LIMIT,
+                format!("session limit reached ({}); remove one first", self.limits.sessions),
+            ));
+        }
         let mut name = base.clone();
         let mut n = 2;
         while sessions.iter().any(|s| s.name == name) {
             if params.name.is_some() {
-                return Err(err(
-                    code::BAD_REQUEST,
-                    format!("a session named '{base}' already exists"),
-                ));
+                return Err(err(code::BAD_REQUEST, format!("a session named '{base}' already exists")));
             }
             name = format!("{base}-{n}");
             n += 1;
         }
+        let id = format!("s{}", self.next_session.fetch_add(1, Ordering::Relaxed));
         let s = Arc::new(Session::spawn(id, name, &params)?);
         sessions.push(s.clone());
         Ok(s)
@@ -93,6 +136,7 @@ impl Daemon {
 
     fn remove(&self, s: &Arc<Session>) {
         self.sessions.write().unwrap().retain(|x| x.id != s.id);
+        self.revoke(|sh| sh.session == s.id);
         if !s.status.borrow().exited
             && let Some(pid) = s.pid
         {
@@ -115,14 +159,69 @@ impl Daemon {
             self.remove(&s);
         }
     }
+
+    pub fn share_url(&self, session: &str, token: &str) -> Option<String> {
+        self.web.lock().unwrap().as_ref().map(|w| format!("{}/?s={session}#token={token}", w.base))
+    }
+
+    fn share(self: &Arc<Self>, s: &Session, write: bool, ttl: Option<Duration>) -> p::ShareInfo {
+        let id = format!("h{}", self.next_share.fetch_add(1, Ordering::Relaxed));
+        let token = random_token();
+        let info = p::ShareInfo {
+            id: id.clone(),
+            session: s.id.clone(),
+            write,
+            expires_unix_ms: ttl.map(|t| now_ms() + t.as_millis() as u64),
+            url: self.share_url(&s.id, &token),
+            token,
+        };
+        let (revoked, _) = watch::channel(false);
+        self.shares.lock().unwrap().push(Share { info: info.clone(), revoked });
+        if let Some(ttl) = ttl {
+            let d = self.clone();
+            tokio::spawn(async move {
+                tokio::time::sleep(ttl).await;
+                d.revoke(|sh| sh.id == id);
+            });
+        }
+        info
+    }
+
+    /// Remove matching shares and disconnect everyone using them. Returns how many were revoked.
+    pub fn revoke(&self, pred: impl Fn(&p::ShareInfo) -> bool) -> usize {
+        let mut shares = self.shares.lock().unwrap();
+        let before = shares.len();
+        shares.retain(|sh| {
+            let hit = pred(&sh.info);
+            if hit {
+                let _ = sh.revoked.send(true);
+            }
+            !hit
+        });
+        before - shares.len()
+    }
+
+    /// Resolve a network token to a scope (+ revocation signal for share tokens).
+    fn authenticate(&self, token: &str) -> Option<(Scope, Option<watch::Receiver<bool>>)> {
+        if constant_time_eq(token.as_bytes(), self.token.as_bytes()) {
+            return Some((Scope { session: None, write: true, admin: false }, None));
+        }
+        let shares = self.shares.lock().unwrap();
+        shares.iter().find(|sh| constant_time_eq(token.as_bytes(), sh.info.token.as_bytes())).map(|sh| {
+            (
+                Scope { session: Some(sh.info.session.clone()), write: sh.info.write, admin: false },
+                Some(sh.revoked.subscribe()),
+            )
+        })
+    }
 }
 
-/// How the transport authenticated the peer.
+/// How the transport authenticated the peer before `hello`.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Trust {
-    /// Local socket, peer uid verified: same trust domain as the user.
+    /// Local socket (peer uid verified) or the SSH bridge: the user themselves.
     Local,
-    /// Network: must present the token in `hello` before anything else.
+    /// Network: must present a token in `hello`.
     Network,
 }
 
@@ -139,59 +238,82 @@ fn encode(m: &ServerMessage) -> String {
     serde_json::to_string(m).expect("serializable")
 }
 
+fn respond(id: u64, res: Result<Value, ErrorBody>) -> ServerMessage {
+    match res {
+        Ok(v) => ServerMessage::Response { id, result: Some(v), error: None },
+        Err(e) => ServerMessage::Response { id, result: None, error: Some(e) },
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Need {
+    Read,
+    Write,
+    /// Session lifecycle (kill, remove): not for session-scoped credentials.
+    Owner,
+}
+
 struct Conn {
     daemon: Arc<Daemon>,
     out: mpsc::Sender<String>,
     client: Option<u64>,
     trust: Trust,
+    scope: Scope,
     attached: HashMap<String, (Arc<Session>, JoinHandle<()>)>,
     touched: HashMap<String, Arc<Session>>,
+    waits: Arc<AtomicUsize>,
+    revoked: Option<watch::Receiver<bool>>,
     /// Released after the attach response is sent: events never overtake their attach response.
     release_after_response: Option<tokio::sync::oneshot::Sender<()>>,
 }
 
 /// Serve one client. `inbound` yields one JSON request per item; `out` receives one JSON message per item.
-pub async fn serve(
-    daemon: Arc<Daemon>,
-    trust: Trust,
-    mut inbound: mpsc::Receiver<String>,
-    out: mpsc::Sender<String>,
-) {
+pub async fn serve(daemon: Arc<Daemon>, trust: Trust, mut inbound: mpsc::Receiver<String>, out: mpsc::Sender<String>) {
     let mut c = Conn {
         daemon,
         out,
         client: None,
         trust,
+        scope: Scope { session: None, write: false, admin: false },
         attached: HashMap::new(),
         touched: HashMap::new(),
+        waits: Arc::new(AtomicUsize::new(0)),
+        revoked: None,
         release_after_response: None,
     };
-    while let Some(line) = inbound.recv().await {
+    loop {
+        let line = tokio::select! {
+            l = inbound.recv() => match l { Some(l) => l, None => break },
+            _ = revoked(&mut c.revoked) => break, // share revoked or expired: drop the connection
+        };
         if line.trim().is_empty() {
             continue;
         }
         let req: Request = match serde_json::from_str(&line) {
             Ok(r) => r,
             Err(e) => {
-                let _ = c
-                    .out
-                    .send(encode(&ServerMessage::Response {
-                        id: 0,
-                        result: None,
-                        error: Some(err(code::BAD_REQUEST, e.to_string())),
-                    }))
-                    .await;
+                let _ = c.out.send(encode(&respond(0, Err(err(code::BAD_REQUEST, e.to_string()))))).await;
                 continue;
             }
         };
         let id = req.id;
         if req.method == "wait" && c.client.is_some() {
             // waits can take long: run them concurrently so they don't block this client's other requests
-            let (daemon, out) = (c.daemon.clone(), c.out.clone());
-            tokio::spawn(async move {
-                let res = wait(&daemon, req.params).await;
-                let _ = out.send(encode(&respond(id, res))).await;
-            });
+            match c.start_wait(req.params) {
+                Ok((s, w)) => {
+                    let (out, waits) = (c.out.clone(), c.waits.clone());
+                    waits.fetch_add(1, Ordering::Relaxed);
+                    tokio::spawn(async move {
+                        let timeout = Duration::from_millis(w.timeout_ms.min(3_600_000));
+                        let res = s.call(|reply| Call::Wait { conds: w.any, timeout, reply }).await.and_then(to_value);
+                        waits.fetch_sub(1, Ordering::Relaxed);
+                        let _ = out.send(encode(&respond(id, res))).await;
+                    });
+                }
+                Err(e) => {
+                    let _ = c.out.send(encode(&respond(id, Err(e)))).await;
+                }
+            }
             continue;
         }
         let res = c.handle(req).await;
@@ -213,40 +335,97 @@ pub async fn serve(
     }
 }
 
-fn respond(id: u64, res: Result<Value, ErrorBody>) -> ServerMessage {
-    match res {
-        Ok(v) => ServerMessage::Response {
-            id,
-            result: Some(v),
-            error: None,
-        },
-        Err(e) => ServerMessage::Response {
-            id,
-            result: None,
-            error: Some(e),
-        },
+async fn revoked(r: &mut Option<watch::Receiver<bool>>) {
+    match r {
+        Some(r) => {
+            let _ = r.wait_for(|v| *v).await; // also resolves if the share (sender) is dropped
+        }
+        None => std::future::pending().await,
     }
 }
 
-async fn wait(daemon: &Daemon, params: Value) -> Result<Value, ErrorBody> {
-    let w: p::WaitParams = parse(params)?;
-    let s = daemon.find(&w.session)?;
-    let timeout = Duration::from_millis(w.timeout_ms.min(3_600_000));
-    to_value(
-        s.call(|reply| Call::Wait {
-            conds: w.any,
-            timeout,
-            reply,
-        })
-        .await?,
-    )
-}
-
 impl Conn {
-    fn session(&mut self, key: &str) -> Result<Arc<Session>, ErrorBody> {
+    /// Resolve a session the connection may use. Out-of-scope sessions look nonexistent.
+    fn session(&mut self, key: &str, need: Need) -> Result<Arc<Session>, ErrorBody> {
         let s = self.daemon.find(key)?;
+        if self.scope.session.as_ref().is_some_and(|only| *only != s.id) {
+            return Err(err(code::NOT_FOUND, format!("no session '{key}'")));
+        }
+        match need {
+            Need::Write if !self.scope.write => return Err(err(code::UNAUTHORIZED, "this credential is view-only")),
+            Need::Owner if self.scope.session.is_some() => {
+                return Err(err(code::UNAUTHORIZED, "a shared credential cannot kill or remove the session"));
+            }
+            _ => {}
+        }
         self.touched.insert(s.id.clone(), s.clone());
         Ok(s)
+    }
+
+    fn admin(&self, what: &str) -> Result<(), ErrorBody> {
+        if self.scope.admin {
+            Ok(())
+        } else {
+            Err(err(code::UNAUTHORIZED, format!("{what} is only available to the local user")))
+        }
+    }
+
+    fn start_wait(&mut self, params: Value) -> Result<(Arc<Session>, p::WaitParams), ErrorBody> {
+        let w: p::WaitParams = parse(params)?;
+        if self.waits.load(Ordering::Relaxed) >= self.daemon.limits.waits_per_connection {
+            return Err(err(code::LIMIT, "too many pending waits on this connection"));
+        }
+        Ok((self.session(&w.session, Need::Read)?, w))
+    }
+
+    fn hello(&mut self, params: Value) -> Result<Value, ErrorBody> {
+        let h: p::Hello = parse(params)?;
+        match self.trust {
+            Trust::Local => self.scope = Scope { session: None, write: true, admin: true },
+            Trust::Network => {
+                let (scope, revoked) = h
+                    .token
+                    .as_deref()
+                    .and_then(|t| self.daemon.authenticate(t))
+                    .ok_or_else(|| err(code::UNAUTHORIZED, "invalid, expired or missing token"))?;
+                self.scope = scope;
+                self.revoked = revoked;
+            }
+        }
+        let id = self.daemon.next_client.fetch_add(1, Ordering::Relaxed);
+        self.client = Some(id);
+        let mut caps: Vec<String> = [
+            "sessions",
+            "snapshot.text",
+            "snapshot.vt",
+            "input.keys",
+            "input.paste",
+            "input.mouse",
+            "input.guard",
+            "control",
+            "wait",
+            "attach",
+            "share",
+            "experimental.inspect",
+        ]
+        .into_iter()
+        .map(String::from)
+        .collect();
+        caps.extend(crate::engine::available().into_iter().map(|e| format!("engine.{e}")));
+        to_value(p::HelloResult {
+            protocol: p::PROTOCOL.into(),
+            server: format!("atermon {}", env!("CARGO_PKG_VERSION")),
+            client_id: id,
+            capabilities: caps,
+            scope: Some(self.scope.clone()),
+        })
+    }
+
+    fn detach(&mut self, s: &Session) {
+        if let Some((s, task)) = self.attached.remove(&s.id) {
+            task.abort();
+            s.clients.fetch_sub(1, Ordering::Relaxed);
+        }
     }
 
     async fn handle(&mut self, req: Request) -> Result<Value, ErrorBody> {
@@ -254,127 +433,70 @@ impl Conn {
             if req.method != "hello" {
                 return Err(err(code::UNAUTHORIZED, "send hello first"));
             }
-            let h: p::Hello = parse(req.params)?;
-            if self.trust == Trust::Network
-                && !h
-                    .token
-                    .as_deref()
-                    .is_some_and(|t| constant_time_eq(t.as_bytes(), self.daemon.token.as_bytes()))
-            {
-                return Err(err(code::UNAUTHORIZED, "invalid or missing token"));
-            }
-            let id = self.daemon.next_client.fetch_add(1, Ordering::Relaxed);
-            self.client = Some(id);
-            let mut caps: Vec<String> = [
-                "sessions",
-                "snapshot.text",
-                "snapshot.vt",
-                "input.keys",
-                "input.paste",
-                "input.mouse",
-                "input.guard",
-                "control",
-                "wait",
-                "attach",
-                "experimental.inspect",
-            ]
-            .into_iter()
-            .map(String::from)
-            .collect();
-            caps.extend(
-                crate::engine::available()
-                    .into_iter()
-                    .map(|e| format!("engine.{e}")),
-            );
-            return to_value(p::HelloResult {
-                protocol: p::PROTOCOL.into(),
-                server: format!("atermon {}", env!("CARGO_PKG_VERSION")),
-                client_id: id,
-                capabilities: caps,
-            });
+            return self.hello(req.params);
         };
         let params = req.params;
         match req.method.as_str() {
             "hello" => Err(err(code::BAD_REQUEST, "already said hello")),
             "session.create" => {
+                if self.scope.session.is_some() {
+                    return Err(err(code::UNAUTHORIZED, "a shared credential cannot launch applications"));
+                }
                 let s = self.daemon.create(parse(params)?)?;
                 to_value(s.info())
             }
-            "session.list" => to_value(
-                json!({ "sessions": self.daemon.sessions.read().unwrap().iter().map(|s| s.info()).collect::<Vec<_>>() }),
-            ),
+            "session.list" => {
+                let all = self.daemon.sessions.read().unwrap().clone();
+                let only = self.scope.session.clone();
+                let list: Vec<_> =
+                    all.iter().filter(|s| only.as_ref().is_none_or(|o| *o == s.id)).map(|s| s.info()).collect();
+                to_value(json!({ "sessions": list }))
+            }
             "session.get" => {
                 let r: p::SessionRef = parse(params)?;
-                to_value(self.session(&r.session)?.info())
+                to_value(self.session(&r.session, Need::Read)?.info())
             }
             "session.kill" => {
                 let k: p::KillParams = parse(params)?;
                 let sig = signal_number(k.signal.as_deref())?;
-                self.session(&k.session)?
-                    .call(|r| Call::Signal(sig, r))
-                    .await?;
+                self.session(&k.session, Need::Owner)?.call(|r| Call::Signal(sig, r)).await?;
                 Ok(json!({}))
             }
             "session.remove" => {
                 let r: p::SessionRef = parse(params)?;
-                let s = self.session(&r.session)?;
-                if let Some((s, task)) = self.attached.remove(&s.id) {
-                    task.abort();
-                    s.clients.fetch_sub(1, Ordering::Relaxed);
-                }
+                let s = self.session(&r.session, Need::Owner)?;
+                self.detach(&s);
                 self.daemon.remove(&s);
                 Ok(json!({}))
             }
             "session.resize" => {
                 let r: p::ResizeParams = parse(params)?;
-                self.session(&r.session)?
-                    .call(|reply| Call::Resize {
-                        client,
-                        cols: r.cols,
-                        rows: r.rows,
-                        reply,
-                    })
+                self.session(&r.session, Need::Write)?
+                    .call(|reply| Call::Resize { client, cols: r.cols, rows: r.rows, reply })
                     .await?;
                 Ok(json!({}))
             }
             "screen.get" => {
                 let r: p::SnapshotParams = parse(params)?;
-                to_value(
-                    self.session(&r.session)?
-                        .call(|reply| Call::Snapshot(r.format, reply))
-                        .await?,
-                )
+                to_value(self.session(&r.session, Need::Read)?.call(|reply| Call::Snapshot(r.format, reply)).await?)
             }
             "session.attach" => {
                 let a: p::AttachParams = parse(params)?;
-                let s = self.session(&a.session)?;
-                if let Some((old, task)) = self.attached.remove(&s.id) {
-                    task.abort();
-                    old.clients.fetch_sub(1, Ordering::Relaxed);
-                }
+                let s = self.session(&a.session, Need::Read)?;
+                self.detach(&s);
                 let (snap, rx) = s.call(Call::Attach).await?;
                 s.clients.fetch_add(1, Ordering::Relaxed);
                 let (go_tx, go) = tokio::sync::oneshot::channel();
                 self.release_after_response = Some(go_tx);
-                let task = tokio::spawn(forward(
-                    s.clone(),
-                    rx,
-                    go,
-                    self.out.clone(),
-                    a.output,
-                    a.changes,
-                    a.strip_queries,
-                ));
+                let task =
+                    tokio::spawn(forward(s.clone(), rx, go, self.out.clone(), a.output, a.changes, a.strip_queries));
                 self.attached.insert(s.id.clone(), (s, task));
                 to_value(snap)
             }
             "session.detach" => {
                 let r: p::SessionRef = parse(params)?;
-                let s = self.session(&r.session)?;
-                if let Some((s, task)) = self.attached.remove(&s.id) {
-                    task.abort();
-                    s.clients.fetch_sub(1, Ordering::Relaxed);
-                }
+                let s = self.session(&r.session, Need::Read)?;
+                self.detach(&s);
                 Ok(json!({}))
             }
             "input" => {
@@ -383,25 +505,13 @@ impl Conn {
                     (Some(t), None, None, None) => Payload::Text(t),
                     (None, Some(k), None, None) => Payload::Keys(k),
                     (None, None, Some(t), None) => Payload::Paste(t),
-                    (None, None, None, Some(b)) => {
-                        Payload::Bytes(p::unb64(&b).map_err(|e| err(code::BAD_REQUEST, e))?)
-                    }
-                    _ => {
-                        return Err(err(
-                            code::BAD_REQUEST,
-                            "set exactly one of text, keys, paste, bytes",
-                        ));
-                    }
+                    (None, None, None, Some(b)) => Payload::Bytes(p::unb64(&b).map_err(|e| err(code::BAD_REQUEST, e))?),
+                    _ => return Err(err(code::BAD_REQUEST, "set exactly one of text, keys, paste, bytes")),
                 };
                 let expect_revision = i.expect_revision;
                 to_value(
-                    self.session(&i.session)?
-                        .call(|reply| Call::Input {
-                            client,
-                            payload,
-                            expect_revision,
-                            reply,
-                        })
+                    self.session(&i.session, Need::Write)?
+                        .call(|reply| Call::Input { client, payload, expect_revision, reply })
                         .await?,
                 )
             }
@@ -425,61 +535,59 @@ impl Conn {
                         x => return Err(err(code::BAD_REQUEST, format!("unknown modifier {x}"))),
                     }
                 }
-                let spec = MouseSpec {
-                    action: m.action,
-                    button,
-                    row: m.row,
-                    col: m.col,
-                    mods,
-                };
+                let spec = MouseSpec { action: m.action, button, row: m.row, col: m.col, mods };
                 to_value(
-                    self.session(&m.session)?
-                        .call(|reply| Call::Mouse {
-                            client,
-                            spec,
-                            expect_revision: m.expect_revision,
-                            reply,
-                        })
+                    self.session(&m.session, Need::Write)?
+                        .call(|reply| Call::Mouse { client, spec, expect_revision: m.expect_revision, reply })
                         .await?,
                 )
             }
             "control.acquire" | "control.release" => {
                 let cp: p::ControlParams = parse(params)?;
                 let acquire = req.method == "control.acquire";
+                // a shared credential may take free control or hand back its own, never seize it
+                let force = cp.force && self.scope.session.is_none();
                 to_value(
-                    self.session(&cp.session)?
-                        .call(|reply| Call::Control {
-                            client,
-                            acquire,
-                            force: cp.force,
-                            reply,
-                        })
+                    self.session(&cp.session, Need::Write)?
+                        .call(|reply| Call::Control { client, acquire, force, reply })
                         .await?,
                 )
             }
             "inspect" => {
                 let r: p::SessionRef = parse(params)?;
-                to_value(self.session(&r.session)?.call(Call::Inspect).await?)
+                to_value(self.session(&r.session, Need::Read)?.call(Call::Inspect).await?)
+            }
+            "share.create" => {
+                self.admin("share.create")?;
+                let sp: p::ShareParams = parse(params)?;
+                let s = self.session(&sp.session, Need::Owner)?;
+                to_value(self.daemon.share(&s, sp.write, sp.ttl_s.map(Duration::from_secs)))
+            }
+            "share.list" => {
+                self.admin("share.list")?;
+                let shares: Vec<_> = self.daemon.shares.lock().unwrap().iter().map(|s| s.info.clone()).collect();
+                to_value(json!({ "shares": shares }))
+            }
+            "share.revoke" => {
+                self.admin("share.revoke")?;
+                let r: p::RevokeParams = parse(params)?;
+                let session = match &r.session {
+                    Some(k) => Some(self.daemon.find(k)?.id.clone()),
+                    None => None,
+                };
+                if r.id.is_none() && session.is_none() {
+                    return Err(err(code::BAD_REQUEST, "give id or session"));
+                }
+                let n = self.daemon.revoke(|sh| r.id.as_ref() == Some(&sh.id) || session.as_ref() == Some(&sh.session));
+                Ok(json!({ "revoked": n }))
             }
             "web.start" => {
-                if self.trust != Trust::Local {
-                    return Err(err(
-                        code::UNAUTHORIZED,
-                        "web.start is only available on the local socket",
-                    ));
-                }
+                self.admin("web.start")?;
                 let w: p::WebParams = parse(params)?;
-                let url = crate::web::start(
-                    self.daemon.clone(),
-                    w.addr.unwrap_or_else(|| "127.0.0.1:7681".into()),
-                )
-                .await?;
-                to_value(p::WebResult { url })
+                to_value(crate::web::start(self.daemon.clone(), w).await?)
             }
             "daemon.shutdown" => {
-                if self.trust != Trust::Local {
-                    return Err(err(code::UNAUTHORIZED, "local socket only"));
-                }
+                self.admin("daemon.shutdown")?;
                 self.daemon.kill_all();
                 self.daemon.shutdown.notify_one();
                 Ok(json!({}))
@@ -539,6 +647,55 @@ pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
+/// Read `\n`-terminated messages, refusing any longer than `max` bytes (the connection is dropped).
+pub async fn read_lines<R: tokio::io::AsyncRead + Unpin>(r: R, max: usize, tx: mpsc::Sender<String>) {
+    let mut r = BufReader::new(r);
+    let mut line = Vec::new();
+    loop {
+        let Ok(buf) = r.fill_buf().await else { return };
+        if buf.is_empty() {
+            return;
+        }
+        let (take, done) = match buf.iter().position(|&b| b == b'\n') {
+            Some(i) => (i + 1, true),
+            None => (buf.len(), false),
+        };
+        line.extend_from_slice(&buf[..take]);
+        r.consume(take);
+        if line.len() > max {
+            return;
+        }
+        if done {
+            let s = String::from_utf8_lossy(&line).into_owned();
+            line.clear();
+            if tx.send(s).await.is_err() {
+                return;
+            }
+        }
+    }
+}
+
+/// Serve one JSON-lines stream (the local socket, or stdio for `atermon bridge`).
+pub async fn serve_lines<R, W>(daemon: Arc<Daemon>, r: R, mut w: W)
+where
+    R: tokio::io::AsyncRead + Unpin + Send + 'static,
+    W: tokio::io::AsyncWrite + Unpin + Send + 'static,
+{
+    let (in_tx, in_rx) = mpsc::channel(64);
+    let (out_tx, mut out_rx) = mpsc::channel::<String>(1024);
+    tokio::spawn(read_lines(r, daemon.limits.line_bytes, in_tx));
+    let writer = tokio::spawn(async move {
+        while let Some(mut m) = out_rx.recv().await {
+            m.push('\n');
+            if w.write_all(m.as_bytes()).await.is_err() || w.flush().await.is_err() {
+                break;
+            }
+        }
+    });
+    serve(daemon, Trust::Local, in_rx, out_tx).await;
+    let _ = writer.await;
+}
+
 /// Bind the local socket: per-user 0700 directory, 0600 socket, peer uid checked on every connection.
 pub async fn listen_unix(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result<()> {
     use std::os::unix::fs::PermissionsExt;
@@ -563,29 +720,7 @@ pub async fn listen_unix(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result<
         if stream.peer_cred().map(|c| c.uid()).ok() != Some(me) {
             continue; // other users never get a session
         }
-        let daemon = daemon.clone();
-        tokio::spawn(async move {
-            let (r, mut w) = stream.into_split();
-            let (in_tx, in_rx) = mpsc::channel(64);
-            let (out_tx, mut out_rx) = mpsc::channel::<String>(1024);
-            tokio::spawn(async move {
-                let mut lines = BufReader::new(r).lines();
-                while let Ok(Some(l)) = lines.next_line().await {
-                    if in_tx.send(l).await.is_err() {
-                        break;
-                    }
-                }
-            });
-            let writer = tokio::spawn(async move {
-                while let Some(mut m) = out_rx.recv().await {
-                    m.push('\n');
-                    if w.write_all(m.as_bytes()).await.is_err() {
-                        break;
-                    }
-                }
-            });
-            serve(daemon, Trust::Local, in_rx, out_tx).await;
-            let _ = writer.await;
-        });
+        let (r, w) = stream.into_split();
+        tokio::spawn(serve_lines(daemon.clone(), r, w));
     }
 }
