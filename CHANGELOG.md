@@ -1,8 +1,12 @@
 # Changelog
 
-## 0.2.0-rc.1
+## 0.1.0 (first public release, alpha)
 
-Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` gains methods; no meaning changed.
+Alpha: the protocol (`atermon/0`, a draft), the CLI, the Python SDK, the MCP tools and the profile format may
+still change between releases. This release contains everything below, including the unpublished
+`0.1.0-rc.1` candidate.
+
+Atermon keeps reusable knowledge about applications. Protocol `atermon/0` gains methods; no meaning changed.
 
 **Reliability of operations**
 - Compatibility: a profile runs only against its own programs, started as the program itself,
@@ -54,9 +58,9 @@ Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` ga
 - `atermon-mcp` starts the local daemon on first use, as the CLI does.
 
 
-## 0.1.0-rc.1 (prepared, never published)
+## 0.1.0-rc.1 (prepared, never published; included in 0.1.0)
 
-First public release candidate. Protocol `atermon/0` (draft: may still change).
+First release candidate. Protocol `atermon/0` (draft: may still change).
 
 **Host**
 - Persistent sessions for unmodified terminal applications, with one per-user daemon that starts on demand.

@@ -1,0 +1,26 @@
+# Publishes a release's Python wheel to PyPI: the same file the release workflow built and SHA256SUMS lists.
+# Trusted publishing (OIDC): no token is stored. PyPI must list this repository, `pypi.yml` and the
+# environment `pypi` as a trusted publisher for the project `atermon`. Run by hand, after the release is published.
+name: pypi
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: release tag (e.g. v0.1.0)
+        required: true
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: the release's wheel, checked against its SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p '*.whl' -p SHA256SUMS -D dist
+          (cd dist && sha256sum -c --ignore-missing SHA256SUMS) && rm dist/SHA256SUMS
+      - uses: pypa/gh-action-pypi-publish@release/v1

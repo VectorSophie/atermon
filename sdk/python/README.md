@@ -1,10 +1,12 @@
 # atermon (Python SDK)
 
-One stdlib-only module for the `atermon/0` protocol. Apache-2.0.
+One stdlib-only module for the `atermon/0` protocol. Apache-2.0. Alpha: the protocol and this API may still
+change between releases.
+
+It talks to the `atermon` runtime, installed separately: see https://github.com/VectorSophie/atermon#quick-start.
 
 ```sh
-pip install "git+https://github.com/VectorSophie/atermon#subdirectory=sdk/python"   # or copy atermon.py
-# also installs `atermon-mcp`, the MCP server (see docs/integrations.md)
+pip install atermon        # also installs `atermon-mcp`, the MCP server (docs/integrations.md in the repository)
 ```
 
 ```python
