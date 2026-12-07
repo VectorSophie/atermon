@@ -17,3 +17,5 @@ research/.cargo-home/
 research/.pylib/
 __pycache__/
 *.pyc
+sdk/python/build/
+*.egg-info/

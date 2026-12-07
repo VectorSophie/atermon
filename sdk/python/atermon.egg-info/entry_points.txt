@@ -1,2 +1,0 @@
-[console_scripts]
-atermon-mcp = atermon_mcp:main

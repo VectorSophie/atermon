@@ -1,9 +1,0 @@
-README.md
-atermon.py
-atermon_mcp.py
-pyproject.toml
-atermon.egg-info/PKG-INFO
-atermon.egg-info/SOURCES.txt
-atermon.egg-info/dependency_links.txt
-atermon.egg-info/entry_points.txt
-atermon.egg-info/top_level.txt
