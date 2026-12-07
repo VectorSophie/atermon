@@ -46,8 +46,9 @@ does not prove the stage). Otherwise the run fails with `check_failed` ("already
 
 Checks poll until they pass or time out (default 3 s): background work lands late. File checks accept only
 relative paths without `..`, and a symlink may not lead out of the session's directory. Programs must be
-listed in the profile's `tools`. Both kinds need the owner's credential (agents get them only with
-`--allow-launch`); a caller without it is refused before anything is sent.
+listed in the profile's `tools`. Both kinds need the owner's credential; a caller without it is refused
+before anything is sent. Through the MCP adapter, an operation that runs a program (in its own steps or a
+nested operation's) needs `--allow-launch`; file checks only read, and are allowed.
 
 ## When it fails
 

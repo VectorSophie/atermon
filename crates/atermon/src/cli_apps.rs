@@ -126,13 +126,7 @@ fn summary(p: &apps::Profile) {
         println!("  source:   {l}");
     }
     for (n, op) in &p.ops {
-        let cmds: Vec<String> = op
-            .steps
-            .iter()
-            .filter_map(|s| s.exec.as_ref().or(s.check.as_ref().map(|c| &c.exec)))
-            .filter(|a| !a.is_empty()) // file checks run nothing
-            .map(|a| a.join(" "))
-            .collect();
+        let cmds: Vec<String> = apps::commands(p, op).iter().map(|a| a.join(" ")).collect();
         println!(
             "  {n:<12} {:<11} {} steps, verifies: {}{}  {}",
             op.effect.name(),
