@@ -168,7 +168,7 @@ def t_act_step_combinations():
     # shapes that cannot be honoured are refused before anything is sent
     for bad in ({"target": {"find": "alpha"}, "wait": {"quiet_ms": 100}}, {"expect_revision": 1}, {"keys": ["j"], "count": 2},
                 {"timeout": 1}, {"keys": ["j"], "text": "j"}, {"keys": ["j"], "wait": {"txt": "x"}},
-                {"keys": ["j"], "wait": "selected=3"}, {"keys": ["j"], "wait": {"timeout": 1}}):
+                {"keys": ["j"], "wait": "selected=3"}, {"keys": ["j"], "wait": {"timeout": 1}}, {"text": "a\nb"}):
         r = c.act(s, [bad])
         assert (r["completed"], r["error"]["code"], "sent" in r["error"], sel()) == (0, "bad_request", False, 2), (bad, r)
     c.remove(s)
