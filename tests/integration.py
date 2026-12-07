@@ -15,7 +15,7 @@ TMP = tempfile.mkdtemp(prefix="atermon-it-")
 SOCK = os.path.join(TMP, "run", "atermon.sock")
 os.environ["ATERMON_SOCKET"] = SOCK
 SHELL = ["bash", "--norc", "--noprofile", "-i"]
-ENV = {"PS1": "$ ", "HISTFILE": "/dev/null"}
+ENV = {"PS1": "$ ", "HISTFILE": "/dev/null", "BASH_SILENCE_DEPRECATION_WARNING": "1"}  # macOS bash: no zsh notice above the prompt
 results = []
 
 
