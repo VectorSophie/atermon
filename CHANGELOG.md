@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0-rc.1
 
 Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` gains methods; no meaning changed.
 
@@ -53,7 +53,7 @@ Atermon now keeps reusable knowledge about applications. Protocol `atermon/0` ga
   `--allow-confirm`; an agent's wait timeouts are capped at 120 s.
 
 
-## 0.1.0-rc.1 (unreleased)
+## 0.1.0-rc.1 (prepared, never published)
 
 First public release candidate. Protocol `atermon/0` (draft: may still change).
 

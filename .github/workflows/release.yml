@@ -94,6 +94,12 @@ jobs:
           done
           python3 -m pip wheel --no-deps -q -w out sdk/python
           cp sdk/python/atermon.py install.sh install.ps1 out/
+          # a release's installers install that release by default (there may be no stable `latest`)
+          case "$GITHUB_REF" in refs/tags/v*)
+            sed -i "s/ATERMON_VERSION:-latest}/ATERMON_VERSION:-$GITHUB_REF_NAME}/" out/install.sh
+            sed -i "s/} else { 'latest' }/} else { '$GITHUB_REF_NAME' }/" out/install.ps1
+            grep -q "ATERMON_VERSION:-$GITHUB_REF_NAME}" out/install.sh && grep -q "'$GITHUB_REF_NAME' }" out/install.ps1 ;;
+          esac
           (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
@@ -103,7 +109,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        # v1.2.3-rc.1 and the like are pre-releases (`releases/latest` skips them, so installers need ATERMON_VERSION)
+        # v1.2.3-rc.1 and the like are pre-releases (`releases/latest` skips them; their installers default to their own tag)
         run: |
           pre=""; case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; esac
           gh release create "$GITHUB_REF_NAME" --draft $pre --generate-notes out/*

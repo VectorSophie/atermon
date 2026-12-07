@@ -1,7 +1,8 @@
 #!/bin/sh
 # Install atermon from GitHub releases into ~/.local/bin, verifying the SHA-256 checksum.
-#   curl -fsSL https://github.com/VectorSophie/atermon/releases/latest/download/install.sh | sh
-# env: ATERMON_VERSION (tag, default latest), ATERMON_BIN_DIR, ATERMON_BASE_URL (mirror)
+#   curl -fsSL https://github.com/VectorSophie/atermon/releases/download/TAG/install.sh | sh
+# env: ATERMON_VERSION (tag; default: the release this script came from, or `latest` from a checkout),
+#      ATERMON_BIN_DIR, ATERMON_BASE_URL (mirror)
 set -eu
 REPO=VectorSophie/atermon
 VERSION=${ATERMON_VERSION:-latest}

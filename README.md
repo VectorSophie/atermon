@@ -82,15 +82,17 @@ atermon.app("fzf").pick(item="charlie.py")    # the session running fzf
 
 ## Quick start
 
+The current release is the release candidate `v0.2.0-rc.1` (there is no stable release yet, so use its own URL):
+
 ```sh
-curl -fsSL https://github.com/VectorSophie/atermon/releases/latest/download/install.sh | sh   # Linux, macOS
+curl -fsSL https://github.com/VectorSophie/atermon/releases/download/v0.2.0-rc.1/install.sh | sh   # Linux, macOS
 ```
 ```powershell
-irm https://github.com/VectorSophie/atermon/releases/latest/download/install.ps1 | iex          # Windows
+irm https://github.com/VectorSophie/atermon/releases/download/v0.2.0-rc.1/install.ps1 | iex          # Windows
 ```
 
-Both check SHA-256 sums. The release candidate needs `ATERMON_VERSION=v0.1.0-rc.1`. Operations, profiles,
-teaching and the outline are not in a release yet: [build from source](docs/getting-started.md#from-source).
+Each installer installs the release it came from and checks its SHA-256 sum. Archives include the example
+profiles (`profiles/`); the Python SDK and MCP server are the release's wheel (`pipx install atermon-*.whl`).
 
 ```sh
 atermon run -- htop                       # a persistent session; Ctrl-] detaches, htop keeps running
