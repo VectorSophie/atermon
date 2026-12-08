@@ -30,6 +30,7 @@ Fixes found by running Atermon against applications outside the test corpus on W
   terminal soft-wrapped joined, as `text` and `gone` already do. Without it, `regex` is unchanged.
 - Help and docs: regex anchors and `\z`, milliseconds in the CLI against seconds in the SDK, text or keys per
   `send`, the outline in `observe --detail`.
+- The Python package is not on PyPI yet: the docs install the wheel attached to the release.
 
 **Tests**
 - `tests/windows.py`: Ctrl+C (Python, cmd, PowerShell; a bystander session and the daemon untouched; handlers,

@@ -6,7 +6,8 @@ change between releases.
 It talks to the `atermon` runtime, installed separately: see https://github.com/VectorSophie/atermon#quick-start.
 
 ```sh
-pip install atermon        # also installs `atermon-mcp`, the MCP server (docs/integrations.md in the repository)
+# the wheel attached to each GitHub release (not on PyPI yet); also installs `atermon-mcp`, the MCP server
+pip install https://github.com/VectorSophie/atermon/releases/download/v0.1.1/atermon-0.1.1-py3-none-any.whl
 ```
 
 ```python
