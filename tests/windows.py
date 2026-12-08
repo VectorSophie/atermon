@@ -325,7 +325,7 @@ def t_rm_releases_the_session_while_clients_stay_connected():
         assert ended and not t.is_alive(), "a wait on the removed session did not end"
         for _ in range(10):
             after = _daemon_load()
-            if after[0] <= before[0] + 1 and after[1] == before[1]:
+            if after[0] <= before[0] + 1 and after[1] <= before[1]:  # earlier tests' apps may exit meanwhile
                 break
             time.sleep(1)
         else:

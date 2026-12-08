@@ -99,8 +99,15 @@ def _local(path):
     """The local daemon: its Unix socket, or on Windows the loopback address and token in the endpoint file."""
     token = None
     if os.name == "nt":
-        with open(path, encoding="utf-8") as f:
-            addr, token = f.read().split()[:2]
+        for attempt in range(20):  # a daemon starting or stopping may be replacing the file: Windows refuses it
+            try:
+                with open(path, encoding="utf-8") as f:
+                    addr, token = f.read().split()[:2]
+                break
+            except PermissionError:
+                if attempt == 19:
+                    raise
+                time.sleep(0.05)
         host, port = addr.rsplit(":", 1)
         if host != "127.0.0.1":
             raise AtermonError("bad_request", f"endpoint file {path} does not name a loopback address")
