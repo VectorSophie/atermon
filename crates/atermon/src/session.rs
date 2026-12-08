@@ -321,7 +321,14 @@ impl Actor {
 
     fn run(mut self, rx: mpsc::Receiver<Msg>) {
         loop {
-            let timeout = self.next_wakeup().saturating_duration_since(Instant::now());
+            let mut timeout = self.next_wakeup().saturating_duration_since(Instant::now());
+            // Once the app has exited we end when the last handle to the session is dropped (`rm`), and nothing
+            // wakes us for that. An idle session slept on, holding the PTY: on Windows its console host and the
+            // reader thread, which waits for the console to close.
+            // ponytail: a 200 ms poll after exit; a message from Session's Drop if that ever matters.
+            if self.status.borrow().exited {
+                timeout = timeout.min(Duration::from_millis(200));
+            }
             let msg = match rx.recv_timeout(timeout) {
                 Ok(m) => Some(m),
                 Err(mpsc::RecvTimeoutError::Timeout) => None,

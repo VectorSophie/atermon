@@ -8,7 +8,7 @@ Ground truth comes from tests/menu_app.py, whose state is known after every key.
 import json, os, subprocess, sys, tempfile, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from integration import BIN, ENV, SHELL, atermon, check, cli, expect_error, results, shell, web_base  # noqa: E402
+from integration import BIN, ENV, SHELL, SOCK, atermon, check, cli, expect_error, results, shell, web_base  # noqa: E402
 
 MCP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sdk", "python", "atermon_mcp.py")
 APP = ["python3", os.path.join(os.path.dirname(os.path.abspath(__file__)), "menu_app.py")]
@@ -357,6 +357,101 @@ def t_sdk_first_use():
         subprocess.run([BIN, "--socket", sock, "shutdown"], capture_output=True, timeout=30)
 
 
+def _procs(prefix, anywhere=False):
+    """Processes whose command line starts with (or contains) `prefix`."""
+    out = subprocess.run(["ps", "-A", "-o", "args="], capture_output=True, text=True).stdout
+    return sum(prefix in line if anywhere else line.strip().startswith(prefix) for line in out.splitlines())
+
+
+def t_rm_with_clients_connected():
+    """`rm` ends the session and the processes in it (a grandchild and a background job) while connections that
+    used it stay open: an SDK connection, the MCP adapter, one blocked in a wait on it. Until 0.1.1 each connection
+    kept every session it had touched alive until it closed. Threads are counted where /proc exists."""
+    import threading
+    pid = subprocess.run(["pgrep", "-f", "--", f"--socket {SOCK} daemon"], capture_output=True, text=True).stdout.split()
+    tasks = f"/proc/{pid[0]}/task" if pid and os.path.isdir("/proc") else None
+    before = len(os.listdir(tasks)) if tasks else 0
+    c, idle, waiter = atermon.connect(), atermon.connect(name="idle-agent"), atermon.connect(name="waiter")
+    s = c.create(["sh", "-c", "sh -c 'sleep 3001; :' & sleep 3002; wait"])
+    quiet = [c.create(["sh"]) for _ in range(3)]
+    m = Mcp()
+    try:
+        for _ in range(50):
+            if _procs("sleep 300") == 2:
+                break
+            time.sleep(0.1)
+        assert _procs("sleep 300") == 2
+        for q in [s] + quiet:
+            idle.observe(q)
+        assert not m.tool("terminal_observe", session=s)[1]
+        ended = []
+
+        def wait_forever():
+            try:
+                waiter.wait(s, text="never", timeout=60)
+            except atermon.AtermonError as e:
+                ended.append(e.code)
+
+        t = threading.Thread(target=wait_forever)
+        t.start()
+        time.sleep(0.3)
+        for q in [s] + quiet:
+            c.remove(q)
+        for _ in range(100):
+            if _procs("sleep 300") == 0:
+                break
+            time.sleep(0.1)
+        assert _procs("sleep 300") == 0, "processes outlived rm"
+        t.join(10)
+        assert ended and not t.is_alive(), "a wait on the removed session did not end"
+        assert s not in m.tool("terminal_sessions")[0]
+        for _ in range(50):
+            if not tasks or len(os.listdir(tasks)) <= before + 1:
+                break
+            time.sleep(0.2)
+        else:
+            raise AssertionError(f"daemon threads: {before} before, {len(os.listdir(tasks))} after")
+    finally:
+        m.close()
+        subprocess.run(["pkill", "-f", "^sleep 300[12]$"], capture_output=True)
+
+
+def t_concurrent_first_use_one_daemon():
+    """SDK scripts and CLI calls start at once with no daemon running and a stale socket file left by one that
+    crashed: they must all reach one daemon, or sessions end up on a second one that nobody can find."""
+    import socket
+    d = tempfile.mkdtemp(prefix="atermon-race-")
+    os.symlink(BIN, os.path.join(d, "atermon"))
+    sock = os.path.join(d, "run", "s.sock")
+    os.makedirs(os.path.dirname(sock))
+    sdk = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sdk", "python")
+    env = dict(os.environ, ATERMON_SOCKET=sock, PATH=d + os.pathsep + os.environ["PATH"], PYTHONPATH=sdk)
+    code = ("import atermon, sys\nc = atermon.connect(path=sys.argv[1])\n"
+            "c.create(['sleep', '120'], name=sys.argv[2])\n")
+    try:
+        for trial in range(5):
+            stale = socket.socket(socket.AF_UNIX)
+            stale.bind(sock)
+            stale.close()  # the file stays, with nobody listening
+            ps = [subprocess.Popen([BIN, "ls"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                  for _ in range(8)]
+            ps += [subprocess.Popen([sys.executable, "-c", code, sock, f"t{trial}p{i}"], env=env,
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for i in range(6)]
+            outs = [p.communicate(timeout=60)[0] for p in ps]
+            assert all(p.returncode == 0 for p in ps), outs
+            names = {x["name"] for x in atermon.connect(path=sock).list()}
+            assert {f"t{trial}p{i}" for i in range(6)} <= names, (trial, sorted(names))
+            n = _procs(f"--socket {sock} daemon", anywhere=True)
+            assert n == 1, f"trial {trial}: {n} daemons"
+            subprocess.run([BIN, "--socket", sock, "shutdown"], capture_output=True, timeout=30)
+            for _ in range(50):
+                if _procs(f"--socket {sock} daemon", anywhere=True) == 0:
+                    break
+                time.sleep(0.1)
+    finally:  # shutdown reaches only the daemon listening on the socket; end any other
+        subprocess.run(["pkill", "-f", "--", f"--socket {sock} daemon"], capture_output=True)
+
+
 if __name__ == "__main__":
     cli("ls")  # autostarts the daemon
     for name, fn in [
@@ -370,6 +465,8 @@ if __name__ == "__main__":
         ("MCP adapter: tools by scope, refs, guarded act, launch permission", t_mcp_adapter),
         ("MCP adapter on first use starts the daemon", t_mcp_first_use),
         ("SDK connect() on first use starts the daemon", t_sdk_first_use),
+        ("rm ends a session while SDK, MCP and waiting clients stay connected", t_rm_with_clients_connected),
+        ("concurrent first use (stale socket) reaches one daemon", t_concurrent_first_use_one_daemon),
     ]:
         if sys.argv[1:] and not any(a in fn.__name__ for a in sys.argv[1:]):
             continue

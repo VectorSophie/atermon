@@ -909,6 +909,22 @@ where
     let _ = writer.await;
 }
 
+/// One daemon per socket. Clients that find none each start one, so several can start at once: each would bind,
+/// the last to write the endpoint (Windows) or to replace a stale socket (Unix) would win, and the others would run
+/// on, unreachable, with any sessions created on them meanwhile. Only the daemon holding this lock listens; the OS
+/// releases it when the process exits, however it exits.
+fn single_daemon(path: &Path) -> std::io::Result<std::fs::File> {
+    let f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(path.with_extension("lock"))?;
+    match f.try_lock() {
+        Ok(()) => Ok(f),
+        Err(std::fs::TryLockError::WouldBlock) => Err(std::io::Error::new(
+            std::io::ErrorKind::AddrInUse,
+            format!("a daemon is already starting or listening on {}", path.display()),
+        )),
+        Err(std::fs::TryLockError::Error(e)) => Err(e),
+    }
+}
+
 /// Bind the local socket: per-user 0700 directory, 0600 socket, peer uid checked on every connection.
 #[cfg(unix)]
 pub async fn listen_local(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result<()> {
@@ -916,6 +932,7 @@ pub async fn listen_local(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result
     let dir = path.parent().unwrap_or(Path::new("/"));
     std::fs::create_dir_all(dir)?;
     std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
+    let _lock = single_daemon(&path)?;
     if path.exists() {
         if std::os::unix::net::UnixStream::connect(&path).is_ok() {
             return Err(std::io::Error::new(
@@ -947,6 +964,7 @@ pub async fn listen_local(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
+    let _lock = single_daemon(&path)?;
     if atermon_protocol::client::Client::connect(&path, "atermon-probe").is_ok() {
         return Err(std::io::Error::new(
             std::io::ErrorKind::AddrInUse,
