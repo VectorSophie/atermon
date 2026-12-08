@@ -11,7 +11,11 @@ Fixes found by running Atermon against applications outside the test corpus on W
   restores normal handling for its sessions; apps that handle, ignore or read Ctrl+C as a key keep doing so.
 - `rm` ended a session only once every connection that had used it closed: an SDK script or `atermon-mcp`
   kept its PTY and threads, and on Windows the processes in its console, alive after `rm`. Connections now
-  hold sessions weakly.
+  hold sessions weakly. On Windows a removed session whose app was idle also kept its console host and two
+  threads for good.
+- Clients starting at the same moment with no daemon running could start two (Windows; on Unix after a crash
+  left a stale socket). The second ran on unreachable, with any sessions created on it. One daemon per socket
+  now listens (`<socket>.lock`).
 - `install.ps1`, run as documented (`irm … | iex`), left `$ErrorActionPreference = 'Stop'` and its variables
   in the user's PowerShell session. It now runs in its own scope.
 - Teaching: demonstrations that typed the same values count as one, and lines holding a cursor position,
@@ -29,11 +33,14 @@ Fixes found by running Atermon against applications outside the test corpus on W
 
 **Tests**
 - `tests/windows.py`: Ctrl+C (Python, cmd, PowerShell; a bystander session and the daemon untouched; handlers,
-  deliberate ignoring and raw-mode readers; through `atermon attach`), `rm` with clients connected, the
-  installer's scope, SDK first use, logical-line regex.
+  deliberate ignoring and raw-mode readers; through `atermon attach`), `rm` with SDK, MCP and waiting clients
+  connected (threads and child processes back to their baseline), concurrent first use, the installer's scope,
+  SDK first use, logical-line regex. The `rm` and first-use tests also run on Unix (`tests/agent.py`).
+- `tests/integration.py`: logical-line regex with wide characters at the wrap, on both engines.
 - `tests/app_tasks.py`: tasks in 18 real applications outside the corpus (debuggers, wizards, Git workflows,
   Windows tools, multilingual text), each reported as completed, refused, defect or skipped, checked against
-  the file on disk, `git` or `package.json` where possible.
+  the file on disk, `git` or `package.json` where possible. A defect keeps its traceback, screens, scrollback
+  and the daemon log.
 
 ## 0.1.0 (first public release, alpha)
 
