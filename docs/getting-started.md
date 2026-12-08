@@ -25,8 +25,9 @@ This installs `%LOCALAPPDATA%\atermon\bin\atermon.exe` after checking the SHA-25
 console applications natively through ConPTY. It uses the fallback engine; see [platforms](platforms.md).
 Signals other than TERM/KILL do not exist there.
 
-Python SDK and MCP server: `pip install atermon` or `pipx install atermon` (command `atermon-mcp`; module
-`atermon`). The same wheel is attached to each release, or `pipx install ./sdk/python` from a checkout. Example profiles are in the archive's `profiles/`:
+Python SDK and MCP server (command `atermon-mcp`; module `atermon`): the wheel attached to each release. It is
+not on PyPI yet. `pipx install https://github.com/VectorSophie/atermon/releases/download/v0.1.1/atermon-0.1.1-py3-none-any.whl`,
+or `pip install` the same URL; `pipx install ./sdk/python` from a checkout. Example profiles are in the archive's `profiles/`:
 `atermon profile install profiles/vim.toml`, then `atermon profile trust vim --yes`.
 
 ### From source

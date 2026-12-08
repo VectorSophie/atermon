@@ -162,6 +162,21 @@ def t_resize_and_wait():
     c.resize(s, 65535, 65535)  # sizes are bounded: a huge grid would exhaust memory
     assert (c.info(s)["cols"], c.info(s)["rows"]) == (1000, 1000)
     c.remove(s)
+    # a regex matches rows (unchanged); `logical` matches a line the terminal soft-wrapped
+    s = c.create(["sh", "-c", "printf '%s%s\\n' QQQQQQQQQQQQQQQ ZZZZZZZZZZZZZZZ; sleep 30"], cols=20, rows=6)
+    c.wait(s, text="Q" * 15 + "Z" * 15)
+    expect_error("timeout", lambda: c.wait(s, regex=r"Q{15}Z{15}", timeout=0.5))
+    c.wait(s, regex=r"(?m)^Q{15}Z{15}$", logical=True, timeout=2)
+    expect_error("bad_request", lambda: c.call("wait", session=s, any=[{"text": "Q", "logical": True}], timeout_ms=500))
+    c.remove(s)
+    # wide characters at the wrap: one that does not fit the last column wraps whole, leaving it empty; a row
+    # filled exactly; a wide character first on the next row. The logical line has no gap on either engine.
+    for line in ("漢" * 9 + "a" + "字" * 6, "가" * 10 + "나" * 3, "é" * 19 + "語" + "x" * 5):
+        s = c.create(["sh", "-c", f"printf '%s\\n' '{line}'; sleep 30"], cols=20, rows=6)
+        c.wait(s, text=line)
+        c.wait(s, regex=f"(?m)^{line}$", logical=True, timeout=2)
+        expect_error("timeout", lambda: c.wait(s, regex=line, timeout=0.3))
+        c.remove(s)
     big = c.create(["true"], cols=65535, rows=65535)
     assert (c.info(big)["cols"], c.info(big)["rows"]) == (1000, 1000)
     c.remove(big)

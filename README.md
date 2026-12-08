@@ -82,7 +82,7 @@ atermon.app("fzf").pick(item="charlie.py")    # the session running fzf
 
 ## Quick start
 
-The current release is `v0.1.0`, an **alpha**: the protocol, CLI, SDK, MCP tools and profile format may still
+The current release is `v0.1.1`, an **alpha**: the protocol, CLI, SDK, MCP tools and profile format may still
 change between releases (see [CHANGELOG](CHANGELOG.md)).
 
 ```sh
@@ -93,7 +93,9 @@ irm https://github.com/VectorSophie/atermon/releases/latest/download/install.ps1
 ```
 
 Each installer installs the release it came from and checks its SHA-256 sum. Archives include the example
-profiles (`profiles/`). Python SDK and MCP server: `pip install atermon` (or `pipx install atermon`).
+profiles (`profiles/`). Python SDK and MCP server: the wheel attached to each release (not on PyPI yet):
+`pipx install https://github.com/VectorSophie/atermon/releases/download/v0.1.1/atermon-0.1.1-py3-none-any.whl`
+(or `pip install` the same URL for the module alone).
 
 ```sh
 atermon run -- htop                       # a persistent session; Ctrl-] detaches, htop keeps running

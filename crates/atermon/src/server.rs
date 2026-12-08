@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex, RwLock, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::{broadcast, mpsc, watch};
@@ -279,7 +279,10 @@ struct Conn {
     trust: Trust,
     scope: Scope,
     attached: HashMap<String, (Arc<Session>, JoinHandle<()>)>,
-    touched: HashMap<String, Arc<Session>>,
+    /// Sessions this connection used, to release its input control when it closes. Weak: a removed session
+    /// must not stay alive (its PTY, threads and, on Windows, the processes in its console) while an idle
+    /// client is still connected.
+    touched: HashMap<String, Weak<Session>>,
     waits: Arc<AtomicUsize>,
     revoked: Option<watch::Receiver<bool>>,
     /// Released after the attach response is sent: events never overtake their attach response.
@@ -417,7 +420,7 @@ pub async fn serve(daemon: Arc<Daemon>, trust: Trust, mut inbound: mpsc::Receive
         s.clients.fetch_sub(1, Ordering::Relaxed);
     }
     if let Some(client) = c.client {
-        for s in c.touched.values() {
+        for s in c.touched.values().filter_map(Weak::upgrade) {
             s.client_gone(client);
         }
     }
@@ -446,7 +449,7 @@ impl Conn {
             }
             _ => {}
         }
-        self.touched.insert(s.id.clone(), s.clone());
+        self.touched.insert(s.id.clone(), Arc::downgrade(&s));
         Ok(s)
     }
 
@@ -585,6 +588,7 @@ impl Conn {
                 let r: p::SessionRef = parse(params)?;
                 let s = self.session(&r.session, Need::Owner)?;
                 self.detach(&s);
+                self.refs.remove(&s.id);
                 self.daemon.remove(&s);
                 Ok(json!({}))
             }
@@ -905,6 +909,22 @@ where
     let _ = writer.await;
 }
 
+/// One daemon per socket. Clients that find none each start one, so several can start at once: each would bind,
+/// the last to write the endpoint (Windows) or to replace a stale socket (Unix) would win, and the others would run
+/// on, unreachable, with any sessions created on them meanwhile. Only the daemon holding this lock listens; the OS
+/// releases it when the process exits, however it exits.
+fn single_daemon(path: &Path) -> std::io::Result<std::fs::File> {
+    let f = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(path.with_extension("lock"))?;
+    match f.try_lock() {
+        Ok(()) => Ok(f),
+        Err(std::fs::TryLockError::WouldBlock) => Err(std::io::Error::new(
+            std::io::ErrorKind::AddrInUse,
+            format!("a daemon is already starting or listening on {}", path.display()),
+        )),
+        Err(std::fs::TryLockError::Error(e)) => Err(e),
+    }
+}
+
 /// Bind the local socket: per-user 0700 directory, 0600 socket, peer uid checked on every connection.
 #[cfg(unix)]
 pub async fn listen_local(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result<()> {
@@ -912,6 +932,7 @@ pub async fn listen_local(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result
     let dir = path.parent().unwrap_or(Path::new("/"));
     std::fs::create_dir_all(dir)?;
     std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
+    let _lock = single_daemon(&path)?;
     if path.exists() {
         if std::os::unix::net::UnixStream::connect(&path).is_ok() {
             return Err(std::io::Error::new(
@@ -943,6 +964,7 @@ pub async fn listen_local(daemon: Arc<Daemon>, path: PathBuf) -> std::io::Result
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir)?;
     }
+    let _lock = single_daemon(&path)?;
     if atermon_protocol::client::Client::connect(&path, "atermon-probe").is_ok() {
         return Err(std::io::Error::new(
             std::io::ErrorKind::AddrInUse,

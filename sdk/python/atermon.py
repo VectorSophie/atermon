@@ -99,8 +99,15 @@ def _local(path):
     """The local daemon: its Unix socket, or on Windows the loopback address and token in the endpoint file."""
     token = None
     if os.name == "nt":
-        with open(path, encoding="utf-8") as f:
-            addr, token = f.read().split()[:2]
+        for attempt in range(20):  # a daemon starting or stopping may be replacing the file: Windows refuses it
+            try:
+                with open(path, encoding="utf-8") as f:
+                    addr, token = f.read().split()[:2]
+                break
+            except PermissionError:
+                if attempt == 19:
+                    raise
+                time.sleep(0.05)
         host, port = addr.rsplit(":", 1)
         if host != "127.0.0.1":
             raise AtermonError("bad_request", f"endpoint file {path} does not name a loopback address")
@@ -321,12 +328,17 @@ class Client:
         """Subscribe to events (see next_event). Returns the snapshot the stream continues from."""
         return self.call("session.attach", session=session, output=output, changes=changes, strip_queries=strip_queries)
 
-    def wait(self, session, text=None, regex=None, gone=None, quiet_ms=None, revision_gt=None, exit=False, timeout=10.0):
-        """Block until any given condition holds (AtermonError 'timeout' otherwise). Seconds for timeout."""
+    def wait(self, session, text=None, regex=None, gone=None, quiet_ms=None, revision_gt=None, exit=False, timeout=10.0,
+             logical=False):
+        """Block until any given condition holds (AtermonError 'timeout' otherwise). `timeout` is in seconds.
+
+        regex: Rust syntax, matched against the rows joined by newlines (trailing empty rows included): use (?m)
+        for per-row ^ and $, and \\z for the end. logical=True matches it against logical lines instead (rows the
+        terminal soft-wrapped joined into one), as `text` and `gone` always do."""
         any_ = []
         for k, v in (("text", text), ("regex", regex), ("gone", gone), ("quiet_ms", quiet_ms), ("revision_gt", revision_gt)):
             if v is not None:
-                any_.append({k: v})
+                any_.append({k: v, "logical": True} if k == "regex" and logical else {k: v})
         if exit:
             any_.append({"exit": True})
         return self.call("wait", session=session, any=any_, timeout_ms=int(timeout * 1000))
@@ -373,10 +385,17 @@ class Client:
     def observe(self, session, since_last=False, spans=False, history=None, render=False, detail=None, rows=None):
         """Screen text, elements with refs (@N), cursor and modes. since_last: only rows changed since this
         client's previous observe. render: also `view`, the compact text form for language models.
-        detail: 'brief' | 'normal' | 'full' for the view (default: by screen); rows: [top, bottom] region."""
+        detail: 'brief' | 'normal' | 'full' | 'outline' for the view (default: by screen; implies render);
+        rows: [top, bottom] region."""
+        render = render or detail is not None  # the daemon applies detail only to the rendered view
         p = {"session": session, "since_last": since_last, "spans": spans, "render": render}
         p.update({k: v for k, v in (("history", history), ("detail", detail), ("rows", rows)) if v is not None})
         return self.call("observe", **p)
+
+    def outline(self, session):
+        """The interface outline as text: panels, the focus and how it is known, key hints, and the operations
+        available now (`atermon observe SESSION --detail outline`)."""
+        return self.observe(session, detail="outline")["view"]
 
     def find(self, session, text=None, regex=None, highlighted=False):
         """Matches with refs usable as targets. `ambiguous` is true when there is more than one."""
@@ -420,7 +439,7 @@ class Client:
                     raise AtermonError("bad_request", f"unknown step {st!r}")
                 w = st.get("wait")
                 if w is not None:  # checked before anything is sent; 'timeout' may sit inside the wait (models put it there)
-                    allowed = {"text", "regex", "gone", "quiet_ms", "revision_gt", "exit", "timeout"}
+                    allowed = {"text", "regex", "logical", "gone", "quiet_ms", "revision_gt", "exit", "timeout"}
                     if not isinstance(w, dict) or set(w) - allowed or not set(w) - {"timeout"}:
                         raise AtermonError("bad_request", f"wait takes text, regex, gone, quiet_ms or exit: {st!r}")
                     w = dict(w)
@@ -588,8 +607,22 @@ def app(name, session=None, candidate=False, **conn):
     return connect(**conn).app(name, session, candidate)
 
 
-def connect(path=None, ssh=None, url=None, command=None, name="python"):
-    """Connect to a daemon: local socket (default), `ssh` host, web/share `url`, or a raw `command`."""
+def start_daemon(path=None):
+    """Start the local daemon unless one is running, as every `atermon` command does (runs `atermon ls`)."""
+    env = dict(os.environ, **({"ATERMON_SOCKET": path} if path else {}))
+    try:
+        subprocess.run(["atermon", "ls"], capture_output=True, timeout=30, env=env,
+                       creationflags=0x08000000 if os.name == "nt" else 0)  # CREATE_NO_WINDOW: no console flash
+    except FileNotFoundError:
+        raise ConnectionError("no atermon daemon is running and `atermon` is not on PATH: install atermon, "
+                              "or start it once with `atermon ls`") from None
+
+
+def connect(path=None, ssh=None, url=None, command=None, name="python", autostart=True):
+    """Connect to a daemon: local socket (default), `ssh` host, web/share `url`, or a raw `command`.
+
+    A local daemon that is not running yet is started first, as the CLI does (autostart=False: raise instead).
+    Remote connections never start anything."""
     if url:
         u = urlsplit(url)
         token = parse_qs(u.fragment).get("token", [None])[0]
@@ -598,7 +631,13 @@ def connect(path=None, ssh=None, url=None, command=None, name="python"):
         return Client(_command(ssh_command(ssh)), name)
     if command:
         return Client(_command(list(command)), name)
-    t, token = _local(path or default_socket())
+    try:
+        t, token = _local(path or default_socket())
+    except (FileNotFoundError, ConnectionRefusedError):  # never started, or a stale endpoint/socket
+        if not autostart:
+            raise
+        start_daemon(path)
+        t, token = _local(path or default_socket())
     return Client(t, name, token)
 
 

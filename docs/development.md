@@ -22,6 +22,7 @@ is about 3000× slower): keep that override.
 | real apps, reconnect fidelity | `ATERMON_BIN=target/release/atermon python3 tests/compat.py out.json` |
 | browsers (web build) | `node tests/browser.mjs OUTDIR` (Playwright) |
 | Windows host | `ATERMON_BIN=target\release\atermon.exe python tests\windows.py` |
+| tasks in apps outside the corpus (debuggers, wizards, Git, Windows tools, multilingual text), each completed, refused or a defect; skips apps not installed | `ATERMON_BIN=... python3 tests/app_tasks.py [name-filter] [--json OUT]` |
 | everything, both engines | `sh dev/full-suite.sh OUT` (ends with `ALL PASSED` or `SOME FAILED`, and a matching exit status) |
 | markdown links | `python3 dev/check-links.py` |
 

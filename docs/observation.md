@@ -22,6 +22,9 @@ screen that changed in the meantime refuses it instead of receiving keys meant f
 
 `since_last` returns only rows changed since your previous observe. `atermon show` prints the plain screen.
 
+In Python, the view is in `observe(...)["view"]` (giving `detail` implies `render=True`), and
+`outline(session)` returns the outline as text. The rows are always in `["text"]`; `["rows"]` is their count.
+
 ## Elements and evidence
 
 Each element says how it was found:
