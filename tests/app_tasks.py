@@ -11,7 +11,8 @@ file on disk, `git`, package.json), and each declares the outcome it expects:
 
 usage: ATERMON_BIN=target/release/atermon[.exe] python tests/app_tasks.py [name filter...] [--json OUT]
 Runs a private daemon with its own socket and profile directory, in temporary directories; the applications
-only touch files there. Exit status 1 if any task is a defect."""
+only touch files there. Exit status 1 if any task is a defect. Each defect keeps a diagnostics directory (the
+traceback, every session's state and screen with scrollback, the daemon log), named in the summary and the JSON."""
 import json, os, shutil, subprocess, sys, tempfile, time, traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -211,13 +212,15 @@ def git_add_interactive_menu(c):
 def npm_init_wizard(c):
     """`npm init`: answer each prompt as it appears; package.json holds every answer."""
     d = fresh_dir()
-    s = c.create((["cmd.exe", "/c", "npm", "init"] if WIN else ["npm", "init"]), cwd=d)
+    s = c.create((["cmd.exe", "/c", "npm", "init"] if WIN else ["npm", "init"]), cwd=d,
+                 env={"npm_config_update_notifier": "false"})
     answers = {"package name:": "atermon-probe", "version:": "0.0.7", "description:": "driven by atermon",
                "keywords:": "tui", "author:": "probe", "license:": "MIT"}
     seen = set()
-    deadline = time.time() + 60
+    deadline = time.time() + 90
     while time.time() < deadline:  # npm versions differ in which prompts they ask; answer what is asked
-        c.wait(s, regex=r"(?m)(: \(.*\) ?|: ?|Is this OK\? \(yes\) ?)$", timeout=15)
+        # a cold npm start took 28 s here, without Atermon
+        c.wait(s, regex=r"(?m)(: \(.*\) ?|: ?|Is this OK\? \(yes\) ?)$", timeout=15 if seen else 60)
         last = rows(c, s)[-1]
         if last.startswith("Is this OK?"):
             send(c, s, text="\r")
@@ -406,6 +409,26 @@ def flood_200k_lines(c):
     return f"exited after {took:.1f} s; last row exact"
 
 
+def diagnose(c, name, detail, tb):
+    """Keep what a defect left behind, before the sessions are removed: intermittent failures happen once."""
+    d = os.path.join(TMP, "diagnostics", name)
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, "report.txt"), "w", encoding="utf-8") as f:
+        f.write(f"{name}: {detail}\n{time.strftime('%Y-%m-%d %H:%M:%S')} {sys.platform} "
+                f"python {sys.version.split()[0]}\n\n{tb}")
+    for s in c.list():
+        try:
+            o = c.observe(s["id"], history=1000)
+            with open(os.path.join(d, f"session-{s['id']}.json"), "w", encoding="utf-8") as f:
+                json.dump({"info": c.info(s["id"]), "observe": o}, f, ensure_ascii=False, indent=1)
+        except atermon.AtermonError as e:
+            open(os.path.join(d, f"session-{s['id']}.error"), "w").write(str(e))
+    log = os.path.join(os.path.dirname(os.environ["ATERMON_SOCKET"]), "daemon.log")
+    if os.path.exists(log):
+        shutil.copy(log, d)
+    return d
+
+
 def run(selected):
     subprocess.run([BIN, "ls"], capture_output=True, timeout=30)  # the private daemon
     c = atermon.connect(name="tasks", autostart=False)
@@ -413,7 +436,7 @@ def run(selected):
     for name, expect, needs, windows, fn in TASKS:
         if selected and not any(a in name for a in selected):
             continue
-        t = time.time()
+        t, tb = time.time(), ""
         try:
             if windows and not WIN:
                 raise Skip("Windows only")
@@ -424,17 +447,20 @@ def run(selected):
             outcome, detail = r if isinstance(r, tuple) else ("completed" if expect == "completed" else "refused", r)
             if outcome != expect:
                 outcome, detail = "defect", f"expected {expect}, got {outcome}: {detail}"
+                tb = "(no exception: the task returned)\n"
         except Skip as e:
             outcome, detail = "skipped", str(e)
         except Exception as e:  # noqa: BLE001
             outcome, detail = "defect", f"{type(e).__name__}: {e}"
-            traceback.print_exc()
+            tb = traceback.format_exc()
+            print(tb, file=sys.stderr, flush=True)
+        diag = diagnose(c, name, detail, tb) if outcome == "defect" else None
         for s in c.list():  # each task cleans up after itself; leftovers are shown, then removed
             if outcome == "defect" and not s["exited"]:
                 detail += "\n      screen: " + " | ".join(rows(c, s["id"])[-6:])
             c.remove(s["id"])
         out.append({"task": name, "expect": expect, "outcome": outcome, "ms": round((time.time() - t) * 1000),
-                    "detail": detail})
+                    "detail": detail, **({"diagnostics": diag} if diag else {})})
         print(f"{outcome:9} {out[-1]['ms']:>7} ms  {name}: {detail}", flush=True)
     subprocess.run([BIN, "shutdown"], capture_output=True, timeout=30)
     return out
@@ -446,6 +472,9 @@ if __name__ == "__main__":
     names = [a for i, a in enumerate(args) if a != "--json" and (i == 0 or args[i - 1] != "--json")]
     res = run(names)
     counts = {k: sum(r["outcome"] == k for r in res) for k in ("completed", "refused", "defect", "skipped")}
+    for r in res:
+        if r["outcome"] == "defect":
+            print(f"DEFECT {r['task']}: {r['detail'].splitlines()[0]}\n       diagnostics: {r['diagnostics']}")
     print(" · ".join(f"{v} {k}" for k, v in counts.items()))
     if dest:
         with open(dest, "w", encoding="utf-8") as f:
